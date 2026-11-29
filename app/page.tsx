@@ -3,7 +3,7 @@ import { site } from "@/data/site";
 import MailingList from "@/components/MailingList";
 import { Apple, Arrow, Heart, Instagram, Play, Sparkle, Spotify, TikTok, YouTube } from "@/components/Icons";
 
-const nav = ["Home", "Music", "Video", "About", "Support", "Gallery"];
+const nav = ["Home", "Music", "Video", "About", "Game", "Support", "Gallery"];
 const gallery = [
   { src: "/images/vocal.jpg", alt: "DARL vocalist" },
   { src: "/images/guitar.jpg", alt: "DARL guitarist" },
@@ -82,6 +82,17 @@ export default function Home() {
             <a href="#support" className="btn btn-outline-pink sm">Support us</a>
           </section>
         </div>
+
+        <section id="game" className="support">
+          <div className="support-inner">
+            <Play className="support-icon" />
+            <div>
+              <h2 className="support-title">DARL Fighter</h2>
+              <p>Game lawan 1 lawan 1 — Elma vs Tiara. Main dengan CPU atau lawan kawan secara online.</p>
+            </div>
+            <a href="/fighter" className="btn btn-pink"><Play className="i" /> Main sekarang</a>
+          </div>
+        </section>
 
         <section id="support" className="support">
           <div className="support-inner">
