@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { label } from "@/data/label";
 import { artists, type Artist } from "@/data/artists";
-import { Arrow, Instagram, Sparkle, Spotify, TikTok, YouTube } from "@/components/Icons";
+import { games } from "@/data/games";
+import { Arrow, Instagram, Play, Sparkle, Spotify, TikTok, YouTube } from "@/components/Icons";
 
 function ArtistSocials({ a }: { a: Artist }) {
   const links = [
@@ -27,6 +28,7 @@ export default function Home() {
         <a href="#top" className="logo">{label.name} <Sparkle className="logo-star" /></a>
         <nav className="nav-links">
           <a href="#artists">Artists</a>
+          <a href="#games">Games</a>
           <a href="#about">About</a>
         </nav>
       </header>
@@ -66,6 +68,29 @@ export default function Home() {
               <p className="genres">Coming soon</p>
               <p className="soon-text">More artists joining {label.name}.</p>
             </article>
+          </div>
+        </section>
+
+        <section id="games" className="games">
+          <div className="section-head">
+            <p className="label">Mini games</p>
+            <span className="count">{String(games.length).padStart(2, "0")}</span>
+          </div>
+          <div className="game-list">
+            {games.map((g) => (
+              <a key={g.name} href={g.url} className="game" aria-label={`Play ${g.name}`}>
+                <div className="game-img">
+                  <Image src={g.image} alt={`${g.name} gameplay`} fill sizes="(max-width: 700px) 100vw, 55vw" />
+                  <span className="game-play"><Play /></span>
+                </div>
+                <div className="game-body">
+                  <p className="genres">{g.by} • {g.tags.join(" • ")}</p>
+                  <h2 className="artist-name">{g.name}</h2>
+                  <p className="bio">{g.text}</p>
+                  <span className="btn btn-pink game-btn">Play now <Arrow className="i" /></span>
+                </div>
+              </a>
+            ))}
           </div>
         </section>
 
