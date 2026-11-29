@@ -17,6 +17,6 @@ export const games: Game[] = [
     image: "/games/darl-fighter.jpg",
     by: "DARL",
     tags: ["Fighting", "1 vs 1", "Online"],
-    text: "Elma vs Tiara in a chibi street-fighting showdown. Take on the CPU, or challenge a friend online with a room code.",
+    text: "Elma, Tiara and Raz in a chibi street-fighting showdown. Take on the CPU, or challenge a friend online with a room code.",
   },
 ];
