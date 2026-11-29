@@ -253,7 +253,7 @@ function newFighter(key,x,facing,cpu){
   in:{},prev:{},buf:{},ai:{t:0,move:0,crouch:false,hold:0,want:null}};
 }
 function resetRound(){
- for(const f of fighters){f.hp=100;f.dhp=100;f.y=0;f.vx=f.vy=0;f.st='idle';f.atk=null;f.stun=0;f.down=0;f.inv=0;f.cool=0;f.combo=0;f.curse=0;f.chain=0;f.ammo=6;f.ammoT=0;}
+ for(const f of fighters){f.hp=100;f.dhp=100;f.y=0;f.vx=f.vy=0;f.st='idle';f.atk=null;f.stun=0;f.down=0;f.inv=0;f.cool=0;f.combo=0;f.curse=0;f.chain=0;f.ammo=6;f.ammoT=0;f.wst=0;}
  P1.x=W*.3;P2.x=W*.7;P1.facing=1;P2.facing=-1;projs=[];puddles=[];parts=[];texts=[];timer=99;tick=0;slow=0;freeze=0;cutin=null;
  mode='intro';banner={t:0,lines:[['RONDE '+round,'#fff'],['LAWAN!','#ffd23f']]};
  SFX.beep();
@@ -606,12 +606,16 @@ function updateProjs(){
   const o=p.owner===P1?P2:P1;
   if(Math.abs(o.x-p.x)<40&&p.y>o.y-10&&p.y<hurtTop(o)&&o.inv<=0&&o.st!=='ko'&&o.down<=0&&!(o.atk&&o.atk.n==='sway'&&o.atk.f<20)&&!(o.atk&&o.atk.n==='rocket'&&o.atk.f<9)&&!(o.atk&&o.atk.n==='backflip'&&o.atk.f<12)){
    p.life=0;const blocking=o.block&&!o.air&&!o.atk;
-   if(blocking){damage(o,2);if(o.hp<=0){ko(p.owner,o);continue;}o.stun=12;o.st='block';o.vx=Math.sign(p.vx)*4;spark(p.x,p.y,'#8fd8ff',10);SFX.block();}
-   else if(p.type==='water'){landHit(p.owner,o,p.dmg||5,14,4,false,p.x,p.y,6);splash(p.x,p.y);}
+   if(blocking){if(p.type==='water')p.owner.wst=0;damage(o,2);if(o.hp<=0){ko(p.owner,o);continue;}o.stun=12;o.st='block';o.vx=Math.sign(p.vx)*4;spark(p.x,p.y,'#8fd8ff',10);SFX.block();}
+   else if(p.type==='water'){const g=p.owner;p.hit=1;g.wst=(tick-(g.wlast||-999)<150?(g.wst||0):0)+1;g.wlast=tick;
+    if(g.wst>=3){g.wst=0;o.combo=0;landHit(g,o,9,30,16,true,p.x,p.y,10);if(o.st!=='ko'){o.vy=11;o.vx=Math.sign(p.vx)*17;}flash=6;shake=12;splash(p.x,p.y);splash(p.x,p.y+30);
+     texts.push({x:Math.max(110,Math.min(W-110,o.x)),y:150,s:'TERPELANTING!',t:0,col:'#3cc8ff'});}
+    else{landHit(g,o,p.dmg||5,14,4,false,p.x,p.y,6);splash(p.x,p.y);texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:200,s:'💧'.repeat(g.wst),t:0,col:'#c8f2ff',sm:1});}}
    else{landHit(p.owner,o,6,20,4,false,p.x,p.y,10);if(o.st!=='ko'){o.curse=180;texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:165,s:'DISUMPAH!',t:0,col:'#d9a6ff'});}}
   }
  }
  for(let i=0;i<projs.length;i++)for(let j=i+1;j<projs.length;j++){const a=projs[i],b=projs[j];if(a.owner!==b.owner&&Math.abs(a.x-b.x)<40){a.life=b.life=0;spark((a.x+b.x)/2,a.y,'#fff',20);SFX.hit(true);}}
+ for(const p of projs)if(p.type==='water'&&!p.hit&&(p.life<=0||p.x<=-60||p.x>=W+60)&&!p.cut)p.owner.wst=0;
  projs=projs.filter(p=>p.life>0&&p.x>-60&&p.x<W+60);
 }
 
@@ -1046,7 +1050,7 @@ $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 
 // ---------- menu wiring ----------
-const HINT={g:'<b style="color:#3cc8ff">G</b> — penembak air, lincah. Meter 6 das (isi semula sendiri)<br>KHAS: Pancut Air · ▼ + KHAS: Tembak Lopak (lantai licin, sesiapa terpijak tergelincir) · ◀ + KHAS: Lompat Balik sambil tembak · lompat + KHAS: tembak dari udara · SUPER: Banjir Kilat',nat:'<b style="color:#ff8fd0">NAT</b> — Taekwondo, paling laju. TENDANG → TENDANG → TENDANG (rantai 3 tendangan)<br>KHAS: Posisi Bangau → PUKUL (tendang sisi) · TENDANG (3 tendangan) · ▲ (tendang kapak, pecah tangkis tunduk) · ▼ + KHAS: Roket Langit (anti-lompat) · SUPER: Ribut Tendangan',raz:'<b style="color:#ff9a2e">RAZ</b> — perlahan, pukulan paling sakit. ◀/▶ + PUKUL dekat lawan = hempas judo (tak boleh tangkis)<br>KHAS: Tumbukan Maut (tahan untuk kumpul tenaga, penuh = tak boleh tangkis) · ▼ + KHAS: Elak Badan (elak projektil + rempuh bahu) · SUPER: Tumbukan Takdir (tangkis serangan lawan, balas sekali gus)',elma:'<b style="color:#9be564">ELMA</b> — pantas, lompat tinggi. Bila kena: PUKUL → PUKUL → TENDANG → KHAS boleh combo<br>KHAS: Jeritan Sonik (3 hit, hapus projektil) · SUPER: Lagu Terakhir (meluru + belasah 9 hit)',
+const HINT={g:'<b style="color:#3cc8ff">G</b> — penembak air, lincah. Meter 6 das (isi semula sendiri). Kena 3 tembakan berturut = lawan terpelanting!<br>KHAS: Pancut Air · ▼ + KHAS: Tembak Lopak (lantai licin, sesiapa terpijak tergelincir) · ◀ + KHAS: Lompat Balik sambil tembak · lompat + KHAS: tembak dari udara · SUPER: Banjir Kilat',nat:'<b style="color:#ff8fd0">NAT</b> — Taekwondo, paling laju. TENDANG → TENDANG → TENDANG (rantai 3 tendangan)<br>KHAS: Posisi Bangau → PUKUL (tendang sisi) · TENDANG (3 tendangan) · ▲ (tendang kapak, pecah tangkis tunduk) · ▼ + KHAS: Roket Langit (anti-lompat) · SUPER: Ribut Tendangan',raz:'<b style="color:#ff9a2e">RAZ</b> — perlahan, pukulan paling sakit. ◀/▶ + PUKUL dekat lawan = hempas judo (tak boleh tangkis)<br>KHAS: Tumbukan Maut (tahan untuk kumpul tenaga, penuh = tak boleh tangkis) · ▼ + KHAS: Elak Badan (elak projektil + rempuh bahu) · SUPER: Tumbukan Takdir (tangkis serangan lawan, balas sekali gus)',elma:'<b style="color:#9be564">ELMA</b> — pantas, lompat tinggi. Bila kena: PUKUL → PUKUL → TENDANG → KHAS boleh combo<br>KHAS: Jeritan Sonik (3 hit, hapus projektil) · SUPER: Lagu Terakhir (meluru + belasah 9 hit)',
  tiara:'<b style="color:#b56cff">TIARA</b> — perlahan tapi berat. Tendangan tahan 1 pukulan (ARMOR)<br>KHAS: Tengkorak sumpahan (HP lawan susut + lambat) · SUPER: Mimpi Ngeri (tangan tengkorak dari tanah, curi HP — lompat untuk elak!)'};
 function setHint(){document.getElementById('hint').innerHTML=HINT[pick]+'<br><span style="opacity:.7">◀▶ gerak · ▲ lompat · ▼ tunduk · tahan belakang = tangkis · ▼+TENDANG = sapu</span>';}
 setHint();
