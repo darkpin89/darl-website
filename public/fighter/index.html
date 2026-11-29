@@ -115,6 +115,25 @@ body.fight #musBtn{right:auto;left:50%;top:23%;margin-left:calc(var(--u)*4);widt
 .langRow .lbl{font-size:calc(var(--u)*3);margin-right:calc(var(--u)*.4)}
 .langRow .opt{flex:0 0 auto;min-width:calc(var(--u)*9);padding:calc(var(--u)*.9) calc(var(--u)*1.2);font-size:calc(var(--u)*2.2)}
 body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
+#set{flex-direction:column;gap:calc(var(--u)*2.6)}
+.setWrap{display:flex;align-items:center;gap:calc(var(--u)*4)}
+#setCv{position:static;width:calc(var(--u)*26);height:calc(var(--u)*26)}
+.setBox{display:flex;flex-direction:column;gap:calc(var(--u)*1.8);background:#ffffff0c;border:calc(var(--u)*.3) solid #ffffff1c;border-radius:calc(var(--u)*2);padding:calc(var(--u)*2.4) calc(var(--u)*3);width:calc(var(--u)*82)}
+.setRow{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);font-family:system-ui,sans-serif;font-weight:700;font-size:calc(var(--u)*2.6)}
+.seg{display:flex;gap:calc(var(--u)*1);align-items:center}
+.seg .opt{min-width:calc(var(--u)*16);font-size:calc(var(--u)*2.4)}
+.seg .opt.on,.langRow .opt.on{background:#ffd23f;color:#2a1300;border-color:#ffd23f}
+.seg input[type=range]{width:calc(var(--u)*26);accent-color:#ffd23f}
+.seg b{min-width:calc(var(--u)*7);font-size:calc(var(--u)*2.4)}
+.setNote{font-family:system-ui,sans-serif;font-size:calc(var(--u)*2.1);opacity:.75;text-align:left;min-height:calc(var(--u)*5)}
+.setBtns{width:auto;gap:calc(var(--u)*2)}
+#edBar{position:absolute;top:calc(var(--u)*2);left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:calc(var(--u)*1.2);background:#000000c0;border:1px solid #ffffff33;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1) calc(var(--u)*1.6);color:#fff;font-family:system-ui,sans-serif;font-weight:700;font-size:calc(var(--u)*2.3);white-space:nowrap}
+#edBar.hidden{display:none}
+#edBar .opt{flex:0 0 auto;min-width:calc(var(--u)*6);padding:calc(var(--u)*.8) calc(var(--u)*1.4)}
+#edBar .opt:disabled,#edBar input:disabled{opacity:.35}
+#edBar input{width:calc(var(--u)*20);accent-color:#ffd23f}
+#edBar #edTip{min-width:calc(var(--u)*24);text-align:center;color:#ffd23f}
+#edBar .go.sm{font-size:calc(var(--u)*2.4);padding:calc(var(--u)*1) calc(var(--u)*2.4)}
 
 #rotate{position:fixed;inset:0;z-index:20;background:#0a0614;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center;font-size:6vw;padding:8vw}
 #rotate .ph{width:16vw;height:28vw;border:1.4vw solid #ffd23f;border-radius:3vw;animation:rot 2s ease-in-out infinite}
@@ -163,6 +182,7 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
         <button class="opt" data-d="0">MUDAH</button><button class="opt on" data-d="1">BIASA</button><button class="opt" data-d="2">SUSAH</button>
       </div>
       <button class="go" id="goOnline" style="background:linear-gradient(#9ee8ff,#3cb4ff);box-shadow:0 calc(var(--u)*.7) 0 #1a5a9a,0 0 calc(var(--u)*4) #3cb4ff66">ONLINE 2 PEMAIN</button>
+      <button class="go ghost sm" id="goSet">⚙ TETAPAN</button>
     </div>
   </div>
 
@@ -206,6 +226,22 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
     </div>
   </div>
 
+
+  <div id="set" class="screen hidden">
+    <div class="hdr">TETAPAN KAWALAN</div>
+    <div class="setWrap">
+      <canvas id="setCv" width="200" height="200"></canvas>
+      <div class="setBox">
+        <div class="setRow"><span>Kawalan gerak</span><div class="seg" id="setType"><button class="opt" data-v="dpad">D-PAD</button><button class="opt" data-v="analog">ANALOG</button></div></div>
+        <div class="setRow"><span>Kedudukan pad</span><div class="seg" id="setFloat"><button class="opt" data-v="0">TETAP</button><button class="opt" data-v="1">IKUT JARI</button></div></div>
+        <div class="setRow"><span>Kelegapan butang</span><div class="seg"><input type="range" id="setOp" min="25" max="100"><b id="setOpV"></b></div></div>
+        <div class="setNote" id="setNote"></div>
+      </div>
+    </div>
+    <div class="row setBtns"><button class="go ghost sm" id="setBack">◀ KEMBALI</button><button class="go sm" id="setEdit">✥ UBAH SUSUN ATUR</button><button class="go ghost sm" id="setReset">RESET</button></div>
+    <div class="netmsg">Tetapan disimpan dalam browser ini.</div>
+  </div>
+  <div id="edBar" class="hidden"><span id="edTip"></span><button class="opt" id="edMinus">−</button><input type="range" id="edSize" min="50" max="180"><b id="edPct"></b><button class="opt" id="edPlus">+</button><button class="opt" id="edReset">RESET</button><button class="go sm" id="edDone">SIAP ✔</button></div>
   <div id="end" class="screen hidden">
     <img id="endFace" style="height:70%;aspect-ratio:1;object-fit:contain">
     <div class="col">
@@ -219,6 +255,7 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
   <div id="pause" class="screen hidden" style="background:#000c;flex-direction:column">
     <div class="big logo">REHAT</div>
     <button class="go" id="resume">SAMBUNG</button>
+    <button class="go ghost" id="pauseSet">⚙ TETAPAN</button>
     <button class="go ghost" id="quit">KELUAR</button>
   </div>
 </div>
@@ -416,9 +453,11 @@ addEventListener('keydown',e=>{if(!e.repeat&&KMAP[e.code])latch[KMAP[e.code]]=1;
 addEventListener('keyup',e=>{keys[e.code]=0;});
 const ptrs=new Map();
 function toLogical(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
-cv.addEventListener('pointerdown',e=>{audio();const q=toLogical(e);ptrs.set(e.pointerId,q);for(const b of BTN)if(Math.hypot(q.x-b.x,q.y-b.y)<b.r*1.18)latch[b.id]=1;e.preventDefault();});
-cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,toLogical(e));});
-['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,e=>ptrs.delete(e.pointerId)));
+// ---------- control settings (saved per browser) ----------
+const CTRL_BASE={pad:{x:120,y:430,r:86},p:{x:800,y:478,r:42},k:{x:898,y:440,r:42},s:{x:792,y:384,r:36},x:{x:888,y:342,r:36}};
+function ctrlDefault(){const L={};for(const k in CTRL_BASE)L[k]={x:CTRL_BASE[k].x,y:CTRL_BASE[k].y,s:1};return {type:'dpad',float:false,op:.78,L};}
+let CTRL=(()=>{const d=ctrlDefault();try{const v=JSON.parse(localStorage.getItem('darlCtrl')||'null');if(v&&v.L){Object.assign(d,v);for(const k in CTRL_BASE)d.L[k]=Object.assign({x:CTRL_BASE[k].x,y:CTRL_BASE[k].y,s:1},v.L[k]||{});}}catch(e){}return d;})();
+function ctrlSave(){try{localStorage.setItem('darlCtrl',JSON.stringify(CTRL));}catch(e){}}
 const PAD={x:120,y:430,r:86};
 const BTN=[
  {id:'p',label:'PUKUL',x:800,y:478,r:42},
@@ -426,19 +465,111 @@ const BTN=[
  {id:'s',label:'KHAS',x:792,y:384,r:36},
  {id:'x',label:'SUPER',x:888,y:342,r:36},
 ];
+function ctrlApply(){const L=CTRL.L;PAD.x=L.pad.x;PAD.y=L.pad.y;PAD.r=CTRL_BASE.pad.r*L.pad.s;
+ for(const b of BTN){const l=L[b.id];b.x=l.x;b.y=l.y;b.r=CTRL_BASE[b.id].r*l.s;}}
+ctrlApply();
+// ---------- touch input ----------
+let padPtr=null,padVec=null;
+const hitBtn=(q,b)=>Math.hypot(q.x-b.x,q.y-b.y)<b.r*1.18;
+cv.addEventListener('pointerdown',e=>{audio();const q=toLogical(e);ptrs.set(e.pointerId,q);e.preventDefault();
+ if(editing){edDown(e.pointerId,q);return;}
+ let onBtn=false;for(const b of BTN)if(hitBtn(q,b)){latch[b.id]=1;onBtn=true;}
+ if(onBtn||padPtr)return;
+ if(CTRL.float){if(q.x<W*.5&&q.y>H*.22)padPtr={id:e.pointerId,ox:q.x,oy:q.y};}
+ else if(Math.hypot(q.x-PAD.x,q.y-PAD.y)<PAD.r*1.5)padPtr={id:e.pointerId,ox:PAD.x,oy:PAD.y};
+});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const q=toLogical(e);ptrs.set(e.pointerId,q);if(editing)edMove(e.pointerId,q);});
+['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,e=>{ptrs.delete(e.pointerId);if(padPtr&&padPtr.id===e.pointerId)padPtr=null;if(editing)edUp(e.pointerId);}));
 function readPlayerInput(){
  const i={l:keys.KeyA||keys.ArrowLeft,r:keys.KeyD||keys.ArrowRight,u:keys.KeyW||keys.ArrowUp||keys.Space,d:keys.KeyS||keys.ArrowDown,p:keys.KeyJ,k:keys.KeyK,s:keys.KeyL,x:keys.KeyI};
  padVec=null;
- for(const p of ptrs.values()){
-  const dx=p.x-PAD.x,dy=p.y-PAD.y,dd=Math.hypot(dx,dy);
-  if(dd<PAD.r*1.55&&p.x<300){padVec={dx,dy};if(dd>18){const a=Math.atan2(dy,dx);if(Math.cos(a)<-.38)i.l=1;if(Math.cos(a)>.38)i.r=1;if(Math.sin(a)<-.5)i.u=1;if(Math.sin(a)>.5)i.d=1;}}
-  for(const b of BTN)if(Math.hypot(p.x-b.x,p.y-b.y)<b.r*1.18)i[b.id]=1;
+ if(padPtr&&!ptrs.has(padPtr.id))padPtr=null;
+ if(padPtr){
+  const p=ptrs.get(padPtr.id);let dx=p.x-padPtr.ox,dy=p.y-padPtr.oy,dd=Math.hypot(dx,dy);
+  // floating stick follows the thumb when dragged past the edge
+  if(CTRL.float&&dd>PAD.r){const k=(dd-PAD.r)/dd;padPtr.ox+=dx*k;padPtr.oy+=dy*k;dx=p.x-padPtr.ox;dy=p.y-padPtr.oy;dd=PAD.r;}
+  padVec={dx,dy};
+  if(dd>PAD.r*(CTRL.type==='analog'?.28:.2)){const a=Math.atan2(dy,dx);
+   if(Math.cos(a)<-.38)i.l=1;if(Math.cos(a)>.38)i.r=1;if(Math.sin(a)<-.5)i.u=1;if(Math.sin(a)>.5)i.d=1;}
  }
+ for(const [id,p] of ptrs){if(padPtr&&id===padPtr.id)continue;for(const b of BTN)if(hitBtn(p,b))i[b.id]=1;}
  for(const k in latch){i[k]=1;delete latch[k];}
  for(const k in i)i[k]=!!i[k];
  return i;
 }
-let padVec=null;
+// ---------- drawing the on-screen controls ----------
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawPad(inp,ghost){
+ const R=PAD.r,act=padPtr&&!editing,cx=act?padPtr.ox:PAD.x,cy=act?padPtr.oy:PAD.y;
+ ctx.save();if(ghost)ctx.globalAlpha*=.45;
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ if(CTRL.type==='analog'){
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(cx,cy,R*.62,0,7);ctx.stroke();
+  for(const [k,a] of [['r',0],['d',Math.PI/2],['l',Math.PI],['u',-Math.PI/2]]){ctx.fillStyle=inp[k]?'#ffd23f':'rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(cx+Math.cos(a)*R*.86,cy+Math.sin(a)*R*.86,R*.06,0,7);ctx.fill();}
+  let kx=0,ky=0;if(padVec&&act){const d=Math.hypot(padVec.dx,padVec.dy)||1,m=Math.min(d,R*.62);kx=padVec.dx/d*m;ky=padVec.dy/d*m;}
+  const g=ctx.createRadialGradient(cx+kx-R*.12,cy+ky-R*.12,2,cx+kx,cy+ky,R*.42);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(200,200,220,.35)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx+kx,cy+ky,R*.42,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.stroke();
+ }else{
+  const w=R*.66,l=R*1.9;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+  ctx.fillStyle='rgba(20,20,30,.72)';ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2.5;
+  rrect(cx-w/2,cy-l/2,w,l,R*.14);ctx.fill();ctx.stroke();rrect(cx-l/2,cy-w/2,l,w,R*.14);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(20,20,30,.95)';ctx.fillRect(cx-w/2+1.5,cy-w/2+1.5,w-3,w-3);
+  ctx.font=`bold ${Math.round(R*.3)}px system-ui`;
+  for(const [k,ax,ay,s] of [['l',-1,0,'◀'],['r',1,0,'▶'],['u',0,-1,'▲'],['d',0,1,'▼']]){
+   if(inp[k]&&!editing){ctx.fillStyle='rgba(255,210,63,.35)';rrect(cx+ax*R*.62-w/2+2,cy+ay*R*.62-w/2+2,w-4,w-4,R*.1);ctx.fill();}
+   ctx.fillStyle=inp[k]&&!editing?'#ffd23f':'rgba(255,255,255,.6)';ctx.fillText(s,cx+ax*R*.64,cy+ay*R*.64);}
+ }
+ ctx.restore();
+}
+function drawControls(fake){
+ const me=fake||ME();
+ if(!fake&&(mode==='menu'||mode==='end'))return;
+ if(!me)return;
+ ctx.save();ctx.globalAlpha=CTRL.op;
+ const inp=me.in||{};
+ drawPad(inp,CTRL.float&&!padPtr&&!editing);
+ for(const b of BTN){
+  const on=inp[b.id]&&!editing;let col=b.id==='p'?'#ff5a3c':b.id==='k'?'#3cb4ff':b.id==='s'?(me.cool>0?'#555':me.c.col):(me.meter>=100?'#ffd23f':'#444');
+  ctx.save();ctx.translate(b.x,b.y+(on?3:0));
+  if(b.id==='x'&&me.meter>=100){ctx.shadowColor='#ffd23f';ctx.shadowBlur=20+Math.sin(tick*.2)*10;}
+  ctx.fillStyle=on?'#fff':col;ctx.beginPath();ctx.arc(0,0,b.r,0,7);ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(0,4,b.r-6,0,Math.PI);ctx.fill();
+  if(b.id==='s'&&me.cool>0){ctx.strokeStyle=me.c.col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,b.r-3,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-me.cool/me.c.cool));ctx.stroke();}
+  ctx.fillStyle=on?'#000':'#fff';
+  let fs=Math.round(b.r*.33);ctx.font=`bold ${fs}px Lilita One, Arial Black, Impact, sans-serif`;
+  while(fs>8&&ctx.measureText(b.label).width>b.r*1.75){fs--;ctx.font=`bold ${fs}px Lilita One, Arial Black, Impact, sans-serif`;}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.label,0,0);
+  ctx.restore();
+ }
+ ctx.restore();
+}
+// ---------- layout editor (drag to move, pinch or slider to resize) ----------
+let editing=false,edSel=null,edDrag=null,edPinch=null,edBack=null;
+const ED_FAKE={in:{},cool:0,meter:100,c:{col:'#ff8fd0',cool:1}};
+function edItems(){return [...BTN.map(b=>({id:b.id,x:b.x,y:b.y,r:b.r})),{id:'pad',x:PAD.x,y:PAD.y,r:PAD.r}];}
+function edHit(q){for(const it of edItems())if(Math.hypot(q.x-it.x,q.y-it.y)<it.r*1.15)return it;return null;}
+function edClamp(id){const l=CTRL.L[id],r=CTRL_BASE[id].r*l.s;l.x=Math.max(r,Math.min(W-r,l.x));l.y=Math.max(r+40,Math.min(H-r,l.y));}
+function edDown(pid,q){
+ if(edDrag&&edSel&&!edPinch){const a=ptrs.get(edDrag.pid);if(a){edPinch={d0:Math.hypot(q.x-a.x,q.y-a.y)||1,s0:CTRL.L[edSel].s,b:pid};return;}}
+ const it=edHit(q);edSel=it?it.id:null;edDrag=it?{pid,ox:q.x-it.x,oy:q.y-it.y}:null;edUI();
+}
+function edMove(pid,q){
+ if(edPinch&&edSel){const a=ptrs.get(edDrag&&edDrag.pid),b=ptrs.get(edPinch.b);if(a&&b){CTRL.L[edSel].s=Math.max(.5,Math.min(1.8,edPinch.s0*Math.hypot(a.x-b.x,a.y-b.y)/edPinch.d0));edClamp(edSel);ctrlApply();edUI();}return;}
+ if(edDrag&&edDrag.pid===pid){const l=CTRL.L[edSel];l.x=q.x-edDrag.ox;l.y=q.y-edDrag.oy;edClamp(edSel);ctrlApply();}
+}
+function edUp(pid){if(edPinch&&(pid===edPinch.b||(edDrag&&pid===edDrag.pid)))edPinch=null;if(edDrag&&edDrag.pid===pid)edDrag=null;ctrlSave();}
+function drawEditor(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ ctx.drawImage(BG||getBG('kl'),0,0,W,H);ctx.fillStyle='rgba(5,2,10,.55)';ctx.fillRect(0,0,W,H);
+ // fighter silhouettes so players can judge what the controls cover
+ ctx.save();ctx.globalAlpha=.55;for(const [k,x,fl] of [['elma',330,1],['raz',630,-1]]){const F=SPR[k]&&SPR[k].idle1;if(!F||!F.img)continue;const sc=CH[k].k,w=F.w*sc,h=F.h*sc;ctx.save();ctx.translate(x,FLOOR);ctx.scale(fl,1);ctx.drawImage(F.img,-F.ax*sc,-h,w,h);ctx.restore();}ctx.restore();
+ drawControls(ED_FAKE);
+ ctx.save();ctx.setLineDash([6,6]);ctx.lineWidth=2;
+ for(const it of edItems()){const sel=it.id===edSel;ctx.strokeStyle=sel?'#ffd23f':'rgba(255,255,255,.5)';ctx.lineWidth=sel?3:2;ctx.beginPath();ctx.arc(it.x,it.y,it.r+8,0,7);ctx.stroke();}
+ ctx.restore();
+}
 
 // ---------- game data ----------
 const ATK={
@@ -915,7 +1046,7 @@ function loop(ts){
  const dt=Math.min(100,ts-last);last=ts;acc+=dt;
  const step=1000/60;
  while(acc>=step){acc-=step;if(!paused)update();hostSend();}
- draw();selAnim();
+ draw();if(editing)drawEditor();selAnim();
 }
 function update(){
  if(mode==='menu'||mode==='end')return;
@@ -1233,32 +1364,6 @@ function drawBanner(){
  if(mode==='ko'&&b.t>70){ctx.shadowBlur=0;ctx.font='bold 26px Lilita One, Arial Black, Impact, sans-serif';const msg=winner?winner.c.name+' MENANG':'SERI';ctx.lineWidth=6;ctx.strokeText(msg,0,62);ctx.fillStyle='#fff';ctx.fillText(msg,0,62);}
  ctx.restore();
 }
-function drawControls(){
- const me=ME();
- if(mode==='menu'||mode==='end')return;
- ctx.save();ctx.globalAlpha=.78;
- const inp=me?me.in||{}:{};
- // d-pad
- ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(PAD.x,PAD.y,PAD.r,0,7);ctx.fill();ctx.stroke();
- const arrows=[['l',-1,0,'◀'],['r',1,0,'▶'],['u',0,-1,'▲'],['d',0,1,'▼']];
- ctx.font='bold 26px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
- for(const [k,ax,ay,s] of arrows){ctx.fillStyle=inp[k]?'#ffd23f':'rgba(255,255,255,.55)';ctx.fillText(s,PAD.x+ax*58,PAD.y+ay*58);}
- const kx=padVec?PAD.x+Math.max(-50,Math.min(50,padVec.dx)):PAD.x,ky=padVec?PAD.y+Math.max(-50,Math.min(50,padVec.dy)):PAD.y;
- ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(kx,ky,34,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.stroke();
- ctx.restore();
- for(const b of BTN){
-  const on=inp[b.id];let col=b.id==='p'?'#ff5a3c':b.id==='k'?'#3cb4ff':b.id==='s'?(me.cool>0?'#555':me.c.col):(me.meter>=100?'#ffd23f':'#444');
-  ctx.save();ctx.translate(b.x,b.y+(on?3:0));
-  if(b.id==='x'&&me.meter>=100){ctx.shadowColor='#ffd23f';ctx.shadowBlur=20+Math.sin(tick*.2)*10;}
-  ctx.fillStyle=on?'#fff':col;ctx.beginPath();ctx.arc(0,0,b.r,0,7);ctx.fill();
-  ctx.shadowBlur=0;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(0,4,b.r-6,0,Math.PI);ctx.fill();
-  if(b.id==='s'&&me.cool>0){ctx.strokeStyle=me.c.col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,b.r-3,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-me.cool/me.c.cool));ctx.stroke();}
-  ctx.fillStyle=on?'#000':'#fff';ctx.font=`bold ${b.r>40?14:12}px Lilita One, Arial Black, Impact, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.label,0,0);
-  ctx.restore();
- }
- ctx.restore();
-}
-
 // ---------- online (host-authoritative, room code) ----------
 const net={role:null,conn:null,peer:null,rin:{},rlatch:{},sfxQ:[],sendT:0,code:null,guestPick:null,bc:null};
 const ORIG_SFX={};
@@ -1393,6 +1498,21 @@ const TR={
 'Kawan dah pilih {0} ✔':['Friend picked {0} ✔','Teman memilih {0} ✔','好友选了 {0} ✔','O amigo escolheu {0} ✔'],
 'Kawan sedang memilih...':['Friend is choosing...','Teman sedang memilih...','好友正在选择…','O amigo está escolhendo...'],
 'Hos sedang memilih lokasi... ({0})':['Host is choosing the stage... ({0})','Host sedang memilih lokasi... ({0})','房主正在选择场地…（{0}）','O anfitrião está escolhendo o cenário... ({0})'],
+// settings
+'⚙ TETAPAN':['⚙ SETTINGS','⚙ PENGATURAN','⚙ 设置','⚙ AJUSTES'],
+'TETAPAN KAWALAN':['CONTROL SETTINGS','PENGATURAN KONTROL','操作设置','CONTROLES'],
+'Kawalan gerak':['Movement control','Kontrol gerak','移动操作','Controle de movimento'],
+'Kedudukan pad':['Pad position','Posisi pad','摇杆位置','Posição do direcional'],
+'Kelegapan butang':['Button opacity','Transparansi tombol','按键不透明度','Opacidade dos botões'],
+'TETAP':['FIXED','TETAP','固定','FIXO'],
+'IKUT JARI':['FOLLOW THUMB','IKUTI JARI','跟随手指','SEGUE O DEDO'],
+'✥ UBAH SUSUN ATUR':['✥ EDIT LAYOUT','✥ ATUR TATA LETAK','✥ 调整布局','✥ EDITAR LAYOUT'],
+'RESET':['RESET','RESET','重置','REDEFINIR'],
+'SIAP ✔':['DONE ✔','SELESAI ✔','完成 ✔','PRONTO ✔'],
+'Tetapan disimpan dalam browser ini.':['Settings are saved in this browser.','Pengaturan disimpan di browser ini.','设置会保存在此浏览器中。','Os ajustes ficam salvos neste navegador.'],
+'IKUT JARI: sentuh mana-mana di separuh kiri skrin, pad muncul di bawah ibu jari.':['FOLLOW THUMB: touch anywhere on the left half of the screen and the pad appears under your thumb.','IKUTI JARI: sentuh di mana saja di separuh kiri layar, pad muncul di bawah ibu jari.','跟随手指：触摸屏幕左半边任意位置，摇杆会出现在拇指下方。','SEGUE O DEDO: toque em qualquer ponto da metade esquerda e o direcional aparece sob o polegar.'],
+'TETAP: pad kekal di tempat yang awak susun.':['FIXED: the pad stays where you placed it.','TETAP: pad tetap di posisi yang kamu atur.','固定：摇杆固定在你摆放的位置。','FIXO: o direcional fica onde você o colocou.'],
+'Seret untuk alih. Cubit atau slider untuk saiz.':['Drag to move. Pinch or use the slider to resize.','Seret untuk memindah. Cubit atau slider untuk ukuran.','拖动来移动，双指缩放或用滑杆调整大小。','Arraste para mover. Pinça ou barra para o tamanho.'],
 // in-match (canvas)
 'PUKUL':['PUNCH','PUKUL','拳','SOCO'],
 'TENDANG':['KICK','TENDANG','腿','CHUTE'],
@@ -1597,7 +1717,7 @@ $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 
 // ---------- screens: home / character select / stage select ----------
-const SCREENS=['menu','sel','stg','room','end','pause'];
+const SCREENS=['menu','sel','stg','room','end','pause','set'];
 function show(id){for(const s of SCREENS)$(s).classList.toggle('hidden',s!==id);if(id)$('pauseBtn').classList.add('hidden');}
 const ROSTER=['elma','tiara','mike','g','nat','raz',null,null,null];
 const INFO={
@@ -1662,6 +1782,39 @@ function goLand(){try{const el=document.documentElement;const p=el.requestFullsc
 $('again').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else{net.conn&&net.conn.send({type:'act',a:'room'});}}else startMatch(lastOpp);};
 $('toMenu').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else net.conn&&net.conn.send({type:'act',a:'room'});}else{mode='menu';fighters=null;openSel();}};
 function togglePause(){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+// ---------- settings screen + layout editor UI ----------
+function openSet(back){edBack=back||'menu';show('set');renderSet();}
+function renderSet(){
+ document.querySelectorAll('#setType button').forEach(b=>b.classList.toggle('on',b.dataset.v===CTRL.type));
+ document.querySelectorAll('#setFloat button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!CTRL.float));
+ $('setOp').value=Math.round(CTRL.op*100);$('setOpV').textContent=Math.round(CTRL.op*100)+'%';
+ $('setNote').textContent=tr(CTRL.float?'IKUT JARI: sentuh mana-mana di separuh kiri skrin, pad muncul di bawah ibu jari.':'TETAP: pad kekal di tempat yang awak susun.');
+ drawSetPreview();
+}
+function drawSetPreview(){const c=$('setCv');if(!c)return;const x=c.getContext('2d'),R=c.width*.36,cx=c.width/2,cy=c.height/2;x.clearRect(0,0,c.width,c.height);x.globalAlpha=CTRL.op;
+ if(CTRL.type==='analog'){x.fillStyle='rgba(0,0,0,.4)';x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();x.stroke();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(cx+R*.25,cy-R*.18,R*.42,0,7);x.fill();}
+ else{const w=R*.66,l=R*1.9;x.fillStyle='rgba(20,20,30,.8)';x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=2.5;x.fillRect(cx-w/2,cy-l/2,w,l);x.strokeRect(cx-w/2,cy-l/2,w,l);x.fillRect(cx-l/2,cy-w/2,l,w);x.strokeRect(cx-l/2,cy-w/2,l,w);x.fillStyle='rgba(20,20,30,1)';x.fillRect(cx-w/2+1.5,cy-w/2+1.5,w-3,w-3);
+  x.fillStyle='rgba(255,255,255,.7)';x.font=`bold ${Math.round(R*.3)}px system-ui`;x.textAlign='center';x.textBaseline='middle';for(const [ax,ay,s] of [[-1,0,'◀'],[1,0,'▶'],[0,-1,'▲'],[0,1,'▼']])x.fillText(s,cx+ax*R*.64,cy+ay*R*.64);}
+ x.globalAlpha=1;}
+document.querySelectorAll('#setType button').forEach(b=>b.onclick=()=>{audio();SFX.beep();CTRL.type=b.dataset.v;ctrlSave();renderSet();});
+document.querySelectorAll('#setFloat button').forEach(b=>b.onclick=()=>{audio();SFX.beep();CTRL.float=b.dataset.v==='1';ctrlSave();renderSet();});
+$('setOp').oninput=()=>{CTRL.op=$('setOp').value/100;ctrlSave();$('setOpV').textContent=$('setOp').value+'%';drawSetPreview();};
+$('setReset').onclick=()=>{audio();SFX.beep();CTRL=ctrlDefault();ctrlApply();ctrlSave();renderSet();};
+$('setBack').onclick=()=>{audio();show(edBack==='pause'?'pause':'menu');};
+$('setEdit').onclick=()=>{audio();SFX.go();editing=true;edSel=null;edDrag=null;edPinch=null;padPtr=null;show(null);$('edBar').classList.remove('hidden');edUI();};
+function edUI(){const has=!!edSel,s=has?CTRL.L[edSel].s:1;
+ $('edSize').disabled=!has;$('edMinus').disabled=!has;$('edPlus').disabled=!has;$('edSize').value=Math.round(s*100);$('edPct').textContent=has?Math.round(s*100)+'%':'—';
+ const nm={pad:CTRL.type==='analog'?'ANALOG':'D-PAD',p:'PUKUL',k:'TENDANG',s:'KHAS',x:'SUPER'};
+ $('edTip').textContent=has?tr(nm[edSel]):tr('Seret untuk alih. Cubit atau slider untuk saiz.');}
+function edScale(v){if(!edSel)return;CTRL.L[edSel].s=Math.max(.5,Math.min(1.8,v));edClamp(edSel);ctrlApply();ctrlSave();edUI();}
+$('edSize').oninput=()=>edScale($('edSize').value/100);
+$('edMinus').onclick=()=>edSel&&edScale(CTRL.L[edSel].s-.1);
+$('edPlus').onclick=()=>edSel&&edScale(CTRL.L[edSel].s+.1);
+$('edReset').onclick=()=>{audio();SFX.beep();CTRL.L=ctrlDefault().L;ctrlApply();ctrlSave();edSel=null;edUI();};
+$('edDone').onclick=()=>{audio();SFX.go();editing=false;edSel=null;ctrlSave();$('edBar').classList.add('hidden');openSet(edBack);};
+$('goSet').onclick=()=>{audio();SFX.beep();openSet('menu');};
+$('pauseSet').onclick=()=>{audio();openSet('pause');};
+
 $('pauseBtn').onclick=togglePause;$('resume').onclick=togglePause;
 $('quit').onclick=()=>{paused=false;mode='menu';fighters=null;show('menu');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fight'&&!paused&&!net.role)togglePause();});
