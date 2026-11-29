@@ -42,6 +42,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ghost{background:#ffffff18;color:#fff;box-shadow:0 calc(var(--u)*.7) 0 #00000066}
 .hint{font-family:system-ui,sans-serif;font-size:calc(var(--u)*1.9);opacity:.7;line-height:1.45;width:calc(var(--u)*64)}
 .big{font-size:calc(var(--u)*12);transform:skewX(-8deg)}
+#musBtn{position:absolute;right:2%;top:3%;width:calc(var(--u)*6.5);height:calc(var(--u)*6.5);border-radius:50%;border:calc(var(--u)*.3) solid #ffffff55;background:#00000066;color:#fff;font-size:calc(var(--u)*3);z-index:7;cursor:pointer;display:grid;place-items:center;padding:0}
+#musBtn.off{opacity:.55}
+body.fight #musBtn{right:auto;left:50%;top:23%;margin-left:calc(var(--u)*4);width:calc(var(--u)*6);height:calc(var(--u)*6);font-size:calc(var(--u)*2.6)}
+#musPanel{position:absolute;inset:0;z-index:9;background:#05020acc;display:flex;align-items:center;justify-content:center}
+#musCard{width:min(92%,calc(var(--u)*120));max-height:92%;overflow:auto;background:#1a0f2e;border:calc(var(--u)*.3) solid #ffffff30;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*3);color:#fff;font-family:system-ui,sans-serif;display:grid;grid-template-columns:1fr 1.25fr;gap:calc(var(--u)*3)}
+#musCard h3{font-family:'Lilita One',sans-serif;font-weight:400;font-size:calc(var(--u)*4.6);letter-spacing:.04em;color:#ffd23f;margin-bottom:calc(var(--u)*1.5)}
+.mrow{display:flex;align-items:center;gap:calc(var(--u)*1.5);margin:calc(var(--u)*1.6) 0;font-size:calc(var(--u)*2.4);font-weight:600}
+.mrow label{min-width:calc(var(--u)*11)}
+.mrow input[type=range]{flex:1;accent-color:#ffd23f;height:calc(var(--u)*4)}
+.mbtn{font-family:'Lilita One',sans-serif;font-size:calc(var(--u)*2.6);padding:calc(var(--u)*1.2) calc(var(--u)*2);border-radius:calc(var(--u)*1.2);border:calc(var(--u)*.3) solid #ffffff30;background:#ffffff12;color:#fff;cursor:pointer}
+.mbtn.on{background:#ffd23f;color:#2a1300;border-color:#ffd23f}
+.mctl{display:flex;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*2)}
+.mctl .mbtn{flex:1;font-size:calc(var(--u)*3.2)}
+#mList{display:flex;flex-direction:column;gap:calc(var(--u)*1)}
+.trk{display:flex;align-items:center;gap:calc(var(--u)*1.5);padding:calc(var(--u)*1.4) calc(var(--u)*1.8);border-radius:calc(var(--u)*1.2);background:#ffffff0d;border:calc(var(--u)*.25) solid transparent;cursor:pointer;font-size:calc(var(--u)*2.5);font-weight:600;text-align:left;color:#fff;font-family:inherit}
+.trk.cur{border-color:#ffd23f;background:#ffd23f1f}
+.trk b{font-family:'Lilita One',sans-serif;font-weight:400;color:#ffd23f;min-width:calc(var(--u)*3)}
+.trk small{margin-left:auto;opacity:.6;font-size:calc(var(--u)*2)}
+.spot{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*2);padding:calc(var(--u)*1.5);border-radius:calc(var(--u)*6);background:#1ed760;color:#06210f;font-weight:800;font-size:calc(var(--u)*2.5);text-decoration:none}
+#mNote{font-size:calc(var(--u)*2);color:#ffb3b3;margin-top:calc(var(--u)*1)}
+#npToast{position:absolute;left:50%;top:31%;transform:translateX(-50%);z-index:6;background:#000000aa;border:1px solid #ffffff33;color:#fff;font-family:system-ui,sans-serif;font-weight:700;font-size:calc(var(--u)*2.3);padding:calc(var(--u)*1) calc(var(--u)*2.4);border-radius:calc(var(--u)*4);white-space:nowrap;transition:opacity .5s;pointer-events:none;opacity:0}
 #pauseBtn{position:absolute;left:50%;top:23%;margin-left:calc(var(--u)*-3);width:calc(var(--u)*6);height:calc(var(--u)*6);border-radius:50%;border:calc(var(--u)*.3) solid #ffffff55;background:#00000066;color:#fff;font-size:calc(var(--u)*2.2);z-index:4;cursor:pointer}
 #rotate{position:fixed;inset:0;z-index:20;background:#0a0614;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center;font-size:6vw;padding:8vw}
 #rotate .ph{width:16vw;height:28vw;border:1.4vw solid #ffd23f;border-radius:3vw;animation:rot 2s ease-in-out infinite}
@@ -59,6 +80,25 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <div id="app">
   <canvas id="c"></canvas>
   <button id="pauseBtn" class="hidden">II</button>
+  <button id="musBtn" aria-label="Muzik">🎵</button>
+  <div id="npToast"></div>
+  <div id="musPanel" class="hidden"><div id="musCard">
+    <div>
+      <h3>🎵 MUZIK DARL</h3>
+      <div class="mrow"><label>Muzik</label><button class="mbtn" id="mOn">ON</button></div>
+      <div class="mrow"><label>Volume</label><input type="range" id="mVol" min="0" max="100"></div>
+      <div class="mrow"><label>Efek bunyi</label><input type="range" id="mSfx" min="0" max="100"></div>
+      <div class="mrow"><label>Susunan</label><button class="mbtn" id="mSeq">IKUT SENARAI</button><button class="mbtn" id="mShuf">RAWAK</button></div>
+      <div class="mctl"><button class="mbtn" id="mPrev">⏮</button><button class="mbtn" id="mPlay">⏯</button><button class="mbtn" id="mNext">⏭</button></div>
+      <a class="spot" id="mSpot" href="https://open.spotify.com/artist/3cQ5kRxMkaMGi2vjz5hQnB" target="_blank" rel="noopener">● Dengar DARL di Spotify</a>
+      <div id="mNote"></div>
+    </div>
+    <div>
+      <h3>SENARAI LAGU</h3>
+      <div id="mList"></div>
+      <button class="go" id="mClose" style="width:100%;margin-top:calc(var(--u)*2.4);font-size:calc(var(--u)*3.6);padding:calc(var(--u)*1.4) 0">TUTUP</button>
+    </div>
+  </div></div>
 
   <div id="menu" class="screen">
     <div class="col">
@@ -144,9 +184,39 @@ const CH={
 
 // ---------- audio ----------
 let AC=null;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
-function tone(f,d,type='square',v=.15,slide=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}
-function noise(d,v=.25,hp=800){if(!AC)return;const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start();}
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();musStart();}
+function musEl(){if(MUS.el)return MUS.el;const el=new Audio();el.preload='none';el.setAttribute('playsinline','');MUS.el=el;
+ try{if(AC){const src=AC.createMediaElementSource(el);MUS.gain=AC.createGain();src.connect(MUS.gain).connect(AC.destination);}}catch(e){MUS.gain=null;}
+ el.addEventListener('ended',()=>musNext(1));
+ el.addEventListener('error',()=>{if(!el.src)return;MUS.failed++;if(MUS.failed>=2||location.protocol==='file:'){musSetNote('Muzik hanya ada bila main dari website (darl.langkahsuka.art/fighter).');el.removeAttribute('src');}else musNext(1);});
+ el.addEventListener('playing',()=>{MUS.failed=0;musSetNote('');musRender();});
+ el.addEventListener('pause',musRender);
+ musVol();return el;}
+function musVol(){const v=MUS.on?MUS.vol:0;if(MUS.gain){MUS.gain.gain.value=v;if(MUS.el)MUS.el.volume=1;}else if(MUS.el)MUS.el.volume=v;if(AC&&AC._sfx)AC._sfx.gain.value=MUS.sfx;}
+function musSave(){try{localStorage.setItem('darlMusic',JSON.stringify({on:MUS.on,vol:MUS.vol,sfx:MUS.sfx,shuffle:MUS.shuffle,i:MUS.i}));}catch(e){}}
+function musStart(){if(MUS.started||!MUS.on)return;MUS.started=true;musPlay(MUS.shuffle?Math.floor(Math.random()*MUS.tracks.length):MUS.i);}
+function musPlay(i){const el=musEl();MUS.i=(i+MUS.tracks.length)%MUS.tracks.length;el.src=MUS.tracks[MUS.i].src;musVol();if(MUS.on){const p=el.play();if(p&&p.catch)p.catch(()=>{});}musToast();musSave();musRender();}
+function musNext(d){if(MUS.shuffle&&MUS.tracks.length>1){let j;do{j=Math.floor(Math.random()*MUS.tracks.length);}while(j===MUS.i);musPlay(j);}else musPlay(MUS.i+d);}
+function musToggle(){MUS.on=!MUS.on;const el=musEl();if(MUS.on){if(!el.src)musPlay(MUS.i);else el.play().catch(()=>{});MUS.started=true;}else el.pause();musVol();musSave();musRender();}
+let toastT=null;function musToast(){const n=document.getElementById('npToast');if(!n)return;n.textContent='♪ '+MUS.tracks[MUS.i].t+' — DARL';n.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>n.style.opacity=0,4000);}
+function musSetNote(t){const n=document.getElementById('mNote');if(n)n.textContent=t;}
+function musRender(){const b=document.getElementById('musBtn');if(!b)return;b.classList.toggle('off',!MUS.on);
+ document.getElementById('mOn').textContent=MUS.on?'ON':'OFF';document.getElementById('mOn').classList.toggle('on',MUS.on);
+ document.getElementById('mVol').value=Math.round(MUS.vol*100);document.getElementById('mSfx').value=Math.round(MUS.sfx*100);
+ document.getElementById('mSeq').classList.toggle('on',!MUS.shuffle);document.getElementById('mShuf').classList.toggle('on',MUS.shuffle);
+ const playing=MUS.el&&!MUS.el.paused;document.getElementById('mPlay').textContent=playing?'⏸':'▶';
+ document.getElementById('mList').innerHTML=MUS.tracks.map((t,i)=>'<button class="trk'+(i===MUS.i?' cur':'')+'" data-i="'+i+'"><b>'+(i===MUS.i&&playing?'♪':(i+1))+'</b>'+t.t+'<small>'+t.d+'</small></button>').join('');
+ document.querySelectorAll('#mList .trk').forEach(x=>x.onclick=()=>{audio();MUS.on=true;MUS.started=true;musPlay(+x.dataset.i);});}
+const MUS={tracks:[
+ {t:'Lampu Di Lebuhraya',src:'/fighter/music/lampu-di-lebuhraya.mp3',d:'4:59'},
+ {t:'Sorak Kampung Tergadai',src:'/fighter/music/sorak-kampung-tergadai.mp3',d:'3:05'},
+ {t:'Liku Menuju Tahta',src:'/fighter/music/liku-menuju-tahta.mp3',d:'3:12'},
+ {t:'Biarkan Aku Jadi Kabut',src:'/fighter/music/biarkan-aku-jadi-kabut.mp3',d:'4:29'}],
+ i:0,on:true,vol:.55,sfx:.8,shuffle:false,el:null,gain:null,started:false,failed:0};
+try{const sv=JSON.parse(localStorage.getItem('darlMusic')||'{}');for(const k of['on','vol','sfx','shuffle','i'])if(k in sv)MUS[k]=sv[k];}catch(e){}
+function sfxBus(){if(!AC._sfx){AC._sfx=AC.createGain();AC._sfx.connect(AC.destination);}AC._sfx.gain.value=MUS.sfx;return AC._sfx;}
+function tone(f,d,type='square',v=.15,slide=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(sfxBus());o.start(t);o.stop(t+d);}
+function noise(d,v=.25,hp=800){if(!AC)return;const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.value=v;s.connect(f).connect(g).connect(sfxBus());s.start();}
 const SFX={
  shoot2(){noise(.1,.12,1500);tone(700,.08,'sine',.08,.5)},
  whoosh(){noise(.12,.08,2500)},
@@ -1138,6 +1208,24 @@ $('hostBtn').onclick=hostRoom;$('joinBtn').onclick=joinRoom;
 $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')joinRoom();});
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 
+// ---------- music panel ----------
+{let pausedByPanel=false;
+ const $m=id=>document.getElementById(id);
+ $m('musBtn').onclick=()=>{audio();musRender();$m('musPanel').classList.remove('hidden');if(mode==='fight'&&!paused&&!net.role){paused=true;pausedByPanel=true;}};
+ const close=()=>{$m('musPanel').classList.add('hidden');if(pausedByPanel){paused=false;pausedByPanel=false;}};
+ $m('mClose').onclick=close;$m('musPanel').onclick=e=>{if(e.target.id==='musPanel')close();};
+ $m('mOn').onclick=()=>{audio();musToggle();};
+ $m('mVol').oninput=e=>{MUS.vol=e.target.value/100;musVol();musSave();};
+ $m('mSfx').oninput=e=>{MUS.sfx=e.target.value/100;musVol();musSave();};
+ $m('mSfx').onchange=()=>{audio();SFX.hit(false);};
+ $m('mSeq').onclick=()=>{MUS.shuffle=false;musSave();musRender();};
+ $m('mShuf').onclick=()=>{MUS.shuffle=true;musSave();musRender();};
+ $m('mPrev').onclick=()=>{audio();MUS.on=true;MUS.started=true;musPlay(MUS.i-1);};
+ $m('mNext').onclick=()=>{audio();MUS.on=true;MUS.started=true;musNext(1);};
+ $m('mPlay').onclick=()=>{audio();const el=musEl();if(!el.src){MUS.on=true;MUS.started=true;musPlay(MUS.i);return;}if(el.paused){MUS.on=true;musVol();el.play().catch(()=>{});}else el.pause();musSave();musRender();};
+ musRender();
+ setInterval(()=>document.body.classList.toggle('fight',mode!=='menu'&&mode!=='end'),300);
+}
 // ---------- menu wiring ----------
 const HINT={mike:'<b style="color:#ff5a5a">MIKE</b> — drummer. Serang ikut denyutan lampu = TEPAT (+30%), 4 kali berturut = GROOVE. PUKUL ×4 = drum roll<br>KHAS: Lontar Stik (bumerang, kena 2 kali) · ▼ + KHAS: Hentak Bass (gelombang lantai, tangkis sambil tunduk) · SUPER: Solo Drum',g:'<b style="color:#3cc8ff">G</b> — penembak air, lincah. Meter 6 das (isi semula sendiri). Kena 3 tembakan berturut = lawan terpelanting!<br>KHAS: Pancut Air · ▼ + KHAS: Tembak Lopak (lantai licin, sesiapa terpijak tergelincir) · ◀ + KHAS: Lompat Balik sambil tembak · lompat + KHAS: tembak dari udara · SUPER: Banjir Kilat',nat:'<b style="color:#ff8fd0">NAT</b> — Taekwondo, paling laju. TENDANG → TENDANG → TENDANG (rantai 3 tendangan)<br>KHAS: Posisi Bangau → PUKUL (tendang sisi) · TENDANG (3 tendangan) · ▲ (tendang kapak, pecah tangkis tunduk) · ▼ + KHAS: Roket Langit (anti-lompat) · SUPER: Ribut Tendangan',raz:'<b style="color:#ff9a2e">RAZ</b> — perlahan, pukulan paling sakit. ◀/▶ + PUKUL dekat lawan = hempas judo (tak boleh tangkis)<br>KHAS: Tumbukan Maut (tahan untuk kumpul tenaga, penuh = tak boleh tangkis) · ▼ + KHAS: Elak Badan (elak projektil + rempuh bahu) · SUPER: Tumbukan Takdir (tangkis serangan lawan, balas sekali gus)',elma:'<b style="color:#9be564">ELMA</b> — pantas, lompat tinggi. Bila kena: PUKUL → PUKUL → TENDANG → KHAS boleh combo<br>KHAS: Jeritan Sonik (3 hit, hapus projektil) · SUPER: Lagu Terakhir (meluru + belasah 9 hit)',
  tiara:'<b style="color:#b56cff">TIARA</b> — perlahan tapi berat. Tendangan tahan 1 pukulan (ARMOR)<br>KHAS: Tengkorak sumpahan (HP lawan susut + lambat) · SUPER: Mimpi Ngeri (tangan tengkorak dari tanah, curi HP — lompat untuk elak!)'};
