@@ -111,6 +111,10 @@ body.fight #musBtn{right:auto;left:50%;top:23%;margin-left:calc(var(--u)*4);widt
 .slot.ready{border-color:#6ee07a}.slot.ready .st{background:#6ee07a;color:#062}
 .slot.me{box-shadow:0 0 0 calc(var(--u)*.3) #ffd23f inset}
 #readyBtn.on{background:linear-gradient(#b8ffbf,#5ad46a);box-shadow:0 calc(var(--u)*.7) 0 #1f7a2c}
+.langRow{gap:calc(var(--u)*1);margin-top:calc(var(--u)*1.4);align-items:center;justify-content:center}
+.langRow .lbl{font-size:calc(var(--u)*3);margin-right:calc(var(--u)*.4)}
+.langRow .opt{flex:0 0 auto;min-width:calc(var(--u)*9);padding:calc(var(--u)*.9) calc(var(--u)*1.2);font-size:calc(var(--u)*2.2)}
+body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
 
 #rotate{position:fixed;inset:0;z-index:20;background:#0a0614;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center;font-size:6vw;padding:8vw}
 #rotate .ph{width:16vw;height:28vw;border:1.4vw solid #ffd23f;border-radius:3vw;animation:rot 2s ease-in-out infinite}
@@ -269,7 +273,7 @@ function musPlay(i){const el=musEl();MUS.i=(i+MUS.tracks.length)%MUS.tracks.leng
 function musNext(d){if(MUS.shuffle&&MUS.tracks.length>1){let j;do{j=Math.floor(Math.random()*MUS.tracks.length);}while(j===MUS.i);musPlay(j);}else musPlay(MUS.i+d);}
 function musToggle(){MUS.on=!MUS.on;const el=musEl();if(MUS.on){if(!el.src)musPlay(MUS.i);else el.play().catch(()=>{});MUS.started=true;}else el.pause();musVol();musSave();musRender();}
 let toastT=null;function musToast(){const n=document.getElementById('npToast');if(!n)return;n.textContent='♪ '+MUS.tracks[MUS.i].t+' — DARL';n.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>n.style.opacity=0,4000);}
-function musSetNote(t){const n=document.getElementById('mNote');if(n)n.textContent=t;}
+function musSetNote(t){const n=document.getElementById('mNote');if(n)n.textContent=tr(t);}
 function musRender(){const b=document.getElementById('musBtn');if(!b)return;b.classList.toggle('off',!MUS.on);
  document.getElementById('mOn').textContent=MUS.on?'ON':'OFF';document.getElementById('mOn').classList.toggle('on',MUS.on);
  document.getElementById('mVol').value=Math.round(MUS.vol*100);document.getElementById('mSfx').value=Math.round(MUS.sfx*100);
@@ -953,11 +957,11 @@ function endRound(){
 function showEnd(){
  mode='end';document.getElementById('pauseBtn').classList.add('hidden');
  const me=ME(),op=me===P1?P2:P1,won=me.wins>op.wins,draw=me.wins===op.wins;
- document.getElementById('endTitle').textContent=draw?'SERI':won?'MENANG!':'KALAH...';
+ document.getElementById('endTitle').textContent=tr(draw?'SERI':won?'MENANG!':'KALAH...');
  document.getElementById('endFace').src=SPR[(won||draw?me:op).key][draw?'idle1':(won?'win2':'win1')].src;
- document.getElementById('endSub').textContent=(draw?'TIADA PEMENANG':((won?me:op).c.name+' JUARA'))+'  ·  '+me.wins+' - '+op.wins+(net.role?'  ·  ONLINE':'');
- document.getElementById('again').textContent=net.role?'KE BILIK':'MAIN LAGI';
- document.getElementById('toMenu').style.display=net.role?'none':'';document.getElementById('toMenu').textContent='TUKAR WATAK';
+ document.getElementById('endSub').textContent=(draw?tr('TIADA PEMENANG'):tr('{0} JUARA',[(won?me:op).c.name]))+'  ·  '+me.wins+' - '+op.wins+(net.role?'  ·  ONLINE':'');
+ document.getElementById('again').textContent=tr(net.role?'KE BILIK':'MAIN LAGI');
+ document.getElementById('toMenu').style.display=net.role?'none':'';document.getElementById('toMenu').textContent=tr('TUKAR WATAK');
  if(net.role==='host'){clearTimeout(roomTimer);roomTimer=setTimeout(()=>{if(mode==='end')backToRoom();},7000);}
  document.getElementById('end').classList.remove('hidden');
 }
@@ -1299,7 +1303,7 @@ function makeTransport(code,isHost,onOpen){
    if(m.type==='__hi'){if(!t.open){t.open=1;if(isHost)bc.postMessage({from:me,m:{type:'__hi'}});onOpen(t);}return;}
    if(m.type==='__bye'){netClosed();return;}onNetMsg(m);};
   t.close=()=>{try{bc.postMessage({from:me,m:{type:'__bye'}});bc.close();}catch(e){}};
-  if(isHost)setMsg('KOD BILIK<br><b>'+code+'</b><br>Beritahu kawan, tunggu dia masuk...');else bc.postMessage({from:me,m:{type:'__hi'}});
+  if(isHost)setMsg(tr('KOD BILIK')+'<br><b>'+code+'</b><br>'+tr('Beritahu kawan, tunggu dia masuk...'));else bc.postMessage({from:me,m:{type:'__hi'}});
   return;
  }
  if(typeof Peer==='undefined'){netErr('nolib');return;}
@@ -1309,10 +1313,206 @@ function makeTransport(code,isHost,onOpen){
  const wire=c=>{const t={send:m=>{try{if(c.open)c.send(m);}catch(e){}},close:()=>{try{c.close();}catch(e){}try{peer.destroy();}catch(e){}}};
   c.on('open',()=>onOpen(t));c.on('data',onNetMsg);c.on('close',netClosed);c.on('error',netClosed);};
  peer.on('error',e=>netErr(e&&e.type||'err'));
- if(isHost){peer.on('open',()=>setMsg('KOD BILIK<br><b>'+code+'</b><br>Beritahu kawan, tunggu dia masuk...'));peer.on('connection',c=>{if(net.conn){try{c.close();}catch(e){}return;}wire(c);});}
+ if(isHost){peer.on('open',()=>setMsg(tr('KOD BILIK')+'<br><b>'+code+'</b><br>'+tr('Beritahu kawan, tunggu dia masuk...')));peer.on('connection',c=>{if(net.conn){try{c.close();}catch(e){}return;}wire(c);});}
  else peer.on('open',()=>wire(peer.connect('darlfighter-'+code,{reliable:true,serialization:'json'})));
  setTimeout(()=>{if(net.role&&!net.conn&&!isHost&&$('netMsg').textContent.startsWith('Menyambung'))netErr('timeout');},15000);
 }
+// ---------- language (BM text is the key; [en, id, zh, pt]) ----------
+const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
+const LIX={en:0,id:1,zh:2,pt:3};
+const TR={
+'TAHAP CPU':['CPU LEVEL','LEVEL CPU','电脑难度','NÍVEL DA CPU'],
+'MUDAH':['EASY','MUDAH','简单','FÁCIL'],
+'BIASA':['NORMAL','NORMAL','普通','NORMAL'],
+'SUSAH':['HARD','SULIT','困难','DIFÍCIL'],
+'ONLINE 2 PEMAIN':['ONLINE 2 PLAYERS','ONLINE 2 PEMAIN','在线双人','JOGAR ONLINE'],
+'PILIH WATAK':['SELECT FIGHTER','PILIH KARAKTER','选择角色','ESCOLHA O LUTADOR'],
+'◀ KEMBALI':['◀ BACK','◀ KEMBALI','◀ 返回','◀ VOLTAR'],
+'PILIH':['SELECT','PILIH','选择','ESCOLHER'],
+'PILIH LOKASI':['SELECT STAGE','PILIH LOKASI','选择场地','ESCOLHA O CENÁRIO'],
+'START MATCH ▶':['START MATCH ▶','MULAI ▶','开始对战 ▶','COMEÇAR ▶'],
+'BUAT BILIK':['CREATE ROOM','BUAT ROOM','创建房间','CRIAR SALA'],
+'MASUK':['JOIN','MASUK','加入','ENTRAR'],
+'KOD BILIK':['ROOM CODE','KODE ROOM','房间号','CÓDIGO DA SALA'],
+'Seorang tekan BUAT BILIK, seorang lagi masukkan kod.':['One player taps CREATE ROOM, the other enters the code.','Satu pemain tekan BUAT ROOM, yang lain masukkan kode.','一人点“创建房间”，另一人输入房间号。','Um jogador toca em CRIAR SALA, o outro digita o código.'],
+'◀ MENU':['◀ MENU','◀ MENU','◀ 菜单','◀ MENU'],
+'SEDIA':['READY','SIAP','准备','PRONTO'],
+'SEDIA ✔':['READY ✔','SIAP ✔','已准备 ✔','PRONTO ✔'],
+'KELUAR BILIK':['LEAVE ROOM','KELUAR ROOM','离开房间','SAIR DA SALA'],
+'MENANG!':['YOU WIN!','MENANG!','胜利！','VITÓRIA!'],
+'KALAH...':['YOU LOSE...','KALAH...','失败…','DERROTA...'],
+'SERI':['DRAW','SERI','平局','EMPATE'],
+'TIADA PEMENANG':['NO WINNER','TIDAK ADA PEMENANG','没有赢家','SEM VENCEDOR'],
+'{0} JUARA':['{0} WINS','{0} JUARA','{0} 夺冠','{0} VENCEU'],
+'MAIN LAGI':['PLAY AGAIN','MAIN LAGI','再来一局','JOGAR DE NOVO'],
+'KE BILIK':['TO ROOM','KE ROOM','回到房间','VOLTAR À SALA'],
+'TUKAR WATAK':['CHANGE FIGHTER','GANTI KARAKTER','更换角色','TROCAR LUTADOR'],
+'REHAT':['PAUSED','JEDA','暂停','PAUSA'],
+'SAMBUNG':['RESUME','LANJUT','继续','CONTINUAR'],
+'KELUAR':['QUIT','KELUAR','退出','SAIR'],
+'PUSINGKAN TELEFON':['ROTATE YOUR PHONE','PUTAR PONSEL','请横置手机','GIRE O CELULAR'],
+'KE LANDSKAP':['TO LANDSCAPE','KE MODE LANSKAP','横屏游玩','PARA PAISAGEM'],
+'Matikan kunci putaran skrin kalau tak berpusing':['Turn off rotation lock if it does not turn','Matikan kunci rotasi layar jika tidak berputar','如果画面不旋转，请关闭屏幕方向锁定','Desative o bloqueio de rotação se a tela não girar'],
+'🎵 MUZIK DARL':['🎵 DARL MUSIC','🎵 MUSIK DARL','🎵 DARL 音乐','🎵 MÚSICA DARL'],
+'Muzik':['Music','Musik','音乐','Música'],
+'Volume':['Volume','Volume','音量','Volume'],
+'Efek bunyi':['Sound effects','Efek suara','音效','Efeitos sonoros'],
+'Susunan':['Order','Urutan','播放顺序','Ordem'],
+'IKUT SENARAI':['IN ORDER','BERURUTAN','顺序播放','EM ORDEM'],
+'RAWAK':['SHUFFLE','ACAK','随机','ALEATÓRIO'],
+'● Dengar DARL di Spotify':['● Listen to DARL on Spotify','● Dengarkan DARL di Spotify','● 在 Spotify 收听 DARL','● Ouça DARL no Spotify'],
+'SENARAI LAGU':['TRACK LIST','DAFTAR LAGU','歌曲列表','LISTA DE MÚSICAS'],
+'TUTUP':['CLOSE','TUTUP','关闭','FECHAR'],
+'BAHASA':['LANGUAGE','BAHASA','语言','IDIOMA'],
+'Muzik hanya ada bila main dari website (darl.langkahsuka.art/fighter).':['Music only works when playing from the website (darl.langkahsuka.art/fighter).','Musik hanya ada saat main dari website (darl.langkahsuka.art/fighter).','只有在网站上游玩时才有音乐（darl.langkahsuka.art/fighter）。','A música só funciona jogando pelo site (darl.langkahsuka.art/fighter).'],
+// room
+'PEMAIN {0}':['PLAYER {0}','PEMAIN {0}','玩家 {0}','JOGADOR {0}'],
+' (ANDA)':[' (YOU)',' (KAMU)','（你）',' (VOCÊ)'],
+'Hos bilik':['Room host','Host room','房主','Anfitrião'],
+'Tetamu':['Guest','Tamu','访客','Convidado'],
+'Menunggu kawan masuk...':['Waiting for friend...','Menunggu teman masuk...','等待好友加入…','Aguardando o amigo...'],
+'Belum sedia':['Not ready','Belum siap','未准备','Não pronto'],
+'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':['Share this code. Your friend joins via ONLINE 2 PLAYERS → JOIN.','Kasih tahu kode ini ke teman. Dia masuk lewat ONLINE 2 PEMAIN → MASUK.','把房间号告诉好友，对方通过“在线双人 → 加入”进入。','Passe este código ao amigo. Ele entra em JOGAR ONLINE → ENTRAR.'],
+'Menyambung ke bilik...':['Connecting to room...','Menghubungkan ke room...','正在连接房间…','Conectando à sala...'],
+'Menyambung ke bilik {0}...':['Connecting to room {0}...','Menghubungkan ke room {0}...','正在连接房间 {0}…','Conectando à sala {0}...'],
+'Dua-dua sedia! Ke pilih watak...':['Both ready! Going to fighter select...','Keduanya siap! Lanjut pilih karakter...','双方已准备！进入选角…','Os dois prontos! Indo escolher lutador...'],
+'Dua-dua pemain tekan SEDIA untuk mula.':['Both players tap READY to start.','Kedua pemain tekan SIAP untuk mulai.','双方点“准备”即可开始。','Os dois jogadores tocam em PRONTO para começar.'],
+'Masukkan kod 4 nombor dari kawan awak.':['Enter the 4-digit code from your friend.','Masukkan kode 4 angka dari temanmu.','输入好友的4位房间号。','Digite o código de 4 dígitos do seu amigo.'],
+'Bilik dibubarkan — kawan keluar atau sambungan terputus.':['Room closed — your friend left or the connection dropped.','Room dibubarkan — teman keluar atau koneksi terputus.','房间已解散——好友离开或连接中断。','Sala encerrada — o amigo saiu ou a conexão caiu.'],
+'Kod bilik bertembung, tekan BUAT BILIK sekali lagi.':['Room code clash, tap CREATE ROOM again.','Kode room bentrok, tekan BUAT ROOM lagi.','房间号冲突，请再点一次“创建房间”。','Código já em uso, toque em CRIAR SALA de novo.'],
+'Bilik tak dijumpai. Semak kod, dan pastikan kawan dah tekan BUAT BILIK.':['Room not found. Check the code and make sure your friend tapped CREATE ROOM.','Room tidak ditemukan. Cek kode, dan pastikan teman sudah tekan BUAT ROOM.','找不到房间。请检查房间号，并确认好友已点“创建房间”。','Sala não encontrada. Confira o código e se o amigo tocou em CRIAR SALA.'],
+'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.':['Could not connect. Check the code and internet, then try again.','Tidak bisa terhubung. Cek kode dan internet, lalu coba lagi.','无法连接。请检查房间号和网络后重试。','Não foi possível conectar. Confira o código e a internet e tente de novo.'],
+'Tak dapat sambung ke servis online. Pastikan ada internet, dan main dari website (darl.langkahsuka.art/fighter).':['Could not reach the online service. Check your internet and play from the website (darl.langkahsuka.art/fighter).','Tidak bisa terhubung ke layanan online. Pastikan ada internet, dan main dari website (darl.langkahsuka.art/fighter).','无法连接在线服务。请检查网络，并在网站上游玩（darl.langkahsuka.art/fighter）。','Não foi possível acessar o serviço online. Confira a internet e jogue pelo site (darl.langkahsuka.art/fighter).'],
+'Dah keluar bilik. Bilik dibubarkan.':['You left. Room closed.','Sudah keluar. Room dibubarkan.','已离开，房间已解散。','Você saiu. Sala encerrada.'],
+'Beritahu kawan, tunggu dia masuk...':['Tell your friend and wait for them to join...','Kasih tahu teman, tunggu dia masuk...','告诉好友，等待对方加入…','Avise o amigo e espere ele entrar...'],
+// select
+'DIPILIH ✔':['SELECTED ✔','DIPILIH ✔','已选择 ✔','ESCOLHIDO ✔'],
+'PILIH {0}':['SELECT {0}','PILIH {0}','选择 {0}','ESCOLHER {0}'],
+'Kawan dah pilih ✔':['Friend has chosen ✔','Teman sudah memilih ✔','好友已选择 ✔','O amigo já escolheu ✔'],
+'Menunggu kawan memilih...':['Waiting for friend to choose...','Menunggu teman memilih...','等待好友选择…','Aguardando o amigo escolher...'],
+'Kawan dah pilih {0} ✔':['Friend picked {0} ✔','Teman memilih {0} ✔','好友选了 {0} ✔','O amigo escolheu {0} ✔'],
+'Kawan sedang memilih...':['Friend is choosing...','Teman sedang memilih...','好友正在选择…','O amigo está escolhendo...'],
+'Hos sedang memilih lokasi... ({0})':['Host is choosing the stage... ({0})','Host sedang memilih lokasi... ({0})','房主正在选择场地…（{0}）','O anfitrião está escolhendo o cenário... ({0})'],
+// in-match (canvas)
+'PUKUL':['PUNCH','PUKUL','拳','SOCO'],
+'TENDANG':['KICK','TENDANG','腿','CHUTE'],
+'KHAS':['SPECIAL','KHUSUS','必杀','ESPECIAL'],
+'LAWAN!':['FIGHT!','BERTARUNG!','开打！','LUTEM!'],
+'TEPAT!':['ON BEAT!','TEPAT!','踩点！','NO RITMO!'],
+'STIK BELUM BALIK!':['STICK NOT BACK!','STIK BELUM KEMBALI!','鼓棒还没回来！','BAQUETA NÃO VOLTOU!'],
+'KOSONG!':['EMPTY!','KOSONG!','没水了！','VAZIO!'],
+'TANGKIS!':['PARRY!','TANGKIS!','格挡！','DEFESA!'],
+'ARMOR!':['ARMOR!','ARMOR!','霸体！','ARMADURA!'],
+'TERGELINCIR!':['SLIPPED!','TERPELESET!','滑倒！','ESCORREGOU!'],
+'PENUH!':['FULL!','PENUH!','蓄满！','CARREGADO!'],
+'TAK BOLEH TANGKIS!':['UNBLOCKABLE!','TIDAK BISA DITANGKIS!','无法防御！','INDEFENSÁVEL!'],
+'HEMPAS!':['SLAM!','BANTING!','摔！','ARREMESSO!'],
+'TERPELANTING!':['LAUNCHED!','TERPENTAL!','击飞！','LANÇADO!'],
+'DISUMPAH!':['CURSED!','TERKUTUK!','被诅咒！','AMALDIÇOADO!'],
+'MASA TAMAT':['TIME UP','WAKTU HABIS','时间到','TEMPO ESGOTADO'],
+'ANDA':['YOU','KAMU','你','VOCÊ'],
+'SUPER SEDIA!':['SUPER READY!','SUPER SIAP!','超必杀就绪！','SUPER PRONTO!'],
+'JERITAN SONIK':['SONIC SCREAM','JERITAN SONIK','音波尖啸','GRITO SÔNICO'],
+'LAGU TERAKHIR':['FINAL SONG','LAGU TERAKHIR','最后一曲','ÚLTIMA CANÇÃO'],
+'SUMPAHAN TENGKORAK':['SKULL CURSE','KUTUKAN TENGKORAK','骷髅诅咒','MALDIÇÃO DA CAVEIRA'],
+'MIMPI NGERI':['NIGHTMARE','MIMPI BURUK','噩梦','PESADELO'],
+'LONTAR STIK':['STICK THROW','LEMPAR STIK','飞鼓棒','BAQUETA VOADORA'],
+'SOLO DRUM':['DRUM SOLO','SOLO DRUM','鼓手独奏','SOLO DE BATERIA'],
+'PANCUT AIR':['WATER JET','SEMPROTAN AIR','水柱','JATO D\'ÁGUA'],
+'BANJIR KILAT':['FLASH FLOOD','BANJIR BANDANG','山洪暴发','ENCHENTE RELÂMPAGO'],
+'POSISI BANGAU':['FLAMINGO STANCE','KUDA-KUDA BANGAU','鹤立式','POSTURA DA GARÇA'],
+'RIBUT TENDANGAN':['KICK STORM','BADAI TENDANGAN','踢击风暴','TEMPESTADE DE CHUTES'],
+'TUMBUKAN MAUT':['DEATHFIST','TINJU MAUT','必杀拳','PUNHO DA MORTE'],
+'TUMBUKAN TAKDIR':['FATE FIST','TINJU TAKDIR','命运之拳','PUNHO DO DESTINO'],
+};
+const TRP=[ // patterns for composed text
+ [/^RONDE (\d+)$/,['ROUND $1','RONDE $1','第$1回合','ROUND $1']],
+ [/^(\d+) HIT!$/,['$1 HITS!','$1 HIT!','$1连击！','$1 GOLPES!']],
+ [/^(.+) MENANG$/,['$1 WINS','$1 MENANG','$1 获胜','$1 VENCE']],
+];
+const INFO_L={
+ en:{elma:['FAST · COMBOS · CLOSE RANGE',"DARL's vocalist. Quick, jumps high, and lives for close-range combos.",['On hit: PUNCH → PUNCH → KICK → SPECIAL','SPECIAL Sonic Scream hits 3 times and erases enemy projectiles','SUPER Final Song rushes in — use it at mid range']],
+  tiara:['HEAVY · CURSES · LONG RANGE','The emo queen. Slow, but every hit is heavy and she loves tormenting from afar.',["Tiara's kicks absorb one hit (ARMOR)",'SPECIAL cursed skull: drains enemy HP and slows them','SUPER Nightmare rises under the enemy and steals HP']],
+  mike:['STICKS · RHYTHM · COMBOS',"DARL's drummer. Fights with two sticks and hits harder on the beat.",['Attack when the beat light flashes = ON BEAT (+30%)','4 ON BEAT in a row = GROOVE (faster and stronger)','SPECIAL boomerang stick hits twice · ▼+SPECIAL floor wave']],
+  g:['WATER PISTOL · PUDDLES · LONG RANGE','A nimble water shooter. Keep your distance and make them slip.',['6 water shots, reloads by itself','3 hits in a row = enemy is launched','▼+SPECIAL slippery puddle · ◀+SPECIAL backflip shot']],
+  nat:['FAST · KICKS · PRESSURE','Taekwondo fighter. The fastest legs in DARL Fighter.',['KICK ×3 = kick chain, keeps going even when blocked','SPECIAL Flamingo Stance → PUNCH / KICK / ▲ axe kick','▼+SPECIAL Sky Rocket against jumping enemies']],
+  raz:['POWER · JUDO · PUNISHER','The heaviest puncher. Slow, but one enemy mistake gets punished hard.',['Hold SPECIAL to charge Deathfist (full = unblockable)','◀ / ▶ + PUNCH up close = judo throw','SUPER: parry the enemy attack, then counter for 32 damage']]},
+ id:{elma:['CEPAT · COMBO · JARAK DEKAT','Vokalis DARL. Gesit, lompat tinggi, dan jago combo jarak dekat.',['Saat serangan kena: PUKUL → PUKUL → TENDANG → KHUSUS','KHUSUS Jeritan Sonik kena 3 kali dan menghapus proyektil lawan','SUPER Lagu Terakhir menerjang — pakai saat lawan di jarak menengah']],
+  tiara:['BERAT · KUTUKAN · JARAK JAUH','Ratu emo. Lambat, tapi tiap pukulan berat dan suka menyiksa lawan dari jauh.',['Tendangan Tiara menahan satu pukulan (ARMOR)','KHUSUS tengkorak kutukan: HP lawan berkurang dan dia jadi lambat','SUPER Mimpi Buruk muncul di bawah kaki lawan dan mencuri HP']],
+  mike:['STIK · RITME · COMBO','Drummer DARL. Bertarung dengan dua stik, makin kuat kalau ikut ritme.',['Serang saat lampu ritme menyala = TEPAT (+30%)','4 kali TEPAT berturut-turut = GROOVE (cepat dan kuat)','KHUSUS stik bumerang kena 2 kali · ▼+KHUSUS gelombang lantai']],
+  g:['PISTOL AIR · GENANGAN · JARAK JAUH','Penembak air yang lincah. Jaga jarak dan bikin lawan terpeleset.',['6 tembakan air, isi ulang sendiri','3 tembakan kena berturut-turut = lawan terpental','▼+KHUSUS genangan licin · ◀+KHUSUS salto mundur sambil menembak']],
+  nat:['CEPAT · TENDANGAN · MENEKAN','Petarung Taekwondo. Kaki paling cepat di DARL Fighter.',['TENDANG ×3 = rantai tendangan, tetap jalan walau ditangkis','KHUSUS Kuda-kuda Bangau → PUKUL / TENDANG / ▲ tendangan kapak','▼+KHUSUS Roket Langit untuk lawan yang melompat']],
+  raz:['KUAT · JUDO · PENGHUKUM','Petinju paling berat. Lambat, tapi satu kesalahan lawan dihukum keras.',['Tahan KHUSUS untuk mengisi Tinju Maut (penuh = tidak bisa ditangkis)','◀ / ▶ + PUKUL dekat lawan = bantingan judo','SUPER: tangkis serangan lawan, lalu balas 32 damage']]},
+ zh:{elma:['快速 · 连招 · 近战','DARL 主唱。速度快、跳得高，擅长近身连招。',['命中后：拳 → 拳 → 腿 → 必杀','必杀「音波尖啸」三段命中，并抵消对手飞行道具','超必杀「最后一曲」突进——适合中距离使用']],
+  tiara:['重击 · 诅咒 · 远程','情绪摇滚女王。动作慢，但每一击都很重，喜欢远距离折磨对手。',['Tiara 的踢击可硬抗一次攻击（霸体）','必杀「诅咒骷髅」：持续扣血并让对手减速','超必杀「噩梦」从对手脚下出现并吸取生命']],
+  mike:['鼓棒 · 节奏 · 连招','DARL 鼓手。双鼓棒作战，踩准节拍时更强。',['节拍灯亮时攻击 = 踩点（+30%）','连续 4 次踩点 = GROOVE（更快更强）','必杀回旋鼓棒命中两次 · ▼+必杀 地面冲击波']],
+  g:['水枪 · 水洼 · 远程','灵活的水枪手。保持距离，让对手滑倒。',['6 发水弹，自动装填','连续命中 3 次 = 对手被击飞','▼+必杀 湿滑水洼 · ◀+必杀 后空翻射击']],
+  nat:['快速 · 踢技 · 压制','跆拳道选手。DARL Fighter 里腿最快的人。',['腿 ×3 = 连环踢，被防御也能继续','必杀「鹤立式」→ 拳 / 腿 / ▲ 下劈','▼+必杀「冲天腿」对付跳起的对手']],
+  raz:['力量 · 柔道 · 惩罚','最重的拳手。动作慢，但对手一失误就会被重罚。',['按住必杀蓄力「必杀拳」（蓄满 = 无法防御）','贴身 ◀ / ▶ + 拳 = 柔道摔','超必杀：格挡对手攻击，再反击造成 32 伤害']]},
+ pt:{elma:['RÁPIDA · COMBOS · CURTA DISTÂNCIA','Vocalista da DARL. Ágil, pula alto e vive de combos de perto.',['Ao acertar: SOCO → SOCO → CHUTE → ESPECIAL','ESPECIAL Grito Sônico acerta 3 vezes e apaga projéteis inimigos','SUPER Última Canção avança — use a média distância']],
+  tiara:['PESADA · MALDIÇÕES · LONGA DISTÂNCIA','A rainha emo. Lenta, mas cada golpe é pesado e ela adora castigar de longe.',['Os chutes da Tiara aguentam um golpe (ARMADURA)','ESPECIAL caveira amaldiçoada: drena HP e deixa o inimigo lento','SUPER Pesadelo surge sob o inimigo e rouba HP']],
+  mike:['BAQUETAS · RITMO · COMBOS','Baterista da DARL. Luta com duas baquetas e bate mais forte no ritmo.',['Ataque quando a luz do ritmo acender = NO RITMO (+30%)','4 NO RITMO seguidos = GROOVE (mais rápido e forte)','ESPECIAL baqueta bumerangue acerta 2 vezes · ▼+ESPECIAL onda no chão']],
+  g:["PISTOLA D'ÁGUA · POÇAS · LONGA DISTÂNCIA",'Atiradora ágil de água. Mantenha a distância e faça o inimigo escorregar.',['6 tiros de água, recarrega sozinha','3 acertos seguidos = inimigo é lançado','▼+ESPECIAL poça escorregadia · ◀+ESPECIAL mortal para trás atirando']],
+  nat:['RÁPIDA · CHUTES · PRESSÃO','Lutadora de taekwondo. As pernas mais rápidas do DARL Fighter.',['CHUTE ×3 = sequência de chutes, continua mesmo bloqueada','ESPECIAL Postura da Garça → SOCO / CHUTE / ▲ chute machado','▼+ESPECIAL Foguete Celeste contra inimigos no ar']],
+  raz:['FORÇA · JUDÔ · PUNIDOR','O soco mais pesado. Lento, mas um erro do inimigo é punido com força.',['Segure ESPECIAL para carregar o Punho da Morte (cheio = indefensável)','◀ / ▶ + SOCO de perto = arremesso de judô','SUPER: apare o ataque do inimigo e contra-ataque com 32 de dano']]}
+};
+const STAGE_L={
+ en:{kl:['Kuala Lumpur','City rooftop, neon night'],melaka:['Melaka','Riverside, the Red Square'],sabah:['Sabah','Water village, Mount Kinabalu'],penang:['Penang','George Town lanes, the bridge']},
+ id:{kl:['Kuala Lumpur','Atap gedung kota, malam neon'],melaka:['Malaka','Tepi sungai, Bangunan Merah'],sabah:['Sabah','Kampung air, Gunung Kinabalu'],penang:['Penang','Gang George Town, jembatan']},
+ zh:{kl:['吉隆坡','城市天台，霓虹夜色'],melaka:['马六甲','河畔，红屋广场'],sabah:['沙巴','水上村庄，京那巴鲁山'],penang:['槟城','乔治市街巷，槟城大桥']},
+ pt:{kl:['Kuala Lumpur','Telhado da cidade, noite neon'],melaka:['Malaca','Beira-rio, Praça Vermelha'],sabah:['Sabah','Vila sobre a água, Monte Kinabalu'],penang:['Penang','Ruas de George Town, a ponte']}
+};
+let LANG=(()=>{try{const v=localStorage.getItem('darlLang');if(v&&LANGS.some(l=>l[0]===v))return v;}catch(e){}
+ const n=(navigator.language||'ms').toLowerCase();
+ if(n.startsWith('id'))return 'id';if(n.startsWith('zh'))return 'zh';if(n.startsWith('pt'))return 'pt';
+ if(n.startsWith('en')&&!/-(my|sg|bn)$/.test(n))return 'en';return 'ms';})();
+let trCache=new Map();
+function tr(s,args){
+ if(typeof s!=='string')return s;
+ let r=s;
+ if(LANG!=='ms'){
+  const ck=s;if(trCache.has(ck))r=trCache.get(ck);else{
+   const i=LIX[LANG];let e=TR[s];
+   if(e)r=e[i];
+   else if(s.endsWith('!')&&TR[s.slice(0,-1)])r=TR[s.slice(0,-1)][i]+(LANG==='zh'?'！':'!');
+   else for(const [re,v] of TRP){if(re.test(s)){r=s.replace(re,v[i]);break;}}
+   trCache.set(ck,r);}
+ }
+ if(args)r=r.replace(/\{(\d)\}/g,(_,k)=>args[k]);
+ return r;
+}
+function infoOf(k){if(LANG==='ms'||!INFO_L[LANG])return INFO[k];const v=INFO_L[LANG][k];return {tags:v[0],desc:v[1],tips:v[2]};}
+function stageTxt(k){if(LANG!=='ms'&&STAGE_L[LANG])return {n:STAGE_L[LANG][k][0],d:STAGE_L[LANG][k][1]};const s=STAGES.find(s=>s.k===k);return {n:s.n,d:s.d};}
+// canvas: translate everything drawn on the game canvas
+(()=>{const P=CanvasRenderingContext2D.prototype,F=P.fillText,S=P.strokeText,M=P.measureText;
+ ctx.fillText=function(s,...a){return F.call(this,tr(s),...a);};
+ ctx.strokeText=function(s,...a){return S.call(this,tr(s),...a);};
+ ctx.measureText=function(s){return M.call(this,tr(s));};})();
+// static DOM text: remember the BM original of each text node once
+const I18N_NODES=[];
+function i18nScan(){
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&TR[t]&&!(n.parentElement&&n.parentElement.closest('script,style')))I18N_NODES.push([n,n.nodeValue,t]);}
+ document.querySelectorAll('[placeholder],[aria-label]').forEach(e=>{if(TR[e.placeholder])e.dataset.msPh=e.placeholder;if(TR[e.getAttribute('aria-label')])e.dataset.msAl=e.getAttribute('aria-label');});
+}
+function buildLangRow(){
+ const home=document.querySelector('#menu .homeCol');if(!home||$('langRow'))return;
+ const d=document.createElement('div');d.id='langRow';d.className='row langRow';
+ d.innerHTML='<span class="lbl">🌐</span>'+LANGS.map(([k,n])=>'<button class="opt" data-l="'+k+'">'+n+'</button>').join('');
+ home.appendChild(d);
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>{try{audio();SFX.beep();}catch(e){}setLang(b.dataset.l);});
+}
+function applyLang(){
+ document.documentElement.lang=LANG==='zh'?'zh-Hans':LANG;
+ for(const [n,orig,key] of I18N_NODES)n.nodeValue=orig.replace(key,tr(key));
+ document.querySelectorAll('[data-ms-ph]').forEach(e=>e.placeholder=tr(e.dataset.msPh));
+ document.querySelectorAll('[data-ms-al]').forEach(e=>e.setAttribute('aria-label',tr(e.dataset.msAl)));
+ document.querySelectorAll('#langRow button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+ document.body.classList.toggle('cjk',LANG==='zh');
+ try{if(!$('sel').classList.contains('hidden'))renderSel();if(!$('stg').classList.contains('hidden'))renderStage();if(!$('room').classList.contains('hidden'))renderRoom();musRender&&musRender();}catch(e){}
+}
+function setLang(l){LANG=l;trCache=new Map();try{localStorage.setItem('darlLang',l);}catch(e){}applyLang();}
+
 // ---------- room (online lobby, host-authoritative) ----------
 let gameMode='cpu',stage='kl',selCur='elma',selLocked=false,lastOpp=null;
 let lobby={phase:'room',ready:[0,0],pick:['elma','tiara'],lock:[0,0],stage:'kl',guest:false};
@@ -1338,9 +1538,9 @@ function renderRoom(){
  const me=meIdx(),conn=!!net.conn&&(net.role==='guest'||lobby.guest);
  for(const i of[0,1]){const el=$('slot'+i),present=i===0?(net.role==='host'||conn):conn,rd=lobby.ready[i];
   el.className='slot'+(rd&&present?' ready':'')+(i===me?' me':'');
-  el.innerHTML='<b>PEMAIN '+(i+1)+(i===me?' (ANDA)':'')+'</b><small>'+(i===0?'Hos bilik':'Tetamu')+'</small><span class="st">'+(!present?'Menunggu kawan masuk...':rd?'SEDIA ✔':'Belum sedia')+'</span>';}
- $('readyBtn').disabled=!conn;$('readyBtn').classList.toggle('on',!!lobby.ready[me]);$('readyBtn').textContent=lobby.ready[me]?'SEDIA ✔':'SEDIA';
- $('roomMsg').textContent=!conn?(net.role==='host'?'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':'Menyambung ke bilik...'):(lobby.ready[0]&&lobby.ready[1]?'Dua-dua sedia! Ke pilih watak...':'Dua-dua pemain tekan SEDIA untuk mula.');
+  el.innerHTML='<b>'+tr('PEMAIN {0}',[i+1])+(i===me?tr(' (ANDA)'):'')+'</b><small>'+tr(i===0?'Hos bilik':'Tetamu')+'</small><span class="st">'+tr(!present?'Menunggu kawan masuk...':rd?'SEDIA ✔':'Belum sedia')+'</span>';}
+ $('readyBtn').disabled=!conn;$('readyBtn').classList.toggle('on',!!lobby.ready[me]);$('readyBtn').textContent=tr(lobby.ready[me]?'SEDIA ✔':'SEDIA');
+ $('roomMsg').textContent=tr(!conn?(net.role==='host'?'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':'Menyambung ke bilik...'):(lobby.ready[0]&&lobby.ready[1]?'Dua-dua sedia! Ke pilih watak...':'Dua-dua pemain tekan SEDIA untuk mula.'));
 }
 function toggleReady(){audio();SFX.beep();const me=meIdx(),v=lobby.ready[me]?0:1;
  if(net.role==='host'){lobby.ready[0]=v;lobbyUpdate();}else if(net.conn){lobby.ready[1]=v;renderRoom();net.conn.send({type:'act',a:'ready',v});}}
@@ -1353,8 +1553,8 @@ function hostRoom(){
 }
 function joinRoom(){
  audio();const code=$('codeIn').value.replace(/\D/g,'');
- if(code.length!==4){setMsg('Masukkan kod 4 nombor dari kawan awak.');return;}
- leaveNet(true);net.role='guest';net.code=code;lobby={phase:'room',ready:[0,0],pick:['elma','tiara'],lock:[0,0],stage:'kl',guest:true};renderRoom();setMsg('Menyambung ke bilik '+code+'...');
+ if(code.length!==4){setMsg(tr('Masukkan kod 4 nombor dari kawan awak.'));return;}
+ leaveNet(true);net.role='guest';net.code=code;lobby={phase:'room',ready:[0,0],pick:['elma','tiara'],lock:[0,0],stage:'kl',guest:true};renderRoom();setMsg(tr('Menyambung ke bilik {0}...',[code]));
  makeTransport(code,false,t=>{net.conn=t;t.send({type:'hello'});renderRoom();});
 }
 function onNetMsg(m){
@@ -1377,13 +1577,13 @@ let roomTimer=null;
 function backToRoom(){clearTimeout(roomTimer);if(net.role==='host'){lobby.phase='room';lobby.ready=[0,0];lobby.lock=[0,0];lobbyUpdate();}}
 function netClosed(){
  if(!net.role)return;
- leaveNet(true);mode='menu';fighters=null;paused=false;gameMode='online';show('room');renderRoom();setMsg('Bilik dibubarkan — kawan keluar atau sambungan terputus.');
+ leaveNet(true);mode='menu';fighters=null;paused=false;gameMode='online';show('room');renderRoom();setMsg(tr('Bilik dibubarkan — kawan keluar atau sambungan terputus.'));
 }
 function netErr(t){
  const M={'unavailable-id':'Kod bilik bertembung, tekan BUAT BILIK sekali lagi.','peer-unavailable':'Bilik tak dijumpai. Semak kod, dan pastikan kawan dah tekan BUAT BILIK.',
   timeout:'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.'};
  const generic='Tak dapat sambung ke servis online. Pastikan ada internet, dan main dari website (darl.langkahsuka.art/fighter).';
- leaveNet(true);renderRoom();setMsg(M[t]||generic);
+ leaveNet(true);renderRoom();setMsg(tr(M[t]||generic));
 }
 function leaveNet(quiet){
  try{net.conn&&net.conn.close();}catch(e){}try{net.peer&&net.peer.destroy();}catch(e){}try{net.bc&&net.bc.close();}catch(e){}
@@ -1391,7 +1591,7 @@ function leaveNet(quiet){
 }
 $('hostBtn').onclick=hostRoom;$('joinBtn').onclick=joinRoom;
 $('readyBtn').onclick=toggleReady;
-$('leaveBtn').onclick=()=>{audio();leaveNet(true);renderRoom();setMsg('Dah keluar bilik. Bilik dibubarkan.');};
+$('leaveBtn').onclick=()=>{audio();leaveNet(true);renderRoom();setMsg(tr('Dah keluar bilik. Bilik dibubarkan.'));};
 $('roomBack').onclick=()=>{audio();leaveNet(true);show('menu');};
 $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')joinRoom();});
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
@@ -1417,11 +1617,11 @@ function openSel(){selLocked=false;if(gameMode==='online')selCur=lobby.pick[meId
 function renderSel(){
  const o=1-meIdx();
  document.querySelectorAll('#grid .tile').forEach(t=>{t.classList.toggle('cur',t.dataset.k===selCur);t.classList.toggle('opp',gameMode==='online'&&!!lobby.lock[o]&&t.dataset.k===lobby.pick[o]);});
- const I=INFO[selCur],c=CH[selCur];
+ const I=infoOf(selCur),c=CH[selCur];
  $('selName').textContent=c.name;$('selName').style.color=c.col;$('selTags').textContent=I.tags;$('selDesc').textContent=I.desc;
  $('selTips').innerHTML=I.tips.map(t=>'<li>'+t+'</li>').join('');
- $('selOk').disabled=selLocked;$('selOk').textContent=selLocked?'DIPILIH ✔':'PILIH '+c.name;
- $('selWait').textContent=gameMode!=='online'?'':selLocked?(lobby.lock[o]?'Kawan dah pilih ✔':'Menunggu kawan memilih...'):(lobby.lock[o]?'Kawan dah pilih '+CH[lobby.pick[o]].name+' ✔':'Kawan sedang memilih...');
+ $('selOk').disabled=selLocked;$('selOk').textContent=selLocked?tr('DIPILIH ✔'):tr('PILIH {0}',[c.name]);
+ $('selWait').textContent=gameMode!=='online'?'':selLocked?tr(lobby.lock[o]?'Kawan dah pilih ✔':'Menunggu kawan memilih...'):(lobby.lock[o]?tr('Kawan dah pilih {0} ✔',[CH[lobby.pick[o]].name]):tr('Kawan sedang memilih...'));
 }
 let selT=0;
 function selAnim(){
@@ -1442,14 +1642,14 @@ $('selBack').onclick=()=>{audio();show('menu');};
 function openStage(){
  const g=$('stgGrid');
  if(!g.childElementCount){STAGES.forEach(s=>{const b=document.createElement('button');b.className='stc';b.dataset.k=s.k;const c=document.createElement('canvas');c.width=320;c.height=180;c.getContext('2d').drawImage(getBG(s.k),0,0,W,GAME_H,0,0,320,180);
-  b.appendChild(c);b.insertAdjacentHTML('beforeend','<b>'+s.n+'</b><small>'+s.d+'</small>');
+  b.appendChild(c);b.insertAdjacentHTML('beforeend','<b></b><small></small>');
   b.onclick=()=>{if(gameMode==='online'&&net.role!=='host')return;audio();SFX.beep();stage=s.k;if(gameMode==='online'){lobby.stage=s.k;lobbyUpdate();}else renderStage();};g.appendChild(b);});}
  show('stg');renderStage();}
 function renderStage(){
  const cur=gameMode==='online'?lobby.stage:stage,guest=gameMode==='online'&&net.role!=='host';
- document.querySelectorAll('#stgGrid .stc').forEach(b=>b.classList.toggle('cur',b.dataset.k===cur));
+ document.querySelectorAll('#stgGrid .stc').forEach(b=>{b.classList.toggle('cur',b.dataset.k===cur);const S=stageTxt(b.dataset.k);b.querySelector('b').textContent=S.n;b.querySelector('small').textContent=S.d;});
  $('stgGo').style.display=guest?'none':'';$('stgBack').style.display=gameMode==='online'?'none':'';
- $('stgWait').textContent=guest?'Hos sedang memilih lokasi... ('+STAGES.find(s=>s.k===cur).n+')':gameMode==='online'?CH[lobby.pick[0]].name+' vs '+CH[lobby.pick[1]].name:'';
+ $('stgWait').textContent=guest?tr('Hos sedang memilih lokasi... ({0})',[stageTxt(cur).n]):gameMode==='online'?CH[lobby.pick[0]].name+' vs '+CH[lobby.pick[1]].name:'';
 }
 $('stgBack').onclick=()=>{audio();openSel();};
 $('stgGo').onclick=()=>{audio();goLand();
@@ -1484,7 +1684,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fi
  musRender();
  setInterval(()=>document.body.classList.toggle('fight',mode!=='menu'&&mode!=='end'),300);
 }
-loadAll().then(()=>{PORT.elma=makePortrait('elma');PORT.tiara=makePortrait('tiara');PORT.raz=makePortrait('raz');PORT.nat=makePortrait('nat');PORT.g=makePortrait('g');PORT.mike=makePortrait('mike');resize();BG=getBG('kl');buildGrid();requestAnimationFrame(loop);});
+loadAll().then(()=>{PORT.elma=makePortrait('elma');PORT.tiara=makePortrait('tiara');PORT.raz=makePortrait('raz');PORT.nat=makePortrait('nat');PORT.g=makePortrait('g');PORT.mike=makePortrait('mike');resize();BG=getBG('kl');buildGrid();i18nScan();buildLangRow();applyLang();requestAnimationFrame(loop);});
 </script>
 </body>
 </html>
