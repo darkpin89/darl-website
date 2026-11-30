@@ -36,6 +36,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "worker",
     "node_modules",
     "hub"
   ]
