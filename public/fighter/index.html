@@ -1091,7 +1091,7 @@ function showEnd(){
  document.getElementById('endTitle').textContent=tr(draw?'SERI':won?'MENANG!':'KALAH...');
  document.getElementById('endFace').src=SPR[(won||draw?me:op).key][draw?'idle1':(won?'win2':'win1')].src;
  document.getElementById('endSub').textContent=(draw?tr('TIADA PEMENANG'):tr('{0} JUARA',[(won?me:op).c.name]))+'  ·  '+me.wins+' - '+op.wins+(net.role?'  ·  ONLINE':'');
- document.getElementById('again').textContent=tr(net.role?'KE BILIK':'MAIN LAGI');
+ nextOpp=net.role?null:pickNextOpp(won);document.getElementById('again').textContent=net.role?tr('KE BILIK'):won?tr('VS {0} ▶',[CH[nextOpp].name]):tr(draw?'MAIN LAGI':'CUBA LAGI');
  document.getElementById('toMenu').style.display=net.role?'none':'';document.getElementById('toMenu').textContent=tr('TUKAR WATAK');
  if(net.role==='host'){clearTimeout(roomTimer);roomTimer=setTimeout(()=>{if(mode==='end')backToRoom();},7000);}
  document.getElementById('end').classList.remove('hidden');
@@ -1449,6 +1449,8 @@ const TR={
 'SERI':['DRAW','SERI','平局','EMPATE'],
 'TIADA PEMENANG':['NO WINNER','TIDAK ADA PEMENANG','没有赢家','SEM VENCEDOR'],
 '{0} JUARA':['{0} WINS','{0} JUARA','{0} 夺冠','{0} VENCEU'],
+'CUBA LAGI':['TRY AGAIN','COBA LAGI','再试一次','TENTAR DE NOVO'],
+'VS {0} ▶':['VS {0} ▶','VS {0} ▶','对战 {0} ▶','VS {0} ▶'],
 'MAIN LAGI':['PLAY AGAIN','MAIN LAGI','再来一局','JOGAR DE NOVO'],
 'KE BILIK':['TO ROOM','KE ROOM','回到房间','VOLTAR À SALA'],
 'TUKAR WATAK':['CHANGE FIGHTER','GANTI KARAKTER','更换角色','TROCAR LUTADOR'],
@@ -1779,7 +1781,15 @@ $('goCpu').onclick=()=>{audio();SFX.beep();leaveNet(true);gameMode='cpu';openSel
 $('goOnline').onclick=()=>{audio();SFX.beep();gameMode='online';show('room');renderRoom();};
 document.querySelectorAll('#diff .opt').forEach(o=>o.onclick=()=>{audio();SFX.beep();diff=+o.dataset.d;document.querySelectorAll('#diff .opt').forEach(x=>x.classList.toggle('on',x===o));});
 function goLand(){try{const el=document.documentElement;const p=el.requestFullscreen?el.requestFullscreen():null;if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
-$('again').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else{net.conn&&net.conn.send({type:'act',a:'room'});}}else startMatch(lastOpp);};
+$('again').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else{net.conn&&net.conn.send({type:'act',a:'room'});}}else startMatch(nextOpp||lastOpp);};
+let nextOpp=null;
+// VS CPU: win -> random new opponent (not the same one, not a mirror when possible); lose/draw -> rematch
+function pickNextOpp(won){
+ if(!won)return lastOpp;
+ const all=ROSTER.filter(Boolean);
+ let pool=all.filter(k=>k!==lastOpp&&k!==pick);if(!pool.length)pool=all.filter(k=>k!==lastOpp);if(!pool.length)pool=all;
+ return pool[Math.floor(Math.random()*pool.length)];
+}
 $('toMenu').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else net.conn&&net.conn.send({type:'act',a:'room'});}else{mode='menu';fighters=null;openSel();}};
 function togglePause(){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
 // ---------- settings screen + layout editor UI ----------
