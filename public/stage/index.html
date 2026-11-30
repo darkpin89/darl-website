@@ -41,6 +41,9 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="small">Volume sorakan (gift)</div><input type="range" id="sfx" min="0" max="100" value="45">
   <h3>SUSUN ATUR PENTAS</h3>
   <div class="row"><button class="btn" id="lay1">⬛ Pentas 1:1</button><button class="btn" id="lay43">▭ Pentas 4:3</button></div>
+  <h3>KEDUDUKAN (naik ↑ / turun ↓)</h3>
+  <div id="posui"></div>
+  <button class="btn" id="posreset" style="margin-top:4px">↺ Set semula kedudukan</button>
   <h3>SAMBUNGAN EVENT TIKTOK</h3>
   <input type="text" id="wsurl" placeholder="ws://localhost:21213/">
   <div class="row" style="margin-top:6px"><button class="btn g" id="wsgo">SAMBUNG</button><button class="btn" id="wsoff">PUTUS</button></div>
@@ -89,6 +92,8 @@ const BAND=[
  {k:'elma',x:540,flip:false,base:'m0'}];
 // stage area is the top SH px of the 1080x1920 canvas: 1:1 -> 1080, 4:3 -> 810. Crowd fills the rest.
 let SH=1080;try{SH=+localStorage.getItem('darlStageSH')||1080;}catch(e){}if(SH!==810)SH=1080;
+// user position offsets (canvas px), adjustable in the panel, saved in this browser
+const POS={hud:0,stage:0,band:0,crowd:0};try{Object.assign(POS,JSON.parse(localStorage.getItem('darlStagePos')||'{}'));}catch(e){}
 const L={};const lerp=(a,b,t)=>a+(b-a)*t;
 function layout(){const t=(SH-810)/270;
  L.hud=86;L.truss=88;L.lampY=106;
@@ -342,6 +347,8 @@ function drawCrowd(t,I){const now=performance.now();const {G,Lk}=topLists();cons
    ctx.fillStyle='#ffffffee';ctx.beginPath();ctx.roundRect(bx,by,tw,42,14);ctx.fill();ctx.fillStyle='#1a1030';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(c.bubble.text,bx+14,by+21,tw-28);ctx.restore();}}}
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);const t=songT(),I=P.playing?Iat(t):.15;const bph=P.C&&P.C.beats.length?(((t-P.C.beats[0])/(P.beat||.5))%1+1)%1:0,pulse=P.playing?Math.pow(1-bph,3):0;const now=performance.now();
+ ctx.fillStyle='#05020a';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(0,POS.stage);
  ctx.drawImage(stageBG(),0,0);
  // LED content
  ctx.save();ctx.beginPath();ctx.rect(L.sx+4,L.sy+4,L.sw-8,L.sh-8);ctx.clip();const cx=W/2,cy=L.sy+L.sh/2,ks=L.sh/410;
@@ -356,13 +363,17 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- for(const m of BAND)drawMember(m,I,pulse);
+ ctx.save();ctx.translate(0,POS.band);for(const m of BAND)drawMember(m,I,pulse);ctx.restore();
  // confetti, fireworks
  for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=1/60;if(p.life<=0||p.y>H){FX.splice(i,1);continue;}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-3,p.w,6);ctx.restore();}
  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=FW.length-1;i>=0;i--){const p=FW[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.life-=1/60;if(p.life<=0){FW.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();}ctx.restore();
+ ctx.restore();
+ ctx.save();ctx.translate(0,POS.crowd);
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt('❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
+ ctx.restore();
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
+ ctx.save();ctx.translate(0,POS.hud);
  // top bar: song
  const top=[...USERS.values()].filter(u=>u.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,L.hud);
@@ -377,6 +388,7 @@ function draw(){
   ctx.fillStyle='rgba(10,6,20,.86)';ctx.strokeStyle=gCard.col;ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(120,y,840,124,30);ctx.fill();ctx.stroke();
   ctx.drawImage(avatar(gCard.u),152,y+17,96,96);
   ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';ctx.fillText(gCard.u.name.slice(0,22),270,y+46,660);ctx.fillStyle=gCard.col;ctx.font='bold 34px system-ui';ctx.fillText(gCard.text,270,y+94,660);ctx.restore();}
+ ctx.restore();
  // (no pause overlay: the band idles on screen while no song plays)
 }
 // Browsers stop requestAnimationFrame when the page is hidden (other tab, minimized). Keep animating with a timer then.
@@ -491,6 +503,14 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(e.code==='KeyF'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
  const g={Digit1:'g1',Digit2:'g10',Digit3:'g100',Digit4:'g1000'}[e.code];if(g){audio();fake(g);}});
 document.addEventListener('pointerdown',()=>audio(),{once:true});
+const POSL=[['hud','Tajuk lagu'],['stage','Pentas (semua)'],['band','Chibi band sahaja'],['crowd','Crowd penonton']];
+function posUI(){const d=$('posui');d.innerHTML='';for(const [k,lab] of POSL){const w=document.createElement('div');w.style.margin='6px 0';
+  w.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small" style="opacity:1">${lab}</span><span class="row" style="gap:4px"><button class="btn" data-k="${k}" data-d="-10" style="padding:3px 9px">↑</button><b id="pv_${k}" style="min-width:42px;text-align:center;font-size:12px">${POS[k]}</b><button class="btn" data-k="${k}" data-d="10" style="padding:3px 9px">↓</button></span></div><input type="range" min="-500" max="500" step="2" value="${POS[k]}" data-r="${k}">`;d.appendChild(w);}
+ d.querySelectorAll('input[data-r]').forEach(r=>r.oninput=()=>setPos(r.dataset.r,+r.value));
+ d.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>setPos(b.dataset.k,POS[b.dataset.k]+(+b.dataset.d)));}
+function setPos(k,v){POS[k]=Math.max(-500,Math.min(500,v));try{localStorage.setItem('darlStagePos',JSON.stringify(POS));}catch(e){}
+ const r=document.querySelector(`input[data-r="${k}"]`);if(r)r.value=POS[k];const b=$('pv_'+k);if(b)b.textContent=POS[k];}
+posUI();$('posreset').onclick=()=>{for(const [k] of POSL)setPos(k,0);};
 function setLayout(h){SH=h;try{localStorage.setItem('darlStageSH',h);}catch(e){}layout();$('lay1').classList.toggle('y',SH===1080);$('lay43').classList.toggle('y',SH===810);}
 $('lay1').onclick=()=>setLayout(1080);$('lay43').onclick=()=>setLayout(810);setLayout(SH);
 (async()=>{try{document.fonts&&await Promise.race([document.fonts.load('44px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]);}catch(e){}fit();renderSongs();ppUI();await loadSprites();$('load').remove();requestAnimationFrame(loop);loadSong(0).catch(()=>{});})();
