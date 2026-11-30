@@ -1,3 +1,4 @@
+// deploy: 2026-11-30
 // DARL Fighter relay: one Durable Object per 4-digit room code. It forwards messages between the host and
 // the guest over WebSockets, so players connect on any network (WiFi, mobile data) without peer-to-peer/TURN.
 import { DurableObject } from "cloudflare:workers";
