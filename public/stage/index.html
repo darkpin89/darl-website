@@ -32,6 +32,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="small">Tekan <kbd>P</kbd> untuk sembunyi/buka panel. Panel tak masuk dalam tangkapan kalau awak crop ke kanvas.</div>
   <h3>LAGU</h3>
   <div id="songs"></div>
+  <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
+  <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
   <div class="small" style="margin-top:8px">Volume lagu</div><input type="range" id="vol" min="0" max="100" value="85">
   <div class="small">Volume sorakan (gift)</div><input type="range" id="sfx" min="0" max="100" value="45">
@@ -91,7 +93,7 @@ function b64u8(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.len
 async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
  if(!P.cache[S.k]){const [ab,C]=await Promise.all([fetch('/stage/music/'+S.k+'.mp3').then(r=>r.arrayBuffer()),fetch('/stage/choreo/'+S.k+'.json').then(r=>r.json())]);
   const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});P.cache[S.k]={buf,C};}
- stop();const {buf,C}=P.cache[S.k];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=b64u8(C.vl);P.vv=b64u8(C.vv);
+ stop();const {buf,C}=P.cache[S.k];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
 function play(){if(!P.buf||P.playing)return;audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
@@ -307,8 +309,76 @@ function draw(){
   ctx.font='bold 26px system-ui';ctx.fillStyle='#fff';ctx.fillText(P.buf?'Tekan Space untuk sambung':'Tekan P → pilih lagu, atau Space untuk mula',W/2,H/2+60);}
 }
 let pt=0;function loop(ts){requestAnimationFrame(loop);const dt=pt?Math.min(.1,(ts-pt)/1000):1/60;pt=ts;step(dt);runGifts();draw();}
+// ================= local song: in-browser analysis (approximate) =================
+function bq(type,f,Q,fs){const w=2*Math.PI*f/fs,c=Math.cos(w),s=Math.sin(w),a=s/(2*Q);let b0,b1,b2,a0=1+a,a1=-2*c,a2=1-a;
+ if(type==='lp'){b0=(1-c)/2;b1=1-c;b2=(1-c)/2;}else if(type==='hp'){b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;}else{b0=a;b1=0;b2=-a;}
+ return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:a1/a0,a2:a2/a0,x1:0,x2:0,y1:0,y2:0};}
+function bqRun(q,x){const y=q.b0*x+q.b1*q.x1+q.b2*q.x2-q.a1*q.y1-q.a2*q.y2;q.x2=q.x1;q.x1=x;q.y2=q.y1;q.y1=y;return y;}
+function pctl(a,p){const s=Array.from(a).sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]||0;}
+function smoothA(a,w){const o=new Float32Array(a.length),h=w>>1;let s=0;for(let i=0;i<a.length+h;i++){if(i<a.length)s+=a[i];if(i-w>=0)s-=a[i-w];const j=i-h;if(j>=0&&j<a.length)o[j]=s/Math.min(w,i+1);}return o;}
+function fluxPeaks(env,hopS,k=1.6,delta=.035,minGap=4){const p99=pctl(env,.99)||1e-9,F=env.length,c=new Float32Array(F),d=new Float32Array(F);
+ for(let i=0;i<F;i++)c[i]=Math.log1p(10*env[i]/p99);for(let i=1;i<F;i++)d[i]=Math.max(0,c[i]-c[i-1]);
+ const m=smoothA(d,17),out=[];let last=-99;for(let i=1;i<F-1;i++)if(d[i]>m[i]*k+delta&&d[i]>=d[i-1]&&d[i]>=d[i+1]&&i-last>=minGap){out.push([i,d[i]]);last=i;}
+ const n9=pctl(out.map(o=>o[1]),.9)||1;return {pk:out.map(([i,v])=>[i,v/n9]),d};}
+function analyzeLocal(buf){
+ const sr=buf.sampleRate,dn=Math.max(1,Math.round(sr/22050)),fs=sr/dn,HOP=512,hopS=HOP/fs;
+ const L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,N=Math.floor(buf.length/dn),F=Math.floor(N/HOP);
+ // bands: 0 kick,1 snare body,2 snare noise,3 hats,4 bass(for pitch),5 inst mid,6 F1(mid),7 F2(mid),8 F1(side),9 F2(side),10 inst side
+ const Q=[bq('lp',110,.7,fs),bq('bp',200,1.2,fs),bq('bp',3500,.9,fs),bq('hp',7000,.7,fs),bq('lp',300,.7,fs),bq('bp',1200,.6,fs),bq('bp',700,1.4,fs),bq('bp',2300,1.4,fs),bq('bp',700,1.4,fs),bq('bp',2300,1.4,fs),bq('bp',1200,.6,fs)];
+ const E=Q.map(()=>new Float32Array(F)),ZC=new Float32Array(F),TOT=new Float32Array(F),acc=new Float64Array(Q.length);let ta=0,zc=0,prev=0,j=0,fr=0;
+ for(let n=0;n<N&&fr<F;n++){let l=0,r=0;for(let k=0;k<dn;k++){l+=L[n*dn+k];r+=R[n*dn+k];}l/=dn;r/=dn;const m=(l+r)/2,sd=(l-r)/2;ta+=m*m;
+  for(let b=0;b<Q.length;b++){const y=bqRun(Q[b],(b>=8)?sd:m);acc[b]+=y*y;if(b===4){if((y>0)!==(prev>0))zc++;prev=y;}}
+  if(++j===HOP){for(let b=0;b<Q.length;b++){E[b][fr]=Math.sqrt(acc[b]/HOP);acc[b]=0;}ZC[fr]=zc;zc=0;TOT[fr]=Math.sqrt(ta/HOP);ta=0;j=0;fr++;}}
+ const drums=[];
+ const K=fluxPeaks(E[0],hopS,1.9,.08,6);K.pk.forEach(([i,s])=>{if(s>=.45)drums.push([i*hopS,'k',+s.toFixed(2)]);});
+ const S1=fluxPeaks(E[1],hopS).d,S2=fluxPeaks(E[2],hopS).d,SN=new Float32Array(F);for(let i=0;i<F;i++)SN[i]=Math.sqrt(S1[i]*S2[i])+.5*S2[i];
+ {const p99=1;const m=smoothA(SN,17);let last=-99,arr=[];for(let i=1;i<F-1;i++)if(SN[i]>m[i]*1.6+.03&&SN[i]>=SN[i-1]&&SN[i]>=SN[i+1]&&i-last>=5){arr.push([i,SN[i]]);last=i;}
+  const n9=pctl(arr.map(a=>a[1]),.9)||1;arr.forEach(([i,v])=>{if(v/n9>=.5)drums.push([i*hopS,'s',+(v/n9).toFixed(2)]);});}
+ const Hh=fluxPeaks(E[3],hopS,1.5,.04,3);Hh.pk.forEach(([i,s])=>{const a=Math.max(E[3][i],E[3][i+1]||0)+1e-9;let b=0;for(let q=i+7;q<i+16&&q<F;q++)b+=E[3][q];b/=9;drums.push([i*hopS,(b/a>.4&&s>.8)?'c':'h',+Math.min(1.5,s).toFixed(2)]);});
+ drums.sort((a,b)=>a[0]-b[0]);
+ // bass notes: onsets in the low band, zone from zero-crossing rate (pitch proxy)
+ const Bo=fluxPeaks(E[4],hopS,1.5,.04,6);const zr=Bo.pk.map(([i])=>(ZC[i]+ZC[i+1]+ZC[i+2])/3);const z1=pctl(zr,.33),z2=pctl(zr,.66);
+ const bass=Bo.pk.map(([i],n)=>[+(i*hopS).toFixed(3),zr[n]<z1?0:zr[n]<z2?1:2]);
+ // guitars/keys: side + mid instrument band onsets, zone from F2/F1 brightness
+ const IE=new Float32Array(F);for(let i=0;i<F;i++)IE[i]=E[10][i]*1.3+E[5][i]*.5;
+ const Io=fluxPeaks(IE,hopS,1.5,.04,5);const br=Io.pk.map(([i])=>(E[7][i]+E[9][i])/((E[6][i]+E[8][i])||1e-9));const c1=pctl(br,.33),c2=pctl(br,.66);
+ const inst=Io.pk.map(([i],n)=>[+(i*hopS).toFixed(3),br[n]<c1?0:br[n]<c2?1:2]);
+ // vocals: centre-panned voice bands minus side, minus local music floor -> level + viseme (40 ms steps)
+ const raw=new Float32Array(F);for(let i=0;i<F;i++)raw[i]=Math.max(0,E[6][i]+E[7][i]-1.1*(E[8][i]+E[9][i]));
+ const vs=smoothA(raw,2),W3=Math.round(1.5/hopS),flo=new Float32Array(F);
+ for(let i=0;i<F;i+=4){let m=1e9;for(let k=Math.max(0,i-W3);k<Math.min(F,i+W3);k+=2)if(vs[k]<m)m=vs[k];for(let q=i;q<Math.min(F,i+4);q++)flo[q]=m;}
+ const fs2=smoothA(flo,W3),V=new Float32Array(F);for(let i=0;i<F;i++)V[i]=Math.max(0,vs[i]-fs2[i]*1.25);
+ const v30=pctl(V,.3),v97=pctl(V,.97);
+ const n40=Math.ceil(buf.duration/.04),vl=new Uint8Array(n40),vv=new Uint8Array(n40);
+ const f1=new Float32Array(F),f2=new Float32Array(F);for(let i=0;i<F;i++){const t=E[6][i]+E[7][i]+1e-9;f1[i]=E[6][i]/t;f2[i]=E[7][i]/t;}
+ const a2=pctl(f1,.6),b2=pctl(f2,.6);
+ for(let q=0;q<n40;q++){const i=Math.min(F-1,Math.floor(q*.04/hopS));const lv=Math.max(0,Math.min(1,(V[i]-v30)/((v97-v30)||1)));vl[q]=lv<.1?0:lv*255;
+  if(vl[q]>36){vv[q]=f1[i]>a2&&f2[i]<b2?1:f2[i]>b2&&f1[i]>a2?2:f2[i]>b2?3:f1[i]>a2*.85?4:5;}}
+ for(let q=2;q<n40-2;q++)if(vl[q-2]>36&&vl[q+2]>36&&vl[q]<.45*Math.min(vl[q-2],vl[q+2]))vv[q]=6;
+ // tempo (autocorrelation, ~120 BPM prior) + beat grid + downbeat from kicks
+ const o=new Float32Array(F);for(let i=0;i<F;i++)o[i]=K.d[i]+SN[i]+.5*Hh.d[i];
+ let best=0,bL=0;const Lmin=Math.floor(60/180/hopS),Lmax=Math.ceil(60/70/hopS),ac=[];
+ for(let Lg=Lmin;Lg<=Lmax;Lg++){let s=0;for(let i=0;i+Lg<F;i++)s+=o[i]*o[i+Lg];s/=(F-Lg);ac[Lg]=s;const bpm=60/(Lg*hopS),w=Math.exp(-.5*Math.pow(Math.log2(bpm/120)/.9,2));if(s*w>best){best=s*w;bL=Lg;}}
+ let Pd=bL;if(ac[bL-1]!=null&&ac[bL+1]!=null){const a=ac[bL-1],b=ac[bL],c=ac[bL+1],den=a-2*b+c;if(den)Pd=bL+.5*(a-c)/den;}
+ if(60/(Pd*hopS)>140&&ac[Math.round(Pd*2)]!=null&&ac[Math.round(Pd*2)]>=.5*ac[bL])Pd*=2;
+ let bp=0,bs=-1;for(let ph=0;ph<Pd;ph+=.5){let s=0;for(let k=0;ph+k*Pd<F-1;k++){const i=Math.round(ph+k*Pd);s+=o[i]+.5*(o[i-1]||0)+.5*o[i+1];}if(s>bs){bs=s;bp=ph;}}
+ const beats=[];for(let t=bp*hopS;t<buf.duration;t+=Pd*hopS)beats.push(+t.toFixed(3));
+ const kt=drums.filter(d=>d[1]==='k').map(d=>d[0]);let down=0,ds=-1;for(let q=0;q<4;q++){let s=0;for(let b=q;b<beats.length;b+=4)if(kt.some(k=>Math.abs(k-beats[b])<.06))s++;if(s>ds){ds=s;down=q;}}
+ // energy every 0.25 s
+ const per=Math.round(.25/hopS),Iarr=[];const T2=smoothA(TOT,Math.round(1/hopS)),lo=pctl(T2,.1),hi=pctl(T2,.95);
+ for(let i=0;i<F;i+=per)Iarr.push(Math.round(Math.max(0,Math.min(1,(T2[i]-lo)/((hi-lo)||1)))*100));
+ return {dur:buf.duration,bpm:Math.round(60/(Pd*hopS)),beats,down,drums,bass,inst,vlA:vl,vvA:vv,I:Iarr};
+}
+async function addLocalSong(file){const key='local:'+file.name;$('lmsg').textContent='Menganalisis '+file.name+' …';
+ try{const ab=await file.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
+  await new Promise(r=>setTimeout(r,30));const t0=performance.now();const C=analyzeLocal(buf);
+  P.cache[key]={buf,C};let i=SONGS.findIndex(s=>s.k===key);if(i<0){SONGS.push({k:key,t:file.name.replace(/\.[^.]+$/,''),local:true});i=SONGS.length-1;}
+  $('lmsg').textContent=`✔ Siap dalam ${((performance.now()-t0)/1000).toFixed(1)} s · ${C.bpm} BPM. Lagu ditambah ke senarai.`;renderSongs();playSong(i);
+ }catch(e){console.warn(e);$('lmsg').textContent='Tak dapat baca fail ini. Cuba MP3/WAV lain.';}}
+$('lfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)addLocalSong(f);};
+
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>♪ ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;
 $('vol').oninput=()=>{if(P.gain)P.gain.gain.value=$('vol').value/100;};
