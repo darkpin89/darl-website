@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// Private area: everything under /stage needs the password set in the
+// Vercel environment variable STAGE_PASSWORD.
+const COOKIE = "darl_stage";
+const tokenFor = (pw: string) => createHmac("sha256", pw).update("darl-stage-v1").digest("hex");
+const same = (a: string, b: string) => {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+const page = (body: string, status = 200) =>
+  new NextResponse(
+    `<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DARL LIVE Stage</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3a1f6b,#120822 60%,#05020a);color:#fff;font-family:system-ui,sans-serif}
+.box{width:min(340px,86vw);text-align:center}h1{font-size:26px;letter-spacing:.12em;color:#ffd23f;margin:0 0 6px}p{opacity:.75;font-size:14px;margin:0 0 22px}
+input{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:2px solid #ffffff33;background:#ffffff12;color:#fff;font-size:17px;text-align:center}
+button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:800;background:linear-gradient(#ffe680,#ff9d2e);color:#2a1300;cursor:pointer}.err{color:#ff8a7a;font-weight:700;margin-top:12px}</style></head>
+<body><div class="box">${body}</div></body></html>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } }
+  );
+
+export async function proxy(req: NextRequest) {
+  const pw = process.env.STAGE_PASSWORD;
+  const path = req.nextUrl.pathname;
+  if (!pw) return page(`<h1>DARL LIVE STAGE</h1><p>Kata laluan belum ditetapkan. Tambah STAGE_PASSWORD dalam tetapan Vercel.</p>`, 503);
+  const good = tokenFor(pw);
+
+  if (path === "/stage/logout") {
+    const r = NextResponse.redirect(new URL("/stage/login", req.url));
+    r.cookies.delete({ name: COOKIE, path: "/stage" });
+    return r;
+  }
+  if (path === "/stage/login") {
+    if (req.method === "POST") {
+      const form = await req.formData();
+      const tried = String(form.get("password") || "");
+      if (tried && same(tokenFor(tried), good)) {
+        const r = NextResponse.redirect(new URL("/stage", req.url), 303);
+        r.cookies.set({ name: COOKIE, value: good, httpOnly: true, secure: true, sameSite: "lax", path: "/stage", maxAge: 60 * 60 * 24 * 180 });
+        return r;
+      }
+      await new Promise((r) => setTimeout(r, 900)); // slow down guessing
+      return NextResponse.redirect(new URL("/stage/login?e=1", req.url), 303);
+    }
+    const err = req.nextUrl.searchParams.get("e") ? `<div class="err">Kata laluan salah.</div>` : "";
+    return page(`<h1>DARL LIVE STAGE</h1><p>Kawasan peribadi. Masukkan kata laluan.</p>
+<form method="post" action="/stage/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
+  }
+
+  const c = req.cookies.get(COOKIE)?.value || "";
+  if (!same(c, good)) return NextResponse.redirect(new URL("/stage/login", req.url));
+  const r = NextResponse.next();
+  r.headers.set("cache-control", "private, no-store");
+  r.headers.set("x-robots-tag", "noindex, nofollow");
+  return r;
+}
+
+export const config = { matcher: ["/stage", "/stage/:path*"] };
