@@ -1443,7 +1443,7 @@ function makeTransport(code,isHost,onOpen){
  }
  if(typeof Peer==='undefined'){netErr('nolib');return;}
  let peer;
- const PCFG={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};
+ const PCFG={config:{iceServers:(window.DARL_ICE&&window.DARL_ICE.iceServers)||[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]}};
  try{peer=isHost?new Peer('darlfighter-'+code,PCFG):new Peer(PCFG);}catch(e){netErr('blocked');return;}
  net.peer=peer;
  const wire=c=>{const t={send:m=>{try{if(c.open)c.send(m);}catch(e){}},close:()=>{try{c.close();}catch(e){}try{peer.destroy();}catch(e){}}};
@@ -1711,7 +1711,7 @@ function renderRoom(){
 function toggleReady(){audio();SFX.beep();const me=meIdx(),v=lobby.ready[me]?0:1;
  if(net.role==='host'){lobby.ready[0]=v;lobbyUpdate();}else if(net.conn){lobby.ready[1]=v;renderRoom();net.conn.send({type:'act',a:'ready',v});}}
 function hostRoom(){
- audio();leaveNet(true);
+ audio();fetchIce();leaveNet(true);
  const code=String(1000+Math.floor(Math.random()*9000));
  net.role='host';net.code=code;lobby={phase:'room',ready:[0,0],pick:[selCur||'elma','tiara'],lock:[0,0],stage:'kl',guest:false};
  renderRoom();
@@ -1822,7 +1822,10 @@ $('stgGo').onclick=()=>{audio();goLand();
  if(gameMode!=='online'){startMatch();return;}
  if(net.role==='host'){lobby.phase='match';lobbyUpdate();startOnline();}};
 $('goCpu').onclick=()=>{audio();SFX.beep();leaveNet(true);gameMode='cpu';openSel();};
-$('goOnline').onclick=()=>{audio();SFX.beep();gameMode='online';show('room');renderRoom();};
+// fetch TURN relay credentials (Cloudflare via /api/turn) before hosting/joining, so players on mobile data can connect
+function fetchIce(){if(window.DARL_ICE&&Date.now()-window.DARL_ICE.at<3*3600e3)return;if(location.protocol!=='https:')return;
+ fetch('/api/turn',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d&&d.iceServers)window.DARL_ICE={iceServers:d.iceServers,turn:!!d.turn,at:Date.now()};}).catch(()=>{});}
+$('goOnline').onclick=()=>{audio();SFX.beep();fetchIce();gameMode='online';show('room');renderRoom();};
 document.querySelectorAll('#diff .opt').forEach(o=>o.onclick=()=>{audio();SFX.beep();diff=+o.dataset.d;document.querySelectorAll('#diff .opt').forEach(x=>x.classList.toggle('on',x===o));});
 function goLand(){try{const el=document.documentElement;const p=el.requestFullscreen?el.requestFullscreen():null;if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
 $('again').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else{net.conn&&net.conn.send({type:'act',a:'room'});}}else startMatch(nextOpp||lastOpp);};
