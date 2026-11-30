@@ -1431,6 +1431,28 @@ function guestTick(){
 }
 function hostSend(){if(net.role==='host'&&net.conn&&fighters&&mode!=='menu'&&lobby.phase==='match'){if((net.sendT++)%2===0)net.conn.send(snapOf());}}
 
+// ---------- Cloudflare relay transport (works on any network); falls back to PeerJS if unreachable ----------
+const RELAY_URL=(new URLSearchParams(location.search).get('relay'))||'__RELAY__';
+function relayOn(){return /^https?:\/\//.test(RELAY_URL)&&!net.relayFailed;}
+function relayTransport(code,isHost,onOpen){
+ const ws=new WebSocket(RELAY_URL.replace(/^http/,'ws').replace(/\/$/,'')+'/room/'+code+'?role='+(isHost?'host':'guest'));
+ net.ws=ws;if(isHost)net.hostOpen=onOpen;let ok=false;
+ const t={send:m=>{try{if(ws.readyState===1)ws.send(JSON.stringify(m));}catch(e){}},close:()=>{try{ws.close();}catch(e){}}};
+ const fb=setTimeout(()=>{if(!ok&&net.ws===ws){try{ws.close();}catch(e){}net.ws=null;net.relayFailed=true;makeTransport(code,isHost,onOpen);}},6000);
+ const ka=setInterval(()=>{if(ws.readyState===1)ws.send('ping');else if(ws.readyState>1)clearInterval(ka);},20000);
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}
+  if(m.__sys){
+   if(m.__sys==='ok'){ok=true;clearTimeout(fb);if(isHost)setMsg(tr('KOD BILIK')+'<br><b>'+code+'</b><br>'+tr('Beritahu kawan, tunggu dia masuk...'));else onOpen(t);}
+   else if(m.__sys==='peer-join'){if(isHost&&!net.conn)onOpen(t);}
+   else if(m.__sys==='peer-left'){if(net.ws===ws)netClosed();}
+   else if(m.__sys==='error'){ok=true;clearTimeout(fb);if(net.ws===ws)netErr(m.type);}
+   return;}
+  if(net.ws===ws)onNetMsg(m);};
+ ws.onclose=()=>{clearInterval(ka);if(ok&&net.ws===ws&&net.conn)netClosed();else if(!ok&&net.ws===ws){clearTimeout(fb);net.ws=null;net.relayFailed=true;makeTransport(code,isHost,onOpen);}};
+}
+// host came back from another app (e.g. WhatsApp) and the phone dropped the socket: re-open the same room code
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net.role==='host'&&!net.conn&&net.ws&&net.ws.readyState>1&&net.hostOpen)relayTransport(net.code,true,net.hostOpen);});
+
 function makeTransport(code,isHost,onOpen){
  if(location.hash==='#bc'){ // local test transport
   const bc=new BroadcastChannel('darl-'+code),me=isHost?'h':'g',t={send:m=>bc.postMessage({from:me,m}),close:()=>bc.close()};net.bc=bc;
@@ -1441,6 +1463,7 @@ function makeTransport(code,isHost,onOpen){
   if(isHost)setMsg(tr('KOD BILIK')+'<br><b>'+code+'</b><br>'+tr('Beritahu kawan, tunggu dia masuk...'));else bc.postMessage({from:me,m:{type:'__hi'}});
   return;
  }
+ if(relayOn()){relayTransport(code,isHost,onOpen);return;}
  if(typeof Peer==='undefined'){netErr('nolib');return;}
  let peer;
  const PCFG={config:{iceServers:(window.DARL_ICE&&window.DARL_ICE.iceServers)||[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}]}};
@@ -1514,6 +1537,7 @@ const TR={
 'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':['Share this code. Your friend joins via ONLINE 2 PLAYERS → JOIN.','Kasih tahu kode ini ke teman. Dia masuk lewat ONLINE 2 PEMAIN → MASUK.','把房间号告诉好友，对方通过“在线双人 → 加入”进入。','Passe este código ao amigo. Ele entra em JOGAR ONLINE → ENTRAR.'],
 'Bilik dijumpai, sedang menyambung...':['Room found, connecting...','Room ditemukan, menghubungkan...','已找到房间，正在连接…','Sala encontrada, conectando...'],
 'Rangkaian menyekat sambungan terus. Cuba kedua-dua guna WiFi yang sama, atau tukar ke WiFi/data lain.':['The network is blocking a direct connection. Try both players on the same WiFi, or switch WiFi/mobile data.','Jaringan memblokir koneksi langsung. Coba keduanya pakai WiFi yang sama, atau ganti WiFi/data.','网络阻止了直接连接。请双方使用同一个 WiFi，或切换 WiFi/流量。','A rede está bloqueando a conexão direta. Tentem o mesmo WiFi ou troquem de WiFi/dados.'],
+'Bilik dah penuh — dua pemain dah ada.':['Room is full — two players are already in.','Room sudah penuh — sudah ada dua pemain.','房间已满——已有两名玩家。','A sala está cheia — já há dois jogadores.'],
 'Menyambung ke bilik...':['Connecting to room...','Menghubungkan ke room...','正在连接房间…','Conectando à sala...'],
 'Menyambung ke bilik {0}...':['Connecting to room {0}...','Menghubungkan ke room {0}...','正在连接房间 {0}…','Conectando à sala {0}...'],
 'Dua-dua sedia! Ke pilih watak...':['Both ready! Going to fighter select...','Keduanya siap! Lanjut pilih karakter...','双方已准备！进入选角…','Os dois prontos! Indo escolher lutador...'],
@@ -1747,13 +1771,14 @@ function netClosed(){
 }
 function netErr(t){
  const M={'unavailable-id':'Kod bilik bertembung, tekan BUAT BILIK sekali lagi.','peer-unavailable':'Bilik tak dijumpai. Semak kod, dan pastikan kawan dah tekan BUAT BILIK.',
-  timeout:'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.',nat:'Rangkaian menyekat sambungan terus. Cuba kedua-dua guna WiFi yang sama, atau tukar ke WiFi/data lain.'};
+  timeout:'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.','room-full':'Bilik dah penuh — dua pemain dah ada.',nat:'Rangkaian menyekat sambungan terus. Cuba kedua-dua guna WiFi yang sama, atau tukar ke WiFi/data lain.'};
  const generic='Tak dapat sambung ke servis online. Pastikan ada internet, dan main dari website (darl.langkahsuka.art/fighter).';
  leaveNet(true);renderRoom();setMsg(tr(M[t]||generic));
 }
 function leaveNet(quiet){
  try{net.conn&&net.conn.close();}catch(e){}try{net.peer&&net.peer.destroy();}catch(e){}try{net.bc&&net.bc.close();}catch(e){}
- net.role=null;net.conn=null;net.peer=null;net.bc=null;net.sfxQ=[];
+ try{net.ws&&net.ws.close();}catch(e){}
+ net.role=null;net.conn=null;net.peer=null;net.bc=null;net.ws=null;net.hostOpen=null;net.sfxQ=[];
 }
 $('hostBtn').onclick=hostRoom;$('joinBtn').onclick=joinRoom;
 $('readyBtn').onclick=toggleReady;
