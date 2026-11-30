@@ -1432,7 +1432,7 @@ function guestTick(){
 function hostSend(){if(net.role==='host'&&net.conn&&fighters&&mode!=='menu'&&lobby.phase==='match'){if((net.sendT++)%2===0)net.conn.send(snapOf());}}
 
 // ---------- Cloudflare relay transport (works on any network); falls back to PeerJS if unreachable ----------
-const RELAY_URL=(new URLSearchParams(location.search).get('relay'))||'__RELAY__';
+const RELAY_URL=(new URLSearchParams(location.search).get('relay'))||'https://darl-fighter-relay.darkpin89.workers.dev';
 function relayOn(){return /^https?:\/\//.test(RELAY_URL)&&!net.relayFailed;}
 function relayTransport(code,isHost,onOpen){
  const ws=new WebSocket(RELAY_URL.replace(/^http/,'ws').replace(/\/$/,'')+'/room/'+code+'?role='+(isHost?'host':'guest'));
