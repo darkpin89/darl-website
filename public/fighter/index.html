@@ -1443,14 +1443,16 @@ function makeTransport(code,isHost,onOpen){
  }
  if(typeof Peer==='undefined'){netErr('nolib');return;}
  let peer;
- try{peer=isHost?new Peer('darlfighter-'+code):new Peer();}catch(e){netErr('blocked');return;}
+ const PCFG={config:{iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+ try{peer=isHost?new Peer('darlfighter-'+code,PCFG):new Peer(PCFG);}catch(e){netErr('blocked');return;}
  net.peer=peer;
  const wire=c=>{const t={send:m=>{try{if(c.open)c.send(m);}catch(e){}},close:()=>{try{c.close();}catch(e){}try{peer.destroy();}catch(e){}}};
   c.on('open',()=>onOpen(t));c.on('data',onNetMsg);c.on('close',netClosed);c.on('error',netClosed);};
- peer.on('error',e=>netErr(e&&e.type||'err'));
+ peer.on('error',e=>{const ty=e&&e.type||'err';if(isHost&&(ty==='network'||ty==='disconnected'||ty==='server-error'||ty==='socket-error'||ty==='socket-closed')&&!net.conn){setTimeout(()=>{try{if(net.peer===peer&&peer.disconnected&&!peer.destroyed)peer.reconnect();}catch(_){}} ,1500);return;}netErr(ty);});
+ peer.on('disconnected',()=>{if(net.peer===peer&&!peer.destroyed&&!net.conn)setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect();}catch(_){}},800);});
  if(isHost){peer.on('open',()=>setMsg(tr('KOD BILIK')+'<br><b>'+code+'</b><br>'+tr('Beritahu kawan, tunggu dia masuk...')));peer.on('connection',c=>{if(net.conn){try{c.close();}catch(e){}return;}wire(c);});}
- else peer.on('open',()=>wire(peer.connect('darlfighter-'+code,{reliable:true,serialization:'json'})));
- setTimeout(()=>{if(net.role&&!net.conn&&!isHost&&$('netMsg').textContent.startsWith('Menyambung'))netErr('timeout');},15000);
+ else peer.on('open',()=>{net.stage2=performance.now();setMsg(tr('Bilik dijumpai, sedang menyambung...'));wire(peer.connect('darlfighter-'+code,{reliable:true,serialization:'json'}));});
+ net.joinT=performance.now();const myPeer=peer;setTimeout(()=>{if(net.peer===myPeer&&net.role==='guest'&&!net.conn)netErr(net.stage2?'nat':'timeout');},18000);
 }
 // ---------- language (BM text is the key; [en, id, zh, pt]) ----------
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
@@ -1510,6 +1512,8 @@ const TR={
 'Menunggu kawan masuk...':['Waiting for friend...','Menunggu teman masuk...','等待好友加入…','Aguardando o amigo...'],
 'Belum sedia':['Not ready','Belum siap','未准备','Não pronto'],
 'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':['Share this code. Your friend joins via ONLINE 2 PLAYERS → JOIN.','Kasih tahu kode ini ke teman. Dia masuk lewat ONLINE 2 PEMAIN → MASUK.','把房间号告诉好友，对方通过“在线双人 → 加入”进入。','Passe este código ao amigo. Ele entra em JOGAR ONLINE → ENTRAR.'],
+'Bilik dijumpai, sedang menyambung...':['Room found, connecting...','Room ditemukan, menghubungkan...','已找到房间，正在连接…','Sala encontrada, conectando...'],
+'Rangkaian menyekat sambungan terus. Cuba kedua-dua guna WiFi yang sama, atau tukar ke WiFi/data lain.':['The network is blocking a direct connection. Try both players on the same WiFi, or switch WiFi/mobile data.','Jaringan memblokir koneksi langsung. Coba keduanya pakai WiFi yang sama, atau ganti WiFi/data.','网络阻止了直接连接。请双方使用同一个 WiFi，或切换 WiFi/流量。','A rede está bloqueando a conexão direta. Tentem o mesmo WiFi ou troquem de WiFi/dados.'],
 'Menyambung ke bilik...':['Connecting to room...','Menghubungkan ke room...','正在连接房间…','Conectando à sala...'],
 'Menyambung ke bilik {0}...':['Connecting to room {0}...','Menghubungkan ke room {0}...','正在连接房间 {0}…','Conectando à sala {0}...'],
 'Dua-dua sedia! Ke pilih watak...':['Both ready! Going to fighter select...','Keduanya siap! Lanjut pilih karakter...','双方已准备！进入选角…','Os dois prontos! Indo escolher lutador...'],
@@ -1743,7 +1747,7 @@ function netClosed(){
 }
 function netErr(t){
  const M={'unavailable-id':'Kod bilik bertembung, tekan BUAT BILIK sekali lagi.','peer-unavailable':'Bilik tak dijumpai. Semak kod, dan pastikan kawan dah tekan BUAT BILIK.',
-  timeout:'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.'};
+  timeout:'Tak dapat sambung. Semak kod dan internet, kemudian cuba lagi.',nat:'Rangkaian menyekat sambungan terus. Cuba kedua-dua guna WiFi yang sama, atau tukar ke WiFi/data lain.'};
  const generic='Tak dapat sambung ke servis online. Pastikan ada internet, dan main dari website (darl.langkahsuka.art/fighter).';
  leaveNet(true);renderRoom();setMsg(tr(M[t]||generic));
 }
@@ -2088,6 +2092,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='ja
 $('pauseBtn').onclick=togglePause;$('resume').onclick=togglePause;
 $('quit').onclick=()=>{paused=false;mode='menu';fighters=null;show('menu');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fight'&&!paused&&!net.role)togglePause();});
+// host returns from another app (e.g. sharing the code on WhatsApp): re-register the room with the same code
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net.peer&&net.role==='host'&&!net.conn){try{if(net.peer.disconnected&&!net.peer.destroyed)net.peer.reconnect();}catch(e){}}});
 
 // ---------- music panel ----------
 {let pausedByPanel=false;
