@@ -5,12 +5,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
-#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#wrap{position:fixed;top:0;left:0;bottom:0;right:360px;display:flex;align-items:flex-start;justify-content:flex-start;background:#000}
 #cv{display:block;background:#05020a}
 #gear{position:fixed;top:10px;right:10px;z-index:9;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:18px;cursor:pointer;opacity:.25;transition:opacity .3s}
 #gear:hover{opacity:1}
-#panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:8;background:#0d0a16f2;border-left:1px solid #ffffff22;padding:14px 16px 30px;overflow:auto;transform:translateX(100%);transition:transform .25s}
-#panel.on{transform:none}
+#panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:8;background:#0d0a16f2;border-left:1px solid #ffffff22;padding:14px 16px 30px;overflow:auto;}
 #panel h2{margin:4px 0 10px;font-size:18px;color:#ffd23f;letter-spacing:.08em}
 #panel h3{margin:18px 0 8px;font-size:12px;letter-spacing:.18em;color:#ffffff99}
 .btn{display:inline-block;margin:3px 3px 3px 0;padding:8px 11px;border-radius:9px;border:1px solid #ffffff2a;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
@@ -27,10 +26,9 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 <body>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="load">Memuatkan DARL LIVE Stage…</div>
-<button id="gear" title="Panel (P)">⚙</button>
 <div id="panel">
   <h2>DARL LIVE STAGE</h2>
-  <div class="small">Tekan <kbd>P</kbd> untuk sembunyi/buka panel. Panel tak masuk dalam tangkapan kalau awak crop ke kanvas.</div>
+  <div class="small">Panel sentiasa di sini. Stage terlekat di kiri atas tetingkap, jadi dalam LIVE Studio crop ke kawasan stage sahaja.</div>
   <h3>LAGU</h3>
   <div id="songs"></div>
   <button class="btn y" id="dpick" style="display:block;width:100%;margin-top:6px">📂 MUAT FOLDER LAGU (Choreo Maker)</button><input type="file" id="dfile" webkitdirectory multiple style="display:none">
@@ -58,7 +56,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
    <button class="btn" data-t="crowd">👥 +10 penonton</button>
   </div>
   <h3>PINTASAN</h3>
-  <div class="small"><kbd>Space</kbd> main/henti · <kbd>N</kbd> lagu seterusnya · <kbd>P</kbd> panel · <kbd>1</kbd>–<kbd>4</kbd> gift ujian · <kbd>F</kbd> skrin penuh</div>
+  <div class="small"><kbd>Space</kbd> main/henti · <kbd>N</kbd> lagu seterusnya · <kbd>1</kbd>–<kbd>4</kbd> gift ujian · <kbd>F</kbd> skrin penuh</div>
   <h3>LOG EVENT</h3>
   <div id="log" class="small" style="max-height:160px;overflow:auto"></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
@@ -67,7 +65,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 // ================= setup =================
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
 const $=id=>document.getElementById(id);
-function fit(){const pw=$('panel').classList.contains('on')?360:0;const aw=innerWidth-pw,ah=innerHeight;let h=ah,w=h*W/H;if(w>aw){w=aw;h=w*H/W;}
+function fit(){const pw=360;const aw=innerWidth-pw,ah=innerHeight;let h=ah,w=h*W/H;if(w>aw){w=aw;h=w*H/W;}
  cv.style.width=w+'px';cv.style.height=h+'px';$('wrap').style.right=pw+'px';DPR=Math.min(2,devicePixelRatio||1)*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
 addEventListener('resize',fit);
 const SONGS=[
@@ -483,13 +481,13 @@ function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{c
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;
 $('vol').oninput=()=>{if(P.gain)P.gain.gain.value=$('vol').value/100;};
-$('gear').onclick=()=>{$('panel').classList.toggle('on');fit();};
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
-if($('wsurl').value)setTimeout(wsConnect,800);  // auto-connect to the saved event address on load
+if(!$('wsurl').value)$('wsurl').value='ws://localhost:21213/';
+setTimeout(wsConnect,800);  // auto-connect to the saved event address on load
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{audio();fake(b.dataset.t);});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
- if(e.code==='Space'){e.preventDefault();$('pp').onclick();}if(e.code==='KeyN')nextSong();if(e.code==='KeyP')$('gear').onclick();
+ if(e.code==='Space'){e.preventDefault();$('pp').onclick();}if(e.code==='KeyN')nextSong();
  if(e.code==='KeyF'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
  const g={Digit1:'g1',Digit2:'g10',Digit3:'g100',Digit4:'g1000'}[e.code];if(g){audio();fake(g);}});
 document.addEventListener('pointerdown',()=>audio(),{once:true});
