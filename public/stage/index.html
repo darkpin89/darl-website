@@ -32,7 +32,10 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="small">Tekan <kbd>P</kbd> untuk sembunyi/buka panel. Panel tak masuk dalam tangkapan kalau awak crop ke kanvas.</div>
   <h3>LAGU</h3>
   <div id="songs"></div>
-  <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
+  <button class="btn y" id="dpick" style="display:block;width:100%;margin-top:6px">📂 MUAT FOLDER LAGU (Choreo Maker)</button><input type="file" id="dfile" webkitdirectory multiple style="display:none">
+  <button class="btn" id="reopen" style="display:none;width:100%"></button>
+  <div id="dmsg" class="small"></div>
+  <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 SATU LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
   <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
   <div class="small" style="margin-top:8px">Volume lagu</div><input type="range" id="vol" min="0" max="100" value="85">
@@ -91,9 +94,10 @@ const P={i:0,buf:null,src:null,gain:null,startAt:0,off:0,playing:false,C:null,pt
 function songT(){if(!P.buf)return 0;if(!P.playing)return P.off;return Math.max(0,AC.currentTime-P.startAt-(AC.outputLatency||0)-(AC.baseLatency||0));}
 function b64u8(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
 async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
+ if(!P.cache[S.k]&&S.dir){P.cache[S.k]=await loadDirSong(S);}
  if(!P.cache[S.k]){const [ab,C]=await Promise.all([fetch('/stage/music/'+S.k+'.mp3').then(r=>r.arrayBuffer()),fetch('/stage/choreo/'+S.k+'.json').then(r=>r.json())]);
   const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});P.cache[S.k]={buf,C};}
- stop();const {buf,C}=P.cache[S.k];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
+ stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
 function play(){if(!P.buf||P.playing)return;audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
@@ -377,8 +381,32 @@ async function addLocalSong(file){const key='local:'+file.name;$('lmsg').textCon
  }catch(e){console.warn(e);$('lmsg').textContent='Tak dapat baca fail ini. Cuba MP3/WAV lain.';}}
 $('lfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)addLocalSong(f);};
 
+// ================= song folder (DARL Choreo Maker output) =================
+const AUD=/\.(mp3|wav|m4a|flac|ogg|aac)$/i;
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('darlStage',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=r;});}
+async function kvGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
+function setFolderSongs(name,items){
+ for(let i=SONGS.length-1;i>=0;i--)if(SONGS[i].dir)SONGS.splice(i,1);
+ const byBase={};for(const it of items){const base=it.name.replace(/\.[^.]+$/,'');(byBase[base]=byBase[base]||{})[AUD.test(it.name)?'a':(/\.json$/i.test(it.name)?'j':'x')]=it;}
+ let full=0,appr=0;
+ Object.keys(byBase).sort().forEach(base=>{const b=byBase[base];if(!b.a)return;if(b.j)full++;else appr++;
+  SONGS.push({k:'dir:'+base,t:base,dir:true,full:!!b.j,getFile:b.a.get,getJson:b.j?b.j.get:null});});
+ $('dmsg').textContent=`📂 ${name}: ${full} lagu sync penuh ✔${appr?`, ${appr} lagu anggaran ~ (jalankan run.bat untuk sync penuh)`:''}`;renderSongs();}
+async function readDirHandle(h){const items=[];for await(const [n,e] of h.entries()){if(e.kind==='file'&&(AUD.test(n)||/\.json$/i.test(n)))items.push({name:n,get:()=>e.getFile()});}setFolderSongs(h.name,items);}
+async function pickFolder(){
+ if(window.showDirectoryPicker){try{const h=await showDirectoryPicker({id:'darl-songs',mode:'read'});await kvSet('songDir',h);await readDirHandle(h);$('reopen').style.display='none';}catch(e){if(e.name!=='AbortError')$('dmsg').textContent='Tak dapat buka folder: '+e.message;}}
+ else $('dfile').click();}
+$('dfile').onchange=e=>{const fs=[...e.target.files];if(!fs.length)return;const name=(fs[0].webkitRelativePath||'').split('/')[0]||'folder';
+ setFolderSongs(name,fs.filter(f=>AUD.test(f.name)||/\.json$/i.test(f.name)).map(f=>({name:f.name,get:async()=>f})));e.target.value='';};
+$('dpick').onclick=pickFolder;
+$('reopen').onclick=async()=>{const h=await kvGet('songDir');if(!h)return;try{if((await h.requestPermission({mode:'read'}))==='granted'){await readDirHandle(h);$('reopen').style.display='none';}}catch(e){$('dmsg').textContent='Pilih folder semula.';}};
+(async()=>{try{const h=await kvGet('songDir');if(h){$('reopen').style.display='';$('reopen').textContent='🔁 Buka semula folder "'+h.name+'"';}}catch(e){}})();
+async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
+ let C=null;if(S.getJson){try{C=JSON.parse(await (await S.getJson()).text());}catch(e){C=null;}}if(!C)C=analyzeLocal(buf);return {buf,C};}
+
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;
 $('vol').oninput=()=>{if(P.gain)P.gain.gain.value=$('vol').value/100;};
