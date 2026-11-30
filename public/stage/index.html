@@ -381,7 +381,11 @@ function draw(){
   ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';ctx.fillText(gCard.u.name.slice(0,22),270,y+46,660);ctx.fillStyle=gCard.col;ctx.font='bold 34px system-ui';ctx.fillText(gCard.text,270,y+94,660);ctx.restore();}
  // (no pause overlay: the band idles on screen while no song plays)
 }
-let pt=0;function loop(ts){requestAnimationFrame(loop);const dt=pt?Math.min(.1,(ts-pt)/1000):1/60;pt=ts;step(dt);runGifts();draw();}
+// Browsers stop requestAnimationFrame when the page is hidden (other tab, minimized). Keep animating with a timer then.
+// (Use the DARL-Stage launcher so Chrome doesn't slow those timers down either.)
+let pt=0;function tick(ts){const dt=pt?Math.min(.1,(ts-pt)/1000):1/60;pt=ts;step(dt);runGifts();draw();}
+function loop(ts){requestAnimationFrame(loop);if(!document.hidden)tick(performance.now());}
+setInterval(()=>{if(document.hidden)tick(performance.now());},16);
 // ================= local song: in-browser analysis (approximate) =================
 function bq(type,f,Q,fs){const w=2*Math.PI*f/fs,c=Math.cos(w),s=Math.sin(w),a=s/(2*Q);let b0,b1,b2,a0=1+a,a1=-2*c,a2=1-a;
  if(type==='lp'){b0=(1-c)/2;b1=1-c;b2=(1-c)/2;}else if(type==='hp'){b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;}else{b0=a;b1=0;b2=-a;}
@@ -482,6 +486,7 @@ $('vol').oninput=()=>{if(P.gain)P.gain.gain.value=$('vol').value/100;};
 $('gear').onclick=()=>{$('panel').classList.toggle('on');fit();};
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
+if($('wsurl').value)setTimeout(wsConnect,800);  // auto-connect to the saved event address on load
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{audio();fake(b.dataset.t);});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(e.code==='Space'){e.preventDefault();$('pp').onclick();}if(e.code==='KeyN')nextSong();if(e.code==='KeyP')$('gear').onclick();
