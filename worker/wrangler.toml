@@ -19,4 +19,4 @@ tag = "v2"
 new_sqlite_classes = ["Accounts"]
 
 [vars]
-GOOGLE_CLIENT_ID = "__SET_ME__"
+GOOGLE_CLIENT_ID = "487293846937-9a301j7e3ob7noi462juoepkr092kfdb.apps.googleusercontent.com"

@@ -2014,7 +2014,7 @@ function pickNextOpp(won){
 $('toMenu').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else net.conn&&net.conn.send({type:'act',a:'room'});}else{mode='menu';fighters=null;openSel();}};
 function togglePause(){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
 // ---------- account: Google login, player ID, nickname, avatar ----------
-const GCID='';
+const GCID='487293846937-9a301j7e3ob7noi462juoepkr092kfdb.apps.googleusercontent.com';
 const AVS=['🐉','🦁','🐯','🦊','🐼','🐸','🐺','🦅','🔥','⚡'];
 const AVC=['#2f7d4f','#b8741a','#c2571c','#c9482a','#55606e','#3f8f2f','#4a5a8a','#7a5230','#b3261e','#c9a400'];
 const ACC={tok:null,me:null,off:!/\.apps\.googleusercontent\.com$/.test(GCID),gis:false,pendingAv:0,first:false};
