@@ -2,8 +2,10 @@
 // DARL Fighter relay: one Durable Object per 4-digit room code. It forwards messages between the host and
 // the guest over WebSockets, so players connect on any network (WiFi, mobile data) without peer-to-peer/TURN.
 import { DurableObject } from "cloudflare:workers";
+import { Accounts, AccEnv } from "./accounts";
+export { Accounts };
 
-interface Env { ROOMS: DurableObjectNamespace<Room> }
+interface Env extends AccEnv { ROOMS: DurableObjectNamespace<Room>; ACCOUNTS: DurableObjectNamespace<Accounts> }
 type Role = "host" | "guest";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)*(langkahsuka\.art|vercel\.app)$/i;
 
@@ -50,6 +52,16 @@ export class Room extends DurableObject<Env> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === "/auth/google" || url.pathname === "/me") {
+      const origin = req.headers.get("Origin") || "";
+      const cors: Record<string, string> = ALLOWED.test(origin) ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-max-age": "86400", vary: "Origin" } : {};
+      if (req.method === "OPTIONS") return new Response(null, { status: ALLOWED.test(origin) ? 204 : 403, headers: cors });
+      if (!ALLOWED.test(origin)) return new Response("Forbidden", { status: 403 });
+      const r = await env.ACCOUNTS.get(env.ACCOUNTS.idFromName("main")).fetch(req);
+      const out = new Response(r.body, r);
+      for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
+      return out;
+    }
     const m = url.pathname.match(/^\/room\/(\d{4})$/);
     if (!m) return new Response("DARL Fighter relay OK", { headers: { "content-type": "text/plain" } });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket expected", { status: 426 });

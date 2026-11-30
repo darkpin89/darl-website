@@ -151,6 +151,36 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
 #jamBar.hidden{display:none}
 #jamBar button{width:calc(var(--u)*7.5);height:calc(var(--u)*7.5);border-radius:50%;border:2px solid #ffffff55;background:#000a;color:#fff;font-size:calc(var(--u)*3);cursor:pointer}
 
+/* account */
+#accChip{position:absolute;top:calc(var(--u)*2.2);left:calc(var(--u)*2.5);display:flex;align-items:center;gap:calc(var(--u)*1.2);padding:calc(var(--u)*.7) calc(var(--u)*2) calc(var(--u)*.7) calc(var(--u)*.7);border-radius:calc(var(--u)*5);border:calc(var(--u)*.3) solid #ffffff30;background:#1f1238cc;color:#fff;cursor:pointer;z-index:3}
+#accChip.hidden{display:none}
+.av{display:inline-grid;place-items:center;width:calc(var(--u)*6);height:calc(var(--u)*6);border-radius:50%;font-size:calc(var(--u)*3.6);line-height:1;box-shadow:0 0 0 calc(var(--u)*.3) #ffffff55 inset;flex:none}
+.av.big{width:calc(var(--u)*20);height:calc(var(--u)*20);font-size:calc(var(--u)*12)}
+.accTx{display:flex;flex-direction:column;align-items:flex-start;font-family:system-ui,sans-serif;line-height:1.1}
+.accTx b{font-size:calc(var(--u)*2.4);font-weight:800;max-width:calc(var(--u)*26);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accTx small{font-size:calc(var(--u)*1.7);opacity:.7;font-weight:700;letter-spacing:.06em}
+#login,#prof{flex-direction:column}
+#login{gap:calc(var(--u)*1.6)}
+#gBtn{min-height:calc(var(--u)*7);display:flex;justify-content:center;margin-top:calc(var(--u)*2)}
+#login .wv{color:#ffd23f}
+.profWrap{display:flex;gap:calc(var(--u)*5);align-items:center}
+.profL{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6)}
+.profId{text-align:center;font-family:system-ui,sans-serif}
+.profId small{display:block;font-size:calc(var(--u)*1.8);opacity:.7;font-weight:800;letter-spacing:.1em}
+.profId b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:calc(var(--u)*4.6);letter-spacing:.08em;color:#ffd23f}
+.profR{display:flex;flex-direction:column;gap:calc(var(--u)*1)}
+.profLbl{font-family:system-ui,sans-serif;font-weight:800;font-size:calc(var(--u)*1.9);letter-spacing:.12em;opacity:.75}
+#nickIn{width:calc(var(--u)*58);font:800 calc(var(--u)*3.2) system-ui,sans-serif;padding:calc(var(--u)*1.2) calc(var(--u)*2);border-radius:calc(var(--u)*1.6);border:calc(var(--u)*.3) solid #ffffff40;background:#1f1238;color:#fff;outline:none}
+#nickIn:focus{border-color:#ffd23f}
+#avGrid{display:grid;grid-template-columns:repeat(5,calc(var(--u)*10.4));gap:calc(var(--u)*1.2)}
+.avBtn{display:grid;place-items:center;height:calc(var(--u)*10.4);border-radius:calc(var(--u)*1.8);border:calc(var(--u)*.35) solid #ffffff22;background:#1f1238;cursor:pointer;padding:0}
+.avBtn .av{width:calc(var(--u)*8);height:calc(var(--u)*8);font-size:calc(var(--u)*4.8)}
+.avBtn.cur{border-color:#ffd23f;box-shadow:0 0 calc(var(--u)*2) #ffd23f88}
+.profBtns{width:auto;gap:calc(var(--u)*2);margin-top:calc(var(--u)*2.4)}
+.slot .pf{display:flex;align-items:center;gap:calc(var(--u)*1);margin-top:calc(var(--u)*.8);font-size:calc(var(--u)*2.2);font-weight:800}
+.slot .pf .av{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);font-size:calc(var(--u)*2.8)}
+.slot .pf i{font-style:normal;opacity:.6;font-size:calc(var(--u)*1.7)}
+
 #rotate{position:fixed;inset:0;z-index:20;background:#0a0614;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center;font-size:6vw;padding:8vw}
 #rotate .ph{width:16vw;height:28vw;border:1.4vw solid #ffd23f;border-radius:3vw;animation:rot 2s ease-in-out infinite}
 #rotate small{font-family:system-ui,sans-serif;font-size:3.6vw;opacity:.7}
@@ -187,7 +217,32 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
     </div>
   </div></div>
 
+  <div id="login" class="screen hidden">
+    <div class="logo" style="font-size:calc(var(--u)*11)">DARL<br>FIGHTER</div>
+    <div class="sub">LOG MASUK UNTUK MAIN</div>
+    <div id="gBtn"></div>
+    <div class="netmsg" id="loginMsg"></div>
+    <div class="netmsg wv hidden" id="loginWv">Kalau butang Google tak jalan, buka laman ini dalam Chrome atau Safari.</div>
+    <div class="row langRow" id="loginLang"></div>
+  </div>
+
+  <div id="prof" class="screen hidden">
+    <div class="hdr" id="profHdr">PROFIL SAYA</div>
+    <div class="profWrap">
+      <div class="profL"><div id="profPrev"></div><div class="profId"><small>ID PEMAIN</small><b id="profId"></b></div></div>
+      <div class="profR">
+        <div class="profLbl">NICKNAME</div>
+        <input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="3 hingga 16 huruf">
+        <div class="profLbl">AVATAR</div>
+        <div id="avGrid"></div>
+      </div>
+    </div>
+    <div class="row profBtns"><button class="go ghost sm" id="profBack">◀ KEMBALI</button><button class="go sm" id="profSave">SIMPAN ✔</button><button class="go ghost sm" id="logoutBtn">LOG KELUAR</button></div>
+    <div class="netmsg" id="profMsg"></div>
+  </div>
+
   <div id="menu" class="screen">
+    <button id="accChip" class="hidden"></button>
     <div class="col">
       <div class="logo" style="font-size:calc(var(--u)*13)">DARL<br>FIGHTER</div><div class="sub">CHIBI · ONLINE</div>
     </div>
@@ -1550,6 +1605,23 @@ function makeTransport(code,isHost,onOpen){
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
 const LIX={en:0,id:1,zh:2,pt:3};
 const TR={
+"LOG MASUK UNTUK MAIN":["SIGN IN TO PLAY", "MASUK UNTUK BERMAIN", "登录后开始游戏", "ENTRE PARA JOGAR"],
+"Kalau butang Google tak jalan, buka laman ini dalam Chrome atau Safari.":["If the Google button doesn't work, open this page in Chrome or Safari.", "Kalau tombol Google tidak jalan, buka halaman ini di Chrome atau Safari.", "如果 Google 按钮无法使用，请用 Chrome 或 Safari 打开本页。", "Se o botão do Google não funcionar, abra esta página no Chrome ou Safari."],
+"PROFIL SAYA":["MY PROFILE", "PROFIL SAYA", "我的资料", "MEU PERFIL"],
+"CIPTA PROFIL":["CREATE PROFILE", "BUAT PROFIL", "创建资料", "CRIAR PERFIL"],
+"ID PEMAIN":["PLAYER ID", "ID PEMAIN", "玩家 ID", "ID DO JOGADOR"],
+"NICKNAME":["NICKNAME", "NICKNAME", "昵称", "APELIDO"],
+"AVATAR":["AVATAR", "AVATAR", "头像", "AVATAR"],
+"3 hingga 16 huruf":["3 to 16 characters", "3 sampai 16 huruf", "3 到 16 个字", "3 a 16 caracteres"],
+"SIMPAN ✔":["SAVE ✔", "SIMPAN ✔", "保存 ✔", "SALVAR ✔"],
+"LOG KELUAR":["SIGN OUT", "KELUAR", "退出登录", "SAIR"],
+"Tak dapat sambung ke Google. Semak internet dan cuba lagi.":["Can't reach Google. Check your internet and try again.", "Tidak bisa terhubung ke Google. Cek internet dan coba lagi.", "无法连接 Google，请检查网络后重试。", "Não foi possível conectar ao Google. Verifique a internet e tente de novo."],
+"Sedang log masuk...":["Signing in...", "Sedang masuk...", "正在登录...", "Entrando..."],
+"Log masuk gagal ({0}). Cuba lagi.":["Sign-in failed ({0}). Try again.", "Gagal masuk ({0}). Coba lagi.", "登录失败（{0}），请重试。", "Falha ao entrar ({0}). Tente de novo."],
+"Nickname mesti 3 hingga 16 huruf.":["Nickname must be 3 to 16 characters.", "Nickname harus 3 sampai 16 huruf.", "昵称需为 3 到 16 个字。", "O apelido deve ter de 3 a 16 caracteres."],
+"Nickname tak sah. Guna 3 hingga 16 huruf.":["Invalid nickname. Use 3 to 16 characters.", "Nickname tidak valid. Pakai 3 sampai 16 huruf.", "昵称无效，请使用 3 到 16 个字。", "Apelido inválido. Use de 3 a 16 caracteres."],
+"Menyimpan...":["Saving...", "Menyimpan...", "保存中...", "Salvando..."],
+"Gagal simpan ({0}). Cuba lagi.":["Save failed ({0}). Try again.", "Gagal menyimpan ({0}). Coba lagi.", "保存失败（{0}），请重试。", "Falha ao salvar ({0}). Tente de novo."],
 'TAHAP CPU':['CPU LEVEL','LEVEL CPU','电脑难度','NÍVEL DA CPU'],
 'MUDAH':['EASY','MUDAH','简单','FÁCIL'],
 'BIASA':['NORMAL','NORMAL','普通','NORMAL'],
@@ -1773,9 +1845,9 @@ function applyLang(){
  for(const [n,orig,key] of I18N_NODES)n.nodeValue=orig.replace(key,tr(key));
  document.querySelectorAll('[data-ms-ph]').forEach(e=>e.placeholder=tr(e.dataset.msPh));
  document.querySelectorAll('[data-ms-al]').forEach(e=>e.setAttribute('aria-label',tr(e.dataset.msAl)));
- document.querySelectorAll('#langRow button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+ document.querySelectorAll('.langRow button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
  document.body.classList.toggle('cjk',LANG==='zh');
- try{if(!$('sel').classList.contains('hidden'))renderSel();if(!$('stg').classList.contains('hidden'))renderStage();if(!$('room').classList.contains('hidden'))renderRoom();musRender&&musRender();}catch(e){}
+ try{if(!$('login').classList.contains('hidden'))openLogin();if(!$('prof').classList.contains('hidden'))$('profHdr').textContent=tr(ACC.first?'CIPTA PROFIL':'PROFIL SAYA');if(!$('sel').classList.contains('hidden'))renderSel();if(!$('stg').classList.contains('hidden'))renderStage();if(!$('room').classList.contains('hidden'))renderRoom();musRender&&musRender();}catch(e){}
 }
 function setLang(l){LANG=l;trCache=new Map();try{localStorage.setItem('darlLang',l);}catch(e){}applyLang();}
 
@@ -1804,7 +1876,7 @@ function renderRoom(){
  const me=meIdx(),conn=!!net.conn&&(net.role==='guest'||lobby.guest);
  for(const i of[0,1]){const el=$('slot'+i),present=i===0?(net.role==='host'||conn):conn,rd=lobby.ready[i];
   el.className='slot'+(rd&&present?' ready':'')+(i===me?' me':'');
-  el.innerHTML='<b>'+tr('PEMAIN {0}',[i+1])+(i===me?tr(' (ANDA)'):'')+'</b><small>'+tr(i===0?'Hos bilik':'Tetamu')+'</small><span class="st">'+tr(!present?'Menunggu kawan masuk...':rd?'SEDIA ✔':'Belum sedia')+'</span>';}
+  el.innerHTML='<b>'+tr('PEMAIN {0}',[i+1])+(i===me?tr(' (ANDA)'):'')+'</b><small>'+tr(i===0?'Hos bilik':'Tetamu')+'</small>'+(present&&lobby.pf&&lobby.pf[i]?'<div class="pf">'+avHTML(lobby.pf[i].av)+escH(lobby.pf[i].n)+' <i>ID '+(lobby.pf[i].id|0)+'</i></div>':'')+'<span class="st">'+tr(!present?'Menunggu kawan masuk...':rd?'SEDIA ✔':'Belum sedia')+'</span>';}
  $('readyBtn').disabled=!conn;$('readyBtn').classList.toggle('on',!!lobby.ready[me]);$('readyBtn').textContent=tr(lobby.ready[me]?'SEDIA ✔':'SEDIA');
  $('roomMsg').textContent=tr(!conn?(net.role==='host'?'Beritahu kawan kod ni. Dia masuk guna ONLINE 2 PEMAIN → MASUK.':'Menyambung ke bilik...'):(lobby.ready[0]&&lobby.ready[1]?'Dua-dua sedia! Ke pilih watak...':'Dua-dua pemain tekan SEDIA untuk mula.'));
 }
@@ -1813,7 +1885,7 @@ function toggleReady(){audio();SFX.beep();const me=meIdx(),v=lobby.ready[me]?0:1
 function hostRoom(){
  audio();fetchIce();leaveNet(true);
  const code=String(1000+Math.floor(Math.random()*9000));
- net.role='host';net.code=code;lobby={phase:'room',ready:[0,0],pick:[selCur||'elma','tiara'],lock:[0,0],stage:'kl',guest:false};
+ net.role='host';net.code=code;lobby={phase:'room',ready:[0,0],pick:[selCur||'elma','tiara'],lock:[0,0],stage:'kl',guest:false,pf:[myPf(),null]};
  renderRoom();
  makeTransport(code,true,t=>{net.conn=t;lobby.guest=true;lobby.ready=[0,0];lobbyUpdate();});
 }
@@ -1821,12 +1893,12 @@ function joinRoom(){
  audio();const code=$('codeIn').value.replace(/\D/g,'');
  if(code.length!==4){setMsg(tr('Masukkan kod 4 nombor dari kawan awak.'));return;}
  leaveNet(true);net.role='guest';net.code=code;lobby={phase:'room',ready:[0,0],pick:['elma','tiara'],lock:[0,0],stage:'kl',guest:true};renderRoom();setMsg(tr('Menyambung ke bilik {0}...',[code]));
- makeTransport(code,false,t=>{net.conn=t;t.send({type:'hello'});renderRoom();});
+ makeTransport(code,false,t=>{net.conn=t;t.send({type:'hello',pf:myPf()});renderRoom();});
 }
 function onNetMsg(m){
  if(!m||!m.type)return;
  if(net.role==='host'){
-  if(m.type==='hello'){lobby.guest=true;lobbyUpdate();}
+  if(m.type==='hello'){lobby.guest=true;lobby.pf=[myPf(),m.pf&&typeof m.pf.n==='string'?{n:String(m.pf.n).slice(0,16),av:(m.pf.av|0)%10,id:m.pf.id|0}:null];lobbyUpdate();}
   else if(m.type==='act'){
    if(m.a==='ready'&&lobby.phase==='room'){lobby.ready[1]=m.v?1:0;lobbyUpdate();}
    if(m.a==='lock'&&lobby.phase==='select'&&CH[m.k]){lobby.pick[1]=m.k;lobby.lock[1]=1;lobbyUpdate();}
@@ -1864,7 +1936,7 @@ $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 
 // ---------- screens: home / character select / stage select ----------
-const SCREENS=['menu','sel','stg','room','end','pause','set','jam'];
+const SCREENS=['menu','sel','stg','room','end','pause','set','jam','login','prof'];
 function show(id){for(const s of SCREENS)$(s).classList.toggle('hidden',s!==id);if(id)$('pauseBtn').classList.add('hidden');}
 const ROSTER=['elma','tiara','mike','g','nat','raz','atn',null,null];
 const INFO={
@@ -1941,6 +2013,88 @@ function pickNextOpp(won){
 }
 $('toMenu').onclick=()=>{audio();if(net.role){if(net.role==='host')backToRoom();else net.conn&&net.conn.send({type:'act',a:'room'});}else{mode='menu';fighters=null;openSel();}};
 function togglePause(){paused=!paused;$('pause').classList.toggle('hidden',!paused);}
+// ---------- account: Google login, player ID, nickname, avatar ----------
+const GCID='';
+const AVS=['🐉','🦁','🐯','🦊','🐼','🐸','🐺','🦅','🔥','⚡'];
+const AVC=['#2f7d4f','#b8741a','#c2571c','#c9482a','#55606e','#3f8f2f','#4a5a8a','#7a5230','#b3261e','#c9a400'];
+const ACC={tok:null,me:null,off:!/\.apps\.googleusercontent\.com$/.test(GCID),gis:false,pendingAv:0,first:false};
+try{ACC.tok=localStorage.getItem('darl_tok');ACC.me=JSON.parse(localStorage.getItem('darl_me')||'null');}catch(e){}
+const accApi=p=>RELAY_URL.replace(/\/$/,'')+p;
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function avHTML(av,cls){av=Math.max(0,Math.min(9,av|0));return '<span class="av '+(cls||'')+'" style="background:'+AVC[av]+'">'+AVS[av]+'</span>';}
+function myPf(){return ACC.me&&ACC.me.nick?{n:ACC.me.nick,av:ACC.me.av,id:ACC.me.id}:null;}
+function accSave(){try{if(ACC.tok)localStorage.setItem('darl_tok',ACC.tok);else localStorage.removeItem('darl_tok');if(ACC.me)localStorage.setItem('darl_me',JSON.stringify(ACC.me));else localStorage.removeItem('darl_me');}catch(e){}}
+async function accFetch(p,body){
+ const r=await fetch(accApi(p),{method:body?'POST':'GET',headers:Object.assign({'content-type':'application/json'},ACC.tok?{authorization:'Bearer '+ACC.tok}:{}),body:body?JSON.stringify(body):undefined});
+ let d={};try{d=await r.json();}catch(e){}
+ if(!r.ok){const e=new Error(d.error||('http'+r.status));e.status=r.status;throw e;}
+ return d;
+}
+function renderChip(){
+ const c=$('accChip');if(!c)return;
+ if(ACC.off||!ACC.me||!ACC.me.nick){c.classList.add('hidden');return;}
+ c.classList.remove('hidden');c.innerHTML=avHTML(ACC.me.av)+'<span class="accTx"><b>'+escH(ACC.me.nick)+'</b><small>ID '+ACC.me.id+'</small></span>';
+}
+function inAppBrowser(){return /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Bytedance|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent);}
+function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok();s.onerror=()=>no(new Error('gis'));document.head.appendChild(s);});}
+async function openLogin(){
+ show('login');$('loginMsg').textContent='';
+ $('loginWv').classList.toggle('hidden',!inAppBrowser());
+ try{await loadGIS();}catch(e){$('loginMsg').textContent=tr('Tak dapat sambung ke Google. Semak internet dan cuba lagi.');return;}
+ if(!ACC.gis){google.accounts.id.initialize({client_id:GCID,callback:onGoogleCred,auto_select:true,cancel_on_tap_outside:false});ACC.gis=true;}
+ const b=$('gBtn');b.innerHTML='';
+ google.accounts.id.renderButton(b,{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',width:Math.min(320,Math.max(220,Math.round(innerWidth*.32))),locale:{ms:'ms',en:'en',id:'id',zh:'zh_CN',pt:'pt_BR'}[LANG]||'en'});
+}
+async function onGoogleCred(r){
+ $('loginMsg').textContent=tr('Sedang log masuk...');
+ try{
+  const d=await accFetch('/auth/google',{credential:r.credential});
+  ACC.tok=d.token;ACC.me=d.player;accSave();
+  if(!ACC.me.nick){ACC.first=true;openProf(d.suggest||'');}else enterGame();
+ }catch(e){$('loginMsg').textContent=tr('Log masuk gagal ({0}). Cuba lagi.',[e.message]);}
+}
+function openProf(suggest){
+ const me=ACC.me||{};ACC.pendingAv=me.av|0;
+ $('profId').textContent=me.id||'------';
+ $('nickIn').value=me.nick||suggest||'';
+ const g=$('avGrid');g.innerHTML='';
+ AVS.forEach((a,i)=>{const b=document.createElement('button');b.className='avBtn';b.dataset.i=i;b.innerHTML=avHTML(i);b.onclick=()=>{audio();SFX.beep();ACC.pendingAv=i;renderProf();};g.appendChild(b);});
+ $('profBack').style.display=ACC.first?'none':'';$('logoutBtn').style.display=ACC.first?'none':'';
+ $('profHdr').textContent=tr(ACC.first?'CIPTA PROFIL':'PROFIL SAYA');
+ $('profMsg').textContent='';show('prof');renderProf();
+}
+function renderProf(){
+ document.querySelectorAll('#avGrid .avBtn').forEach(b=>b.classList.toggle('cur',+b.dataset.i===ACC.pendingAv));
+ $('profPrev').innerHTML=avHTML(ACC.pendingAv,'big');
+}
+async function saveProf(){
+ const nick=$('nickIn').value.trim();
+ if([...nick].length<3||[...nick].length>16){$('profMsg').textContent=tr('Nickname mesti 3 hingga 16 huruf.');return;}
+ $('profSave').disabled=true;$('profMsg').textContent=tr('Menyimpan...');
+ try{const d=await accFetch('/me',{nick,av:ACC.pendingAv});ACC.me=d.player;accSave();ACC.first=false;SFX.go();enterGame();}
+ catch(e){if(e.status===401){accLogout();return;}$('profMsg').textContent=tr(e.message==='nick'?'Nickname tak sah. Guna 3 hingga 16 huruf.':'Gagal simpan ({0}). Cuba lagi.',[e.message]);}
+ finally{$('profSave').disabled=false;}
+}
+function enterGame(){renderChip();show('menu');}
+function accLogout(){
+ ACC.tok=null;ACC.me=null;ACC.first=false;accSave();renderChip();
+ try{if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();}catch(e){}
+ openLogin();
+}
+function accInit(){
+ const lr=$('loginLang');if(lr&&!lr.childElementCount){lr.innerHTML='<span class="lbl">🌐</span>'+LANGS.map(([k,n])=>'<button class="opt" data-l="'+k+'">'+n+'</button>').join('');lr.querySelectorAll('button').forEach(b=>b.onclick=()=>{try{audio();SFX.beep();}catch(e){}setLang(b.dataset.l);});applyLang();}
+ if(ACC.off){renderChip();return;}
+ if(ACC.tok&&ACC.me&&ACC.me.nick){enterGame();
+  accFetch('/me').then(d=>{ACC.me=d.player;accSave();renderChip();}).catch(e=>{if(e.status===401)accLogout();});}
+ else if(ACC.tok&&ACC.me){ACC.first=true;openProf('');}
+ else openLogin();
+}
+$('accChip').onclick=()=>{audio();SFX.beep();ACC.first=false;openProf('');};
+$('profSave').onclick=()=>{audio();saveProf();};
+$('profBack').onclick=()=>{audio();show('menu');};
+$('logoutBtn').onclick=()=>{audio();accLogout();};
+for(const ev of['keydown','keyup'])$('nickIn').addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')saveProf();});
+
 // ---------- settings screen + layout editor UI ----------
 function openSet(back){edBack=back||'menu';show('set');renderSet();}
 function renderSet(){
@@ -2218,7 +2372,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net.peer&
  musRender();
  setInterval(()=>document.body.classList.toggle('fight',mode!=='menu'&&mode!=='end'),300);
 }
-loadAll().then(()=>{PORT.elma=makePortrait('elma');PORT.tiara=makePortrait('tiara');PORT.raz=makePortrait('raz');PORT.nat=makePortrait('nat');PORT.g=makePortrait('g');PORT.mike=makePortrait('mike');PORT.atn=makePortrait('atn');resize();BG=getBG('kl');buildGrid();i18nScan();buildLangRow();applyLang();requestAnimationFrame(loop);});
+loadAll().then(()=>{PORT.elma=makePortrait('elma');PORT.tiara=makePortrait('tiara');PORT.raz=makePortrait('raz');PORT.nat=makePortrait('nat');PORT.g=makePortrait('g');PORT.mike=makePortrait('mike');PORT.atn=makePortrait('atn');resize();BG=getBG('kl');buildGrid();i18nScan();buildLangRow();applyLang();accInit();requestAnimationFrame(loop);});
 </script>
 </body>
 </html>
