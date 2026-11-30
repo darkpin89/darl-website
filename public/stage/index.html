@@ -5,10 +5,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
-#wrap{position:fixed;top:0;left:0;bottom:0;right:360px;display:flex;align-items:flex-start;justify-content:flex-start;background:#000}
+#wrap{position:fixed;top:0;left:132px;bottom:0;right:360px;display:flex;align-items:flex-start;justify-content:flex-start;background:#000}
 #cv{display:block;background:#05020a}
 #gear{position:fixed;top:10px;right:10px;z-index:9;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff44;background:#000a;color:#fff;font-size:18px;cursor:pointer;opacity:.25;transition:opacity .3s}
 #gear:hover{opacity:1}
+#lp{position:fixed;top:0;left:0;bottom:0;width:132px;z-index:8;background:#0d0a16f2;border-right:1px solid #ffffff22;padding:10px 8px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#lp h2{margin:2px 0 4px;font-size:12px;letter-spacing:.14em;color:#ffd23f;text-align:center}
+.ab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff10;color:#fff;cursor:pointer;font-weight:700;font-size:11px;line-height:1.15;text-align:center;transition:transform .08s,background .15s}
+.ab b{font-size:26px;line-height:1}.ab:hover{background:#ffffff22}.ab:active,.ab.hit{transform:scale(.92);background:#ffd23f44}
+#ledtxt{width:100%;padding:6px;border-radius:8px;border:1px solid #ffffff33;background:#00000066;color:#fff;font-size:12px}
 #panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:8;background:#0d0a16f2;border-left:1px solid #ffffff22;padding:14px 16px 30px;overflow:auto;}
 #panel h2{margin:4px 0 10px;font-size:18px;color:#ffd23f;letter-spacing:.08em}
 #panel h3{margin:18px 0 8px;font-size:12px;letter-spacing:.18em;color:#ffffff99}
@@ -24,6 +29,22 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd23f;z-index:7;background:#05020a}
 </style></head>
 <body>
+<div id="lp"><h2>AKSI</h2>
+ <button class="ab" data-a="hype"><b>🔥</b>Hype!</button>
+ <button class="ab" data-a="wave"><b>👋</b>Semua lambai</button>
+ <button class="ab" data-a="love"><b>💖</b>Hujan love</button>
+ <button class="ab" data-a="fw"><b>🎆</b>Bunga api</button>
+ <button class="ab" data-a="conf"><b>🎉</b>Konfeti</button>
+ <button class="ab" data-a="strobe"><b>💡</b>Lampu strobe</button>
+ <button class="ab" data-a="cheer"><b>📣</b>Sorakan crowd</button>
+ <button class="ab" data-a="drum"><b>🥁</b>Drum solo</button>
+ <button class="ab" data-a="guitar"><b>🎸</b>Solo gitar</button>
+ <button class="ab" data-a="keys"><b>🎹</b>Nat show</button>
+ <button class="ab" data-a="thanks"><b>🙇</b>Terima kasih</button>
+ <button class="ab" data-a="follow"><b>➕</b>Ajak follow</button>
+ <input id="ledtxt" placeholder="Teks LED…" maxlength="28">
+ <button class="ab" data-a="led"><b>📺</b>Papar di LED</button>
+</div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="load">Memuatkan DARL LIVE Stage…</div>
 <div id="panel">
@@ -68,7 +89,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 // ================= setup =================
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
 const $=id=>document.getElementById(id);
-function fit(){const pw=360;const aw=innerWidth-pw,ah=innerHeight;let h=ah,w=h*W/H;if(w>aw){w=aw;h=w*H/W;}
+function fit(){const pw=360;const aw=innerWidth-pw-132,ah=innerHeight;let h=ah,w=h*W/H;if(w>aw){w=aw;h=w*H/W;}
  cv.style.width=w+'px';cv.style.height=h+'px';$('wrap').style.right=pw+'px';DPR=Math.min(2,devicePixelRatio||1)*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
 addEventListener('resize',fit);
 const SONGS=[
@@ -372,6 +393,7 @@ function draw(){
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt('❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
  ctx.restore();
+ if(strobeUntil>performance.now()&&(performance.now()/70|0)%2===0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,W,H);}
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
  ctx.save();ctx.translate(0,POS.hud);
  // top bar: song
@@ -511,6 +533,27 @@ function posUI(){const d=$('posui');d.innerHTML='';for(const [k,lab] of POSL){co
 function setPos(k,v){POS[k]=Math.max(-500,Math.min(500,v));try{localStorage.setItem('darlStagePos',JSON.stringify(POS));}catch(e){}
  const r=document.querySelector(`input[data-r="${k}"]`);if(r)r.value=POS[k];const b=$('pv_'+k);if(b)b.textContent=POS[k];}
 posUI();$('posreset').onclick=()=>{for(const [k] of POSL)setPos(k,0);};
+// ================= host action buttons (left panel) =================
+function seq(k,frames,stepS,pri=3){frames.forEach((f,i)=>setTimeout(()=>setF(k,f,stepS+.05,pri),i*stepS*1000));}
+let strobeUntil=0;
+function heartRain(n){for(let i=0;i<n;i++)setTimeout(()=>hearts.push({x:60+Math.random()*(W-120),y:SH+40+Math.random()*200,vy:-3-Math.random()*3,vx:Math.random()*2-1,life:2.4+Math.random(),r:Math.random()*.9}),i*40);}
+const ACTIONS={
+ hype(){rise(songT());for(const c of CROWD)c.jump=1;cheer(1);ledShow('🔥 HYPE! 🔥','#ff5a3c',3);},
+ wave(){for(const [k,f] of [['elma','wave'],['nat','wave'],['ard','thumb'],['padin','point'],['mike','point']])setF(k,f,2,3);for(const c of CROWD)if(c.u)c.hand=1;},
+ love(){setF('elma','heart',2,3);setF('nat','heart',2,3);heartRain(60);},
+ fw(){fireworks(10);flashA=.6;},
+ conf(){burst(160);},
+ strobe(){strobeUntil=performance.now()+2500;},
+ cheer(){cheer(1);for(const c of CROWD)c.jump=1;setTimeout(()=>{for(const c of CROWD)c.jump=0;},400);setTimeout(()=>{for(const c of CROWD)c.jump=1;},700);},
+ drum(){seq('mike',['crU','crH','tmU','tmH','ftU','ftH','bothU','bothH','snU','snH','fill','fill','crU','crH','armsup','twirl'],.16);flashA=.4;},
+ guitar(){seq('padin',['sol1','bend','vib','trem','sol1','bend','vib','trem','neckUp','windU','windD','jump'],.25);setTimeout(()=>burst(40),2800);},
+ keys(){seq('nat',['L','Lup','C','Cup','R','Rup','trill','gliss','wide','cross','hands','heart'],.22);},
+ thanks(){for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,2.5,4);ledShow('TERIMA KASIH! 🙏','#ffd23f',4);burst(60);cheer(.7);},
+ follow(){setF('elma','point',2,3);setF('padin','point',2,3);ledShow('➕ FOLLOW DARL!','#3cb4ff',5);},
+ led(){const t=$('ledtxt').value.trim();if(t)ledShow(t,'#ffd23f',6);}
+};
+document.querySelectorAll('.ab').forEach(b=>b.onclick=()=>{audio();const f=ACTIONS[b.dataset.a];if(f)f();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
+$('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')ACTIONS.led();});
 function setLayout(h){SH=h;try{localStorage.setItem('darlStageSH',h);}catch(e){}layout();$('lay1').classList.toggle('y',SH===1080);$('lay43').classList.toggle('y',SH===810);}
 $('lay1').onclick=()=>setLayout(1080);$('lay43').onclick=()=>setLayout(810);setLayout(SH);
 (async()=>{try{document.fonts&&await Promise.race([document.fonts.load('44px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]);}catch(e){}fit();renderSongs();ppUI();await loadSprites();$('load').remove();requestAnimationFrame(loop);loadSong(0).catch(()=>{});})();
