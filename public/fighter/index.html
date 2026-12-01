@@ -800,7 +800,7 @@ function aiThink(f,o){
   if((n==='kick'||n==='kick2')&&a.chain>0&&f.atk.f>=f.atk.d.a[0]+1){i.k=1;a.chain--;return i;}
   if(n==='flamingo'&&f.atk.f>8+Math.random()*10){const q=Math.random();if(q<.4)i.k=1;else if(q<.7)i.p=1;else i.u=1;return i;}
   if(n==='flamingo')return i;}
- if(f.key==='raz'&&f.atk&&f.atk.n==='fireball'&&!f.atk.g){i.s=f.atk.f<(a.charge||10);return i;}
+ if(f.key==='raz'&&f.atk&&f.atk.n==='fireball'&&!f.atk.g){if(f.atk.f===1&&(dist>380||o.down>0)&&Math.random()<.1+.15*D.aggr)a.charge=152;if(a.charge>=150&&dist<230&&f.atk.f<150&&o.down<=0)a.charge=55;i.s=f.atk.f<(a.charge||10);return i;}
  if(threat&&a.react){if(f.key==='elma'&&f.cool<=0&&projs.some(p=>p.owner!==f)&&Math.random()<.5){i.s=1;return i;}i[back]=1;i.d=low;return i;}
  if(--a.t<=0){
   a.t=D.think+Math.random()*D.think;a.want=null;a.move=0;a.crouch=false;a.blk=false;
@@ -1306,17 +1306,24 @@ function razStep(f,o,raw){
  if(A.n==='fireball'){
   if(!A.g){
    A.ch=t;
-   if(t%3===0)parts.push({x:f.x+f.facing*(30+Math.random()*30),y:f.c.h*(.35+Math.random()*.3),vx:(Math.random()-.5)*2,vy:2+Math.random()*2,l:18,col:t>=50?'#fff':'#ff9a2e',r:3+Math.random()*3});
+   const mx=t>=150;
+   if(t%(mx?1:t>=100?2:3)===0)parts.push({x:f.x+f.facing*(30+Math.random()*30)+(mx?(Math.random()-.5)*60:0),y:f.c.h*(.25+Math.random()*.5),vx:(Math.random()-.5)*(mx?5:2),vy:2+Math.random()*(mx?5:2),l:mx?24:18,col:mx?(t%2?'#ff3b2f':'#fff'):t>=50?'#fff':'#ff9a2e',r:(mx?5:3)+Math.random()*3});
    if(t===50){SFX.beep();texts.push({x:Math.max(90,Math.min(W-90,f.x)),y:160,s:'PENUH!',t:0,col:'#ffd23f',sm:1});}
-   if(!raw.s||t>=64){A.g=t;A.full=t>=50;A.d.tot=t+30;SFX.whoosh();if(A.full)tone(90,.5,'sawtooth',.25,.4);}
+   if(t>=100&&t<150&&t%10===0){tone(60+t,.08,'sawtooth',.1);shake=Math.max(shake,2);}
+   if(t===150){flash=6;shake=10;tone(55,.8,'sawtooth',.3,.5);texts.push({x:Math.max(110,Math.min(W-110,f.x)),y:150,s:'MAKSIMUM!',t:0,col:'#ff3b2f'});}
+   if(mx){f.flash=t%6<3?2:0;shake=Math.max(shake,3);}
+   if(!raw.s||t>=180){A.g=t;A.full=t>=50;A.max=t>=150;A.d.tot=t+(A.max?44:30);SFX.whoosh();if(A.full)tone(A.max?50:90,A.max?.9:.5,'sawtooth',.3,.4);}
   }else{
    const k=t-A.g;
-   if(k<9){f.x+=(A.full?15:11)*f.facing;f.x=Math.max(60,Math.min(W-60,f.x));}
+   if(k<9){f.x+=(A.max?19:A.full?15:11)*f.facing;f.x=Math.max(60,Math.min(W-60,f.x));}
    if(k>=3&&k<=10&&!A.hit){
     const dx=(o.x-f.x)*f.facing;
     if(dx>-10&&dx<175&&o.y<150&&o.st!=='ko'&&o.down<=0&&o.inv<=0&&!swaying(o)){
      A.hit=true;const dmg=Math.round(12+Math.min(A.ch,50)/50*12);
-     if(A.full){flash=8;landHit(f,o,dmg,34,18,true,o.x-o.facing*20,f.c.h*.62,10);shake=16;texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:150,s:'TAK BOLEH TANGKIS!',t:0,col:'#ffd23f',sm:1});}
+     if(A.max){o.combo=0;flash=14;freeze=14;slow=40;landHit(f,o,100,40,24,true,o.x-o.facing*20,f.c.h*.62,0);shake=26;
+      for(let i=0;i<30;i++){const a=i/30*Math.PI*2;parts.push({x:o.x,y:f.c.h*.6,vx:Math.cos(a)*11,vy:Math.sin(a)*11,l:30,col:i%2?'#fff':'#ff3b2f',r:6});}
+      texts.push({x:Math.max(110,Math.min(W-110,o.x)),y:140,s:'TUMBUKAN MAUT MAKSIMUM!',t:0,col:'#ff3b2f'});}
+     else if(A.full){flash=8;landHit(f,o,dmg,34,18,true,o.x-o.facing*20,f.c.h*.62,10);shake=16;texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:150,s:'TAK BOLEH TANGKIS!',t:0,col:'#ffd23f',sm:1});}
      else hitOrBlock(f,o,dmg,26,15,A.ch>=28,f.c.h*.62,3);
     }
    }
@@ -1816,6 +1823,8 @@ function makeTransport(code,isHost,onOpen){
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
 const LIX={en:0,id:1,zh:2,pt:3};
 const TR={
+"MAKSIMUM!":["MAXIMUM!", "MAKSIMUM!", "满蓄力！", "MÁXIMO!"],
+"TUMBUKAN MAUT MAKSIMUM!":["MAXIMUM DEATHFIST!", "TINJU MAUT MAKSIMUM!", "满蓄力·夺命拳！", "PUNHO DA MORTE MÁXIMO!"],
 "PUKUL + TENDANG = LEPAS!":["PUNCH + KICK = BREAK FREE!", "PUKUL + TENDANG = LEPAS!", "拳 + 腿 = 挣脱！", "SOCO + CHUTE = ESCAPAR!"],
 "METER TAK CUKUP":["NOT ENOUGH METER", "METER TIDAK CUKUP", "能量不足", "MEDIDOR INSUFICIENTE"],
 "TERLEPAS MASA":["MISTIMED", "TELAT", "时机不对", "FORA DO TEMPO"],
@@ -2023,7 +2032,7 @@ const INFO_L={
   atn:['FAST · KUNG FU · COUNTERS','A Jeet Kune Do-style martial artist. Calm, quick and loves to counter.',['PUNCH ×3 = jab → straight → punch flurry','SPECIAL Dragon Kick (somersault): invincible start, great vs jumpers','▶+SPECIAL Dragon Charge · ▼+SPECIAL Dragon Stance: counters attacks']],
   kly:['WING CHUN · CHAIN PUNCHES · DEFLECT','A calm Wing Chun practitioner. Close, precise, and her punches never stop.',['PUNCH → keep tapping PUNCH = chain punches (more taps, longer chain)','SPECIAL One-Inch Punch: close range, unblockable','▶+SPECIAL Twin Palms · ▼+SPECIAL Deflect: break the attack and strike back']],
   jane:['NIMBLE · ACROBATIC · EVASIVE','Light and cheerful like a dancer. Spins out of danger, then strikes from unexpected angles.',['PUNCH ×3 = jab → backfist → spinning twirl','SPECIAL Phoenix Stance: dodges high attacks → PUNCH / KICK / ▲','▶+SPECIAL Wind Wheel (passes over low attacks) · ▼+SPECIAL Blossom Kick']],
-  raz:['POWER · JUDO · PUNISHER','The heaviest puncher. Slow, but one enemy mistake gets punished hard.',['Hold SPECIAL to charge Deathfist (full = unblockable)','◀ / ▶ + PUNCH up close = judo throw','SUPER: parry the enemy attack, then counter for 32 damage']]},
+  raz:['POWER · JUDO · PUNISHER','The heaviest puncher. Slow, but one enemy mistake gets punished hard.',['Hold SPECIAL = Deathfist. Full: unblockable. Hold 2.5s: MAXIMUM, instant KO!','◀ / ▶ + PUNCH up close = judo throw','SUPER: parry the enemy attack, then counter for 32 damage']]},
  id:{elma:['CEPAT · COMBO · JARAK DEKAT','Vokalis DARL. Gesit, lompat tinggi, dan jago combo jarak dekat.',['Saat serangan kena: PUKUL → PUKUL → TENDANG → KHUSUS','KHUSUS Jeritan Sonik kena 3 kali dan menghapus proyektil lawan','SUPER Lagu Terakhir menerjang — pakai saat lawan di jarak menengah']],
   tiara:['BERAT · KUTUKAN · JARAK JAUH','Ratu emo. Lambat, tapi tiap pukulan berat dan suka menyiksa lawan dari jauh.',['Tendangan Tiara menahan satu pukulan (ARMOR)','KHUSUS tengkorak kutukan: HP lawan berkurang dan dia jadi lambat','SUPER Mimpi Buruk muncul di bawah kaki lawan dan mencuri HP']],
   mike:['STIK · RITME · COMBO','Drummer DARL. Bertarung dengan dua stik, makin kuat kalau ikut ritme.',['Serang saat lampu ritme menyala = TEPAT (+30%)','4 kali TEPAT berturut-turut = GROOVE (cepat dan kuat)','KHUSUS stik bumerang kena 2 kali · ▼+KHUSUS gelombang lantai']],
@@ -2032,7 +2041,7 @@ const INFO_L={
   atn:['CEPAT · KUNG FU · SERANGAN BALIK','Petarung gaya Jeet Kune Do. Tenang, cepat, dan jago membalas serangan.',['PUKUL ×3 = jab → tinju lurus → hujan tinju','KHUSUS Tendangan Naga (salto): kebal di awal, bagus untuk lawan yang melompat','▶+KHUSUS Serbuan Naga · ▼+KHUSUS Kuda-kuda Naga: membalas serangan']],
   kly:['WING CHUN · RANTAI TINJU · TEPIS','Praktisi Wing Chun yang tenang. Rapat, tepat, dan tinjunya tak berhenti.',['PUKUL → tekan PUKUL berulang = rantai tinju (makin banyak tekan, makin panjang)','KHUSUS Tinju Satu Inci: jarak dekat, tidak bisa ditangkis','▶+KHUSUS Telapak Kembar · ▼+KHUSUS Tepis: patahkan serangan, langsung balas']],
   jane:['LINCAH · AKROBATIK · MENGHINDAR','Lincah dan ceria seperti penari. Menghindar sambil berputar, lalu menyerang dari sudut tak terduga.',['PUKUL ×3 = jab → tinju balik → putaran','KHUSUS Kuda-kuda Phoenix: menghindari serangan atas → PUKUL / TENDANG / ▲','▶+KHUSUS Roda Angin (lewati serangan bawah) · ▼+KHUSUS Tendangan Mekar']],
-  raz:['KUAT · JUDO · PENGHUKUM','Petinju paling berat. Lambat, tapi satu kesalahan lawan dihukum keras.',['Tahan KHUSUS untuk mengisi Tinju Maut (penuh = tidak bisa ditangkis)','◀ / ▶ + PUKUL dekat lawan = bantingan judo','SUPER: tangkis serangan lawan, lalu balas 32 damage']]},
+  raz:['KUAT · JUDO · PENGHUKUM','Petinju paling berat. Lambat, tapi satu kesalahan lawan dihukum keras.',['Tahan KHUSUS = Tinju Maut. Penuh: tak bisa ditangkis. Tahan 2,5 detik: MAKSIMUM, langsung KO!','◀ / ▶ + PUKUL dekat lawan = bantingan judo','SUPER: tangkis serangan lawan, lalu balas 32 damage']]},
  zh:{elma:['快速 · 连招 · 近战','DARL 主唱。速度快、跳得高，擅长近身连招。',['命中后：拳 → 拳 → 腿 → 必杀','必杀「音波尖啸」三段命中，并抵消对手飞行道具','超必杀「最后一曲」突进——适合中距离使用']],
   tiara:['重击 · 诅咒 · 远程','情绪摇滚女王。动作慢，但每一击都很重，喜欢远距离折磨对手。',['Tiara 的踢击可硬抗一次攻击（霸体）','必杀「诅咒骷髅」：持续扣血并让对手减速','超必杀「噩梦」从对手脚下出现并吸取生命']],
   mike:['鼓棒 · 节奏 · 连招','DARL 鼓手。双鼓棒作战，踩准节拍时更强。',['节拍灯亮时攻击 = 踩点（+30%）','连续 4 次踩点 = GROOVE（更快更强）','必杀回旋鼓棒命中两次 · ▼+必杀 地面冲击波']],
@@ -2041,7 +2050,7 @@ const INFO_L={
   atn:['快速 · 功夫 · 反击','截拳道风格的武者。冷静、迅速，擅长反击。',['拳 ×3 = 刺拳 → 直拳 → 连环拳','必杀「龙尾踢」（空翻踢）：起手无敌，克制跳跃','▶+必杀 龙之冲锋 · ▼+必杀 龙之架势：反击对手攻击']],
   kly:['咏春 · 连环冲拳 · 卸力','冷静的咏春拳手。贴身、精准，拳头连绵不断。',['拳 → 连按拳 = 连环冲拳（按得越多，打得越久）','必杀「寸拳」：近距离，无法防御','▶+必杀 双掌推 · ▼+必杀 膀手卸力：化解攻击并立即反击']],
   jane:['灵巧 · 杂技 · 闪避','像舞者一样轻盈活泼。旋转闪避，再从意想不到的角度出手。',['拳 ×3 = 刺拳 → 反手拳 → 旋转连击','必杀「凤凰式」：闪避上段攻击 → 拳 / 腿 / ▲','▶+必杀 风车翻（越过下段攻击）· ▼+必杀 绽放踢']],
-  raz:['力量 · 柔道 · 惩罚','最重的拳手。动作慢，但对手一失误就会被重罚。',['按住必杀蓄力「必杀拳」（蓄满 = 无法防御）','贴身 ◀ / ▶ + 拳 = 柔道摔','超必杀：格挡对手攻击，再反击造成 32 伤害']]},
+  raz:['力量 · 柔道 · 惩罚','最重的拳手。动作慢，但对手一失误就会被重罚。',['按住必杀 = 夺命拳。蓄满：无法防御。按住 2.5 秒：满蓄力，一击 KO！','贴身 ◀ / ▶ + 拳 = 柔道摔','超必杀：格挡对手攻击，再反击造成 32 伤害']]},
  pt:{elma:['RÁPIDA · COMBOS · CURTA DISTÂNCIA','Vocalista da DARL. Ágil, pula alto e vive de combos de perto.',['Ao acertar: SOCO → SOCO → CHUTE → ESPECIAL','ESPECIAL Grito Sônico acerta 3 vezes e apaga projéteis inimigos','SUPER Última Canção avança — use a média distância']],
   tiara:['PESADA · MALDIÇÕES · LONGA DISTÂNCIA','A rainha emo. Lenta, mas cada golpe é pesado e ela adora castigar de longe.',['Os chutes da Tiara aguentam um golpe (ARMADURA)','ESPECIAL caveira amaldiçoada: drena HP e deixa o inimigo lento','SUPER Pesadelo surge sob o inimigo e rouba HP']],
   mike:['BAQUETAS · RITMO · COMBOS','Baterista da DARL. Luta com duas baquetas e bate mais forte no ritmo.',['Ataque quando a luz do ritmo acender = NO RITMO (+30%)','4 NO RITMO seguidos = GROOVE (mais rápido e forte)','ESPECIAL baqueta bumerangue acerta 2 vezes · ▼+ESPECIAL onda no chão']],
@@ -2050,7 +2059,7 @@ const INFO_L={
   atn:['RÁPIDO · KUNG FU · CONTRA-ATAQUES','Um lutador no estilo Jeet Kune Do. Calmo, rápido e adora contra-atacar.',['SOCO ×3 = jab → direto → rajada de socos','ESPECIAL Chute do Dragão (mortal): início invencível, ótimo contra pulos','▶+ESPECIAL Investida do Dragão · ▼+ESPECIAL Postura do Dragão: contra-ataca']],
   kly:['WING CHUN · SOCOS EM CADEIA · DESVIO','Uma praticante calma de Wing Chun. De perto, precisa, e os socos não param.',['SOCO → continue apertando SOCO = socos em cadeia (mais toques, cadeia maior)','ESPECIAL Soco de Uma Polegada: curta distância, indefensável','▶+ESPECIAL Palmas Gêmeas · ▼+ESPECIAL Desvio: quebra o ataque e contra-ataca']],
   jane:['ÁGIL · ACROBÁTICA · ESQUIVA','Leve e alegre como uma dançarina. Gira para escapar e ataca de ângulos inesperados.',['SOCO ×3 = jab → soco de costas → giro','ESPECIAL Postura da Fênix: esquiva ataques altos → SOCO / CHUTE / ▲','▶+ESPECIAL Roda de Vento (passa sobre ataques baixos) · ▼+ESPECIAL Chute Florescente']],
-  raz:['FORÇA · JUDÔ · PUNIDOR','O soco mais pesado. Lento, mas um erro do inimigo é punido com força.',['Segure ESPECIAL para carregar o Punho da Morte (cheio = indefensável)','◀ / ▶ + SOCO de perto = arremesso de judô','SUPER: apare o ataque do inimigo e contra-ataque com 32 de dano']]}
+  raz:['FORÇA · JUDÔ · PUNIDOR','O soco mais pesado. Lento, mas um erro do inimigo é punido com força.',['Segure ESPECIAL = Punho da Morte. Cheio: indefensável. Segure 2,5s: MÁXIMO, KO instantâneo!','◀ / ▶ + SOCO de perto = arremesso de judô','SUPER: apare o ataque do inimigo e contra-ataque com 32 de dano']]}
 };
 const STAGE_L={
  en:{kl:['Kuala Lumpur','City rooftop, neon night'],melaka:['Melaka','Riverside, the Red Square'],sabah:['Sabah','Water village, Mount Kinabalu'],penang:['Penang','George Town lanes, the bridge']},
@@ -2206,7 +2215,7 @@ const INFO={
  atn:{tags:'LAJU · KUNG FU · BALAS SERANG',desc:'Ahli seni bertarung gaya Jeet Kune Do. Tenang, pantas, dan suka balas serangan.',tips:['PUKUL ×3 = jab → tumbukan → hujan tumbukan','KHAS Tendang Naga (salto): kebal di awal, sesuai untuk lawan yang melompat','▶+KHAS Serbu Naga · ▼+KHAS Posisi Naga: balas serangan lawan']},
  kly:{tags:'WING CHUN · RANTAI TUMBUKAN · TEPIS',desc:'Pengamal Wing Chun yang tenang. Rapat, tepat, dan tumbukannya tak berhenti.',tips:['PUKUL → tekan PUKUL berulang = rantai tumbukan (makin banyak tekan, makin panjang)','KHAS Tumbukan Seinci: jarak dekat, tak boleh ditangkis','▶+KHAS Tapak Berkembar · ▼+KHAS Tepis: patahkan serangan, terus balas']},
  jane:{tags:'LINCAH · AKROBATIK · MENGELAK',desc:'Lincah dan ceria macam penari. Mengelak sambil berpusing, kemudian serang dari sudut tak dijangka.',tips:['PUKUL ×3 = jab → tumbuk belakang → pusingan berputar','KHAS Posisi Phoenix: elak serangan atas → PUKUL / TENDANG / ▲','▶+KHAS Roda Angin (lompat atas serangan bawah) · ▼+KHAS Tendangan Mekar']},
- raz:{tags:'KUAT · JUDO · PENGHUKUM',desc:'Penumbuk paling berat. Perlahan, tapi satu silap lawan dihukum teruk.',tips:['Tahan KHAS untuk charge Tumbukan Maut (penuh = tak boleh tangkis)','◀ / ▶ + PUKUL dekat lawan = hempas judo','SUPER: tangkis serangan lawan, kemudian balas 32 damage']}
+ raz:{tags:'KUAT · JUDO · PENGHUKUM',desc:'Penumbuk paling berat. Perlahan, tapi satu silap lawan dihukum teruk.',tips:['Tahan KHAS = Tumbukan Maut. Penuh: tak boleh tangkis. Tahan 2.5 saat: MAKSIMUM, KO terus!','◀ / ▶ + PUKUL dekat lawan = hempas judo','SUPER: tangkis serangan lawan, kemudian balas 32 damage']}
 };
 const STAGES=[{k:'kl',n:'Kuala Lumpur',d:'Bumbung bandar, malam neon'},{k:'melaka',n:'Melaka',d:'Tebing sungai, Bangunan Merah'},{k:'sabah',n:'Sabah',d:'Kampung air, Gunung Kinabalu'},{k:'penang',n:'Pulau Pinang',d:'Lorong George Town, jambatan'}];
 function buildGrid(){const g=$('grid');g.innerHTML='';ROSTER.forEach(k=>{const b=document.createElement('button');b.className='tile'+(k?'':' locked');
