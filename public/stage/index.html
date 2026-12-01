@@ -35,6 +35,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 <div id="lp"><button id="showbtn" class="ab" style="width:100%;flex-direction:row;gap:10px;padding:12px;font-size:15px;margin-bottom:4px"><b>⏻</b><span id="showtxt">BAND OFF · tekan untuk naik pentas</span></button>
  <h3>🎸 BAND</h3>
  <div id="bandui"></div>
+ <h3>☕ REHAT <span style="opacity:.5;letter-spacing:0">(bila tiada lagu)</span></h3>
+ <div class="g4" id="rehatui"></div>
  <h3>🎥 KAMERA</h3>
  <div class="g4" id="camui"></div>
  <h3>✨ EFEK &amp; LAIN-LAIN <span style="opacity:.5;letter-spacing:0">(akan disusun ikut kumpulan)</span></h3>
@@ -150,7 +152,7 @@ async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
  stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
-function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
+function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
  P.gain.gain.value=$('vol').value/100;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
@@ -343,7 +345,57 @@ const WK={};for(const m of BAND)WK[m.k]={st:'out',x:0,dir:1,t:0,a:0,ph:0};
 const WSPD=330;   // walking speed, canvas px / s
 function showOn(){if(SHOW.on)return;SHOW.on=true;ORDER_IN.forEach((k,i)=>{const w=WK[k],m=BAND.find(b=>b.k===k);if(w.st==='in')return;
   if(w.st==='out')w.x=SIDE[k]<0?-170:W+170;w.dir=SIDE[k]<0?1:-1;w.st='walkin';w.t=-.6-i*.75;});showUI();}
-function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_OUT.forEach((k,i)=>{const w=WK[k];if(w.st==='out')return;w.st='leave';w.t=-i*.45;});showUI();}
+function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_OUT.forEach((k,i)=>{const w=WK[k];if(w.st==='out')return;if(w.st==='roam'){w.st='bye';w.a=0;w.t=-i*.45;BUB[k]=null;return;}w.st='leave';w.t=-i*.45;});showUI();}
+// ================= REHAT: what the band does between songs =================
+// a member leaves its instrument (perf -> standing frame), runs a small script of steps, then returns
+const BUB={};
+function say(k,text,secs=2.2){BUB[k]={text,until:performance.now()+secs*1000};}
+function drawBubbles(){const now=performance.now();for(const m of BAND){const b=BUB[m.k];if(!b||b.until<now)continue;const w=WK[m.k];if(w.st==='out')continue;
+ const x=(w.st==='in'||w.st==='fadein')?m.x:w.x,y=m.y-(m.k==='mike'||m.k==='nat'?250:290)*m.s;
+ ctx.save();ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);const bx=Math.max(8,Math.min(W-tw-8,x-tw/2));
+ ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
+ ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.text,bx+tw/2,y-23,tw-20);ctx.restore();}}
+function roam(k,steps){const w=WK[k];if(w.st!=='in')return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
+function roamStep(m,w,dt){const st=w.script[w.si];if(!st){w.st='in';w.a=1;return;}const next=()=>{w.si++;w.t=0;w.said=0;};
+ if(st[0]==='pose'&&st[4]&&!w.said){say(m.k,st[4],st[2]);w.said=1;}
+ switch(st[0]){
+  case 'fadeout':w.a=Math.max(0,1-w.t/.3);w.frame='idle';if(w.a<=0)next();break;
+  case 'home':case 'walk':{const tx=st[0]==='home'?m.x:st[1];const d=tx-w.x,sp=WSPD*.55*dt;w.ph+=dt*6.5;w.frame='w'+(1+(Math.floor(w.ph)%4));w.dir=Math.sign(d)||w.dir;
+   if(Math.abs(d)<=sp){w.x=tx;w.frame='idle';next();}else w.x+=Math.sign(d)*sp;break;}
+  case 'pose':w.frame=st[1];if(st[3]!=null)w.dir=st[3];if(w.t>=st[2])next();break;
+  case 'wait':if(w.t>=st[1])next();break;
+  case 'fadein':w.frame='idle';w.a=Math.min(1,w.t/.3);if(w.a>=1){w.st='in';w.script=null;}break;}
+ }
+function rehatRecall(){for(const m of BAND){const w=WK[m.k];if(w.st==='roam'&&w.script){const cur=w.script[w.si];if(cur&&(cur[0]==='home'||cur[0]==='fadein'))continue;w.script=[['home'],['fadein']];w.si=0;w.t=0;w.a=0;BUB[m.k]=null;}}}
+function rehatBusy(){return BAND.some(m=>WK[m.k].st==='roam');}
+const rnd=a=>a[Math.random()*a.length|0];
+const CHAT=[
+ ['Weh, tali gitar aku longgar la','Ketat kan je la bro 😂'],['Penonton ramai malam ni!','Bagi semangat sikit 🔥'],['Lagu apa lepas ni?','Yang laju-laju la!'],
+ ['Kopi ada lagi?','Abg Mat tengah bancuh ☕'],['Tadi aku salah chord 🙈','Takpe, tak ada siapa perasan'],['Suara kau power tadi','Hehe, terima kasih 😊'],
+ ['Lapar la pulak…','Lepas show kita makan 🍜'],['Mic aku ok tak?','Ok je, power!'],['Panas gila lampu ni 🥵','Tahan sikit lagi'],['Siapa bagi gift tadi?','Terima kasih semua! ❤️']];
+const PAIRS=[['ard','elma'],['elma','padin'],['ard','padin'],['nat','mike']];
+const EDGE={ard:120,nat:160,elma:360,padin:960,mike:930};
+const RH={
+ chat(){if(P.playing||!SHOW.on)return;const free=PAIRS.filter(([a,b])=>WK[a].st==='in'&&WK[b].st==='in');if(!free.length)return;const [a,b]=rnd(free);
+  const A=BAND.find(x=>x.k===a),B=BAND.find(x=>x.k===b);const left=A.x<B.x?A:B,right=left===A?B:A;const mid=(A.x+B.x)/2;const ln=rnd(CHAT);
+  const L=left.k,Rk=right.k;const lx=mid-90,rx=mid+90;
+  roam(L,[['fadeout'],['walk',lx],['pose','w4',2.6,1,ln[0]],['pose','w4',2.6,1],['pose','wpoint',1.3,null,'😂']]);
+  roam(Rk,[['fadeout'],['walk',rx],['pose','w4',2.6,-1],['pose','w4',2.6,-1,ln[1]],['pose','idle',1.3,null]]);},
+ stroll(){if(P.playing||!SHOW.on)return;const free=BAND.filter(m=>WK[m.k].st==='in');if(!free.length)return;const m=rnd(free);
+  roam(m.k,[['fadeout'],['walk',EDGE[m.k]],['pose','idle',1.2,null,rnd(['🎶','Hmm…','😎','Cantik lampu ni ✨'])],['pose','wwave',1.2,null]]);},
+ greet(){if(P.playing||!SHOW.on)return;const free=BAND.filter(m=>WK[m.k].st==='in'&&['ard','elma','padin'].includes(m.k));if(!free.length)return;const m=rnd(free);
+  roam(m.k,[['fadeout'],['walk',m.x+(m.x<540?60:-60)],['pose','wwave',1.6,null,rnd(['Hai semua! 👋','Terima kasih datang! ❤️','Jangan lupa follow ya!'])],['pose','wpoint',1.4,null,'Awak! 👉'],['pose','wjump',.6,null]]);
+  for(const c of CROWD)if(c.u)c.hand=1;},
+ tune(){if(P.playing||!SHOW.on)return;const k=rnd(['ard','padin'].filter(k=>WK[k].st==='in'));if(!k)return;
+  if(k==='padin')seq('padin',['lowD','mute','lowD','mute','midD','mute','hiD','mute','lowU','mute'],.45,2);else seq('ard',['lowI','lowM','lowI','mute','midI','mute','hiI','mute'],.5,2);
+  say(k,'🎸 tuning… ♪',2.5);setTimeout(()=>say(k,rnd(['Ok, dah ngam 👍','Hmm, sikit lagi…']),2),3000);},
+ drum(){if(P.playing||!SHOW.on||WK.mike.st!=='in')return;seq('mike',['snU','snH','groove','tmU','tmH','groove','ftU','ftH','groove','kick','groove','crU','crH'],.42,2);say('mike','🥁 cek… cek…',2.4);setTimeout(()=>say('mike','Ok, set! 👍',1.8),5200);},
+ mic(){if(P.playing||!SHOW.on||WK.elma.st!=='in')return;seq('elma',['mE','m0','mE','m0','m0','mI','m0','mU','m0'],.32,2);say('elma','Test… 1, 2… 🎤',2.4);setTimeout(()=>say('elma','Ok, dengar tak semua? 😊',2.2),2700);}
+};
+const RH_AUTO={on:false,next:0};
+function rehatAuto(){if(!RH_AUTO.on||P.playing||!SHOW.on||!bandReady()||rehatBusy())return;const now=performance.now();if(!RH_AUTO.next)RH_AUTO.next=now+4000;
+ if(now<RH_AUTO.next)return;RH_AUTO.next=now+10000+Math.random()*10000;rnd([RH.chat,RH.chat,RH.stroll,RH.greet,RH.tune,RH.drum,RH.mic])();}
+setInterval(rehatAuto,500);
 function bandReady(){return BAND.every(m=>WK[m.k].st==='in');}
 function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW.on?3:1.5));
  for(const m of BAND){const w=WK[m.k];w.t+=dt;
@@ -352,6 +404,7 @@ function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW
   else if(w.st==='fadein'){w.a=Math.min(1,w.t/.35);if(w.a>=1){w.st='in';}}
   else if(w.st==='leave'){if(w.t<0)continue;w.a=Math.max(0,1-w.t/.3);if(w.a<=0){w.st='bye';w.t=0;w.x=m.x;}}
   else if(w.st==='bye'){if(w.t>.7){w.st='walkout';w.t=0;w.dir=FACE[m.k];}}
+  else if(w.st==='roam'){roamStep(m,w,dt);}
   else if(w.st==='walkout'){w.ph+=dt*8.5;w.x+=w.dir*WSPD*dt;if(w.x<-180||w.x>W+180){w.st='out';w.a=0;}}}}
 function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.k,f);if(!meta||!img)return;const w=WK[m.k];
  const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;
@@ -363,10 +416,12 @@ const PROPIMG={};function propOf(k){const P=META.props;if(!P)return null;for(con
 function drawProp(m,alpha){if(alpha<=0.01)return;const pr=propOf(m.k);if(!pr)return;const [P,img]=pr;if(!img.complete||!img.naturalWidth)return;
  ctx.save();ctx.globalAlpha=alpha;ctx.translate(m.x,m.y);ctx.scale(m.flip?-m.s:m.s,m.s);ctx.drawImage(img,P.x,P.y,P.w,P.h);ctx.restore();}
 function drawMember(m,I,pulse){const w=WK[m.k];
- const pa=w.st==='in'?0:(w.st==='fadein'||w.st==='leave')?1-w.a:1;
+ const pa=w.st==='in'?0:(w.st==='fadein'||w.st==='leave'||w.st==='roam')?1-w.a:1;
  drawMemberInner(m,I,pulse);drawProp(m,pa);}
 function drawMemberInner(m,I,pulse){const w=WK[m.k];
  if(w.st==='out')return;
+ if(w.st==='roam'){const f=w.frame||'idle',d=(f==='idle'||f==='wwave'||f==='wpoint'||f==='wjump')?FACE[m.k]:w.dir;
+  if(w.a>0.01){drawWalker(m,f,d,1-w.a);drawPerf(m,I,pulse,w.a);}else drawWalker(m,f,d,1);return;}
  if(w.st==='in'){drawPerf(m,I,pulse,1);return;}
  if(w.st==='walkin'||w.st==='walkout'){if(w.st==='walkin'&&w.t<0)return;drawWalker(m,'w'+(1+(Math.floor(w.ph)%4)),w.dir,1);return;}
  if(w.st==='arrive'){drawWalker(m,w.t<.45?'wwave':'idle',FACE[m.k],1);return;}
@@ -439,7 +494,7 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- ctx.save();ctx.translate(0,POS.band);for(const m of BAND)drawMember(m,I,pulse);ctx.restore();
+ ctx.save();ctx.translate(0,POS.band);for(const m of BAND)drawMember(m,I,pulse);drawBubbles();ctx.restore();
  ctx.restore(); // camera
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
@@ -609,6 +664,10 @@ const ACTIONS={
  follow(){setF('elma','point',2,3);setF('padin','point',2,3);ledShow('➕ FOLLOW DARL!','#3cb4ff',5);},
  led(){const t=$('ledtxt').value.trim();if(t)ledShow(t,'#ffd23f',6);}
 };
+// ----- group: REHAT -----
+(function(){const g=$('rehatui');const L=[['💬','Berborak',RH.chat],['🚶','Jalan-jalan',RH.stroll],['👋','Sapa crowd',RH.greet],['🎸','Tune gitar',RH.tune],['🥁','Cek dram',RH.drum],['🎤','Cek mic',RH.mic]];
+ for(const [em,lab,fn] of L){const b=document.createElement('button');b.className='ab s';b.innerHTML=`<b>${em}</b>${lab}`;b.onclick=()=>{fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);}
+ const a=document.createElement('button');a.className='ab s';a.innerHTML='<b>🎲</b>Auto rehat';a.onclick=()=>{RH_AUTO.on=!RH_AUTO.on;RH_AUTO.next=0;a.classList.toggle('on',RH_AUTO.on);a.innerHTML=`<b>🎲</b>Auto rehat ${RH_AUTO.on?'HIDUP':''}`;};g.appendChild(a);})();
 // ----- group 2: KAMERA -----
 const CAM={x:W/2,y:540,z:1,tx:W/2,ty:540,tz:1,until:0,auto:false,next:0,shake:0,last:performance.now()};
 const CZ=1.7;  // close-up zoom (sprites are small; higher gets soft)
