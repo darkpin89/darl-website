@@ -64,6 +64,9 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 <div id="panel">
   <h2>DARL LIVE STAGE</h2>
   <div class="small">Stage sentiasa di tengah tetingkap. Ruang antara stage dan panel ini untuk widget chat TikTok. Dalam LIVE Studio, crop ke kawasan stage sahaja.</div>
+  <h3>📻 MUZIK LATAR (radio lo-fi)</h3>
+  <div class="small">Main bila tiada lagu / band OFF. Senyap perlahan bila lagu bermula.</div>
+  <input type="range" id="bgmvol" min="0" max="100" value="35">
   <h3>LAGU</h3>
   <div id="songs"></div>
   <button class="btn y" id="dpick" style="display:block;width:100%;margin-top:6px">📂 MUAT FOLDER LAGU (Choreo Maker)</button><input type="file" id="dfile" webkitdirectory multiple style="display:none">
@@ -113,7 +116,17 @@ const SONGS=[
  {k:'lampu-di-lebuhraya',t:'Lampu Di Lebuhraya'},
  {k:'liku-menuju-tahta',t:'Liku Menuju Tahta'},
  {k:'biarkan-aku-jadi-kabut',t:'Biarkan Aku Jadi Kabut'}];
-let AC=null;function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+let AC=null;function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();bgmStart();return AC;}
+// ===== background music: lo-fi "radio" loop while no song plays; fades out when a song starts =====
+const BGM={buf:null,src:null,gain:null,loading:false,vol:.35};
+try{const v=localStorage.getItem('darlBgmVol');if(v!=null)BGM.vol=+v/100;}catch(e){}
+async function bgmStart(){if(!AC||BGM.src||BGM.loading)return;BGM.loading=true;
+ try{if(!BGM.buf){const ab=await fetch('/stage/music/bgm-radio.mp3').then(r=>r.arrayBuffer());BGM.buf=await new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}
+  BGM.gain=AC.createGain();BGM.gain.gain.value=0;BGM.gain.connect(AC.destination);const s=AC.createBufferSource();s.buffer=BGM.buf;s.loop=true;s.connect(BGM.gain);s.start();BGM.src=s;}catch(e){}
+ BGM.loading=false;bgmTick();}
+function bgmTick(){if(!AC||!BGM.gain)return;const want=(P.playing?0:BGM.vol);const g=BGM.gain.gain;const now=AC.currentTime;
+ if(Math.abs((BGM.target??-1)-want)<.001)return;BGM.target=want;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(want,now+(want>0?2.5:1.2));}
+setInterval(bgmTick,250);
 // ================= sprites =================
 let META={};const IMG={};
 function spr(k,n){return IMG[k+'_'+n];}
@@ -711,7 +724,8 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(e.code==='Space'){e.preventDefault();$('pp').onclick();}if(e.code==='KeyN')nextSong();
  if(e.code==='KeyF'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
  const g={Digit1:'g1',Digit2:'g10',Digit3:'g100',Digit4:'g1000'}[e.code];if(g){audio();fake(g);}});
-document.addEventListener('pointerdown',()=>audio(),{once:true});
+document.addEventListener('pointerdown',()=>audio(),{once:true});document.addEventListener('keydown',()=>audio(),{once:true});
+$('bgmvol').value=Math.round(BGM.vol*100);$('bgmvol').oninput=()=>{BGM.vol=$('bgmvol').value/100;try{localStorage.setItem('darlBgmVol',$('bgmvol').value);}catch(e){}BGM.target=null;bgmTick();};
 const POSL=[['hud','Tajuk lagu'],['stage','Pentas (semua)'],['band','Chibi band sahaja'],['crowd','Crowd penonton']];
 function posUI(){const d=$('posui');d.innerHTML='';for(const [k,lab] of POSL){const w=document.createElement('div');w.style.margin='6px 0';
   w.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small" style="opacity:1">${lab}</span><span class="row" style="gap:4px"><button class="btn" data-k="${k}" data-d="-10" style="padding:3px 9px">↑</button><b id="pv_${k}" style="min-width:42px;text-align:center;font-size:12px">${POS[k]}</b><button class="btn" data-k="${k}" data-d="10" style="padding:3px 9px">↓</button></span></div><input type="range" min="-500" max="500" step="2" value="${POS[k]}" data-r="${k}">`;d.appendChild(w);}
