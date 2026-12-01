@@ -335,7 +335,9 @@ let DL=null;function darlLogo(){if(DL&&DL.k===L.sh&&DL.f===document.fonts.check(
  x.font=`${px}px Lilita One, Arial Black, system-ui`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff9d2e';x.shadowBlur=34;x.fillStyle='#ffcf6a';x.fillText('DARL',c.width/2,c.height/2);DL={k:L.sh,c,f:document.fonts.check('10px "Lilita One"')};return c;}
 // ================= BAND ON / OFF: walk on and off the stage =================
 const SHOW={on:false,light:0};
-const SIDE={ard:-1,nat:-1,elma:-1,mike:1,padin:1};          // -1 = enters from the left, 1 = from the right
+// which way each walk sheet faces (1 = right). Everyone walks forwards only: enters from behind their facing side, exits the way they face,
+// so sprites are never mirrored (guitars stay the right way round).
+const FACE={ard:-1,nat:1,elma:1,mike:1,padin:1};const SIDE={};for(const k in FACE)SIDE[k]=-FACE[k];
 const ORDER_IN=['ard','mike','nat','padin','elma'],ORDER_OUT=['elma','padin','nat','mike','ard'];
 const WK={};for(const m of BAND)WK[m.k]={st:'out',x:0,dir:1,t:0,a:0,ph:0};
 const WSPD=330;   // walking speed, canvas px / s
@@ -349,20 +351,20 @@ function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW
   else if(w.st==='arrive'){if(w.t>.8){w.st='fadein';w.t=0;}}
   else if(w.st==='fadein'){w.a=Math.min(1,w.t/.35);if(w.a>=1){w.st='in';}}
   else if(w.st==='leave'){if(w.t<0)continue;w.a=Math.max(0,1-w.t/.3);if(w.a<=0){w.st='bye';w.t=0;w.x=m.x;}}
-  else if(w.st==='bye'){if(w.t>.7){w.st='walkout';w.t=0;w.dir=SIDE[m.k]<0?-1:1;}}
+  else if(w.st==='bye'){if(w.t>.7){w.st='walkout';w.t=0;w.dir=FACE[m.k];}}
   else if(w.st==='walkout'){w.ph+=dt*8.5;w.x+=w.dir*WSPD*dt;if(w.x<-180||w.x>W+180){w.st='out';w.a=0;}}}}
 function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.k,f);if(!meta||!img)return;const w=WK[m.k];
  const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;
  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w.x,m.y-2,60*m.s,11*m.s,0,0,7);ctx.fill();
- ctx.translate(w.x,m.y-bob);ctx.scale(dir*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+ ctx.translate(w.x,m.y-bob);ctx.scale(dir*FACE[m.k]*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
 function drawMember(m,I,pulse){const w=WK[m.k];
  if(w.st==='out')return;
  if(w.st==='in'){drawPerf(m,I,pulse,1);return;}
  if(w.st==='walkin'||w.st==='walkout'){if(w.st==='walkin'&&w.t<0)return;drawWalker(m,'w'+(1+(Math.floor(w.ph)%4)),w.dir,1);return;}
- if(w.st==='arrive'){drawWalker(m,w.t<.45?'wwave':'idle',1,1);return;}
- if(w.st==='bye'){drawWalker(m,'wwave',1,1);return;}
+ if(w.st==='arrive'){drawWalker(m,w.t<.45?'wwave':'idle',FACE[m.k],1);return;}
+ if(w.st==='bye'){drawWalker(m,'wwave',FACE[m.k],1);return;}
  // crossfade between the standing (walk-sheet) frame and the performance frame
- drawWalker(m,'idle',1,1-w.a);drawPerf(m,I,pulse,w.a);}
+ drawWalker(m,'idle',FACE[m.k],1-w.a);drawPerf(m,I,pulse,w.a);}
 function drawPerf(m,I,pulse,alpha){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&s.pri>0){s.pri=0;}
  ctx.save();ctx.globalAlpha=alpha;
  const meta=META[m.k]&&META[m.k][f]?META[m.k][f]:META[m.k][m.base],img=spr(m.k,META[m.k][f]?f:m.base);if(!meta||!img){ctx.restore();return;}
