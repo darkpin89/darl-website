@@ -357,7 +357,15 @@ function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.
  const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;
  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w.x,m.y-2,60*m.s,11*m.s,0,0,7);ctx.fill();
  ctx.translate(w.x,m.y-bob);ctx.scale(dir*FACE[m.k]*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+// instruments stay on stage: drum kit, keyboard and the classic mic are separate props, hidden only while the
+// member's performance sprite (which already contains the instrument) is fully shown
+const PROPIMG={};function propOf(k){const P=META.props;if(!P)return null;for(const n in P)if(P[n].k===k){if(!PROPIMG[n]){const im=new Image();im.src='/stage/spr/prop_'+n+'.webp';PROPIMG[n]=im;}return [P[n],PROPIMG[n]];}return null;}
+function drawProp(m,alpha){if(alpha<=0.01)return;const pr=propOf(m.k);if(!pr)return;const [P,img]=pr;if(!img.complete||!img.naturalWidth)return;
+ ctx.save();ctx.globalAlpha=alpha;ctx.translate(m.x,m.y);ctx.scale(m.flip?-m.s:m.s,m.s);ctx.drawImage(img,P.x,P.y,P.w,P.h);ctx.restore();}
 function drawMember(m,I,pulse){const w=WK[m.k];
+ const pa=w.st==='in'?0:(w.st==='fadein'||w.st==='leave')?1-w.a:1;
+ drawMemberInner(m,I,pulse);drawProp(m,pa);}
+function drawMemberInner(m,I,pulse){const w=WK[m.k];
  if(w.st==='out')return;
  if(w.st==='in'){drawPerf(m,I,pulse,1);return;}
  if(w.st==='walkin'||w.st==='walkout'){if(w.st==='walkin'&&w.t<0)return;drawWalker(m,'w'+(1+(Math.floor(w.ph)%4)),w.dir,1);return;}
