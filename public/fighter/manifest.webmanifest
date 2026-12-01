@@ -1,0 +1,20 @@
+{
+  "name": "DARL Fighter",
+  "short_name": "DARL Fighter",
+  "description": "Game lawan chibi DARL — VS CPU, online dan ranked.",
+  "id": "/fighter",
+  "start_url": "/fighter?app=1",
+  "scope": "/fighter",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#120822",
+  "theme_color": "#120822",
+  "lang": "ms",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/fighter/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/fighter/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/fighter/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
