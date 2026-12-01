@@ -423,7 +423,7 @@ const CH={
  g:{name:'G',col:'#3cc8ff',col2:'#c8f2ff',spec:'PANCUT AIR',sup:'BANJIR KILAT',h:265,speed:3.6,k:262/355,cool:12,jump:17.5,airX:5.0},
  nat:{name:'NAT',col:'#ff8fd0',col2:'#ffd6f0',spec:'POSISI BANGAU',sup:'RIBUT TENDANGAN',h:270,speed:3.8,k:268/339,cool:24,jump:18,airX:5.0},
  atn:{name:'ATNFLY',col:'#5b8cff',col2:'#d4e1ff',spec:'TENDANG NAGA',sup:'AMUKAN NAGA',h:270,speed:3.7,k:268/339,cool:40,jump:17.5,airX:5.0},
- kly:{name:'KLYRA',col:'#2ed3b7',col2:'#c8fff4',spec:'TUMBUKAN SEINCI',sup:'SERIBU TUMBUKAN',h:265,speed:3.3,k:265/336,cool:45,jump:16.5,airX:4.4},
+ kly:{name:'KLYRA',col:'#2ed3b7',col2:'#c8fff4',spec:'TUMBUKAN SEINCI',sup:'SERIBU TUMBUKAN',h:265,speed:3.3,k:265/336,cool:60,jump:16.5,airX:4.4},
  jane:{name:'JANE',col:'#ff4f9a',col2:'#ffd0e4',spec:'POSISI PHOENIX',sup:'TARIAN BUNGA',h:262,speed:4.0,k:262/346,cool:20,jump:19,airX:5.6},
  raz:{name:'RAZ',col:'#ff9a2e',col2:'#ffe0a8',spec:'TUMBUKAN MAUT',sup:'TUMBUKAN TAKDIR',h:280,speed:2.6,k:290/439,cool:75,jump:15.5,airX:3.6}
 };
@@ -730,7 +730,7 @@ const ATK={
  fflurry:{tot:34},
  apunch:{tot:18,a:[5,9],dmg:7,reach:165,h:'mid',hy:.62,stun:22,kb:4,meter:7},
  aflurry:{tot:30},
- kchain:{tot:999},kinch:{tot:42},kdpalm:{tot:34},kbong:{tot:40},
+ kchain:{tot:999},kinch:{tot:50},kdpalm:{tot:34},kbong:{tot:40},
  jback:{tot:20,a:[6,10],dmg:7,reach:155,h:'mid',hy:.62,stun:20,kb:5,meter:7},
  jtwirl:{tot:32},jphx:{tot:999},jrise:{tot:46},jcart:{tot:40},
  jpetal:{tot:30,a:[7,12],dmg:11,reach:165,h:'mid',hy:.55,stun:26,kb:14,meter:9,knock:true},flip:{tot:44},dash:{tot:30},dss:{tot:44},
@@ -759,7 +759,7 @@ function newFighter(key,x,facing,cpu){
   in:{},prev:{},buf:{},ai:{t:0,move:0,crouch:false,hold:0,want:null}};
 }
 function resetRound(){
- for(const f of fighters){f.hp=100;f.dhp=100;f.y=0;f.vx=f.vy=0;f.st='idle';f.atk=null;f.stun=0;f.down=0;f.inv=0;f.cool=0;f.combo=0;f.curse=0;f.chain=0;f.ammo=6;f.ammoT=0;f.wst=0;f.stickOut=false;f.catchT=0;f.grooveT=0;f.beatN=0;}
+ for(const f of fighters){f.hp=100;f.dhp=100;f.y=0;f.vx=f.vy=0;f.st='idle';f.atk=null;f.stun=0;f.down=0;f.inv=0;f.cool=0;f.combo=0;f.brkCD=0;f.hitAge=99;f.curse=0;f.chain=0;f.ammo=6;f.ammoT=0;f.wst=0;f.stickOut=false;f.catchT=0;f.grooveT=0;f.beatN=0;}
  P1.x=W*.3;P2.x=W*.7;P1.facing=1;P2.facing=-1;projs=[];puddles=[];parts=[];texts=[];timer=99;tick=0;slow=0;freeze=0;cutin=null;
  mode='intro';banner={t:0,lines:[['RONDE '+round,'#fff'],['LAWAN!','#ffd23f']]};
  SFX.beep();
@@ -776,6 +776,8 @@ function startMatch(k2,cpu2=true){
 function aiThink(f,o){
  const D=DIFF[diff],a=f.ai,dist=Math.abs(o.x-f.x),i={l:0,r:0,u:0,d:0,p:0,k:0,s:0,x:0};
  const fwd=f.facing===1?'r':'l',back=f.facing===1?'l':'r';
+ if(f.combo<3)f.aiRoll=0;
+ if(f.st==='hit'&&f.combo===3&&!f.aiRoll){f.aiRoll=1;if(f.meter>=50&&(f.brkCD|0)<=0&&f.hitAge<=2&&Math.random()<.05+.3*D.aggr){i.p=1;i.k=1;return i;}}
  // reactive defence
  let threat=false,low=false;
  if(o.atk&&o.atk.d.reach&&o.atk.f<=o.atk.d.a[1]&&dist<o.atk.d.reach+30){threat=true;low=o.atk.d.h==='low';}
@@ -807,9 +809,9 @@ function aiThink(f,o){
   const N=f.key==='nat',GG=f.key==='g',MK=f.key==='mike',AT=f.key==='atn',KL=f.key==='kly',JN=f.key==='jane';
   if(KL&&!f.atk){
    if(f.meter>=100&&dist<340&&r<.5*D.aggr+.2)a.want='x';
-   else if(dist>70&&dist<130&&f.cool<=0&&r<.25+.2*D.aggr)a.want='s';
+   else if(dist>70&&dist<115&&f.cool<=0&&r<.18+.15*D.aggr)a.want='s';
    else if(dist>150&&dist<260&&f.cool<=0&&r<.2+.15*D.aggr){a.want='s';a.move=1;a.t=4;}
-   else if(dist<170&&r<.4+.3*D.aggr){a.want='p';a.chain=1;a.mash=Math.floor(Math.random()*(3+5*D.aggr));}
+   else if(dist<170&&r<.4+.3*D.aggr){a.want='p';a.chain=1;a.mash=Math.floor(Math.random()*(2+3*D.aggr));}
    else if(dist<180&&r<.6){a.want='k';}
   }
   if(JN&&!f.atk){
@@ -892,6 +894,8 @@ function updateFighter(f,o){
  if(f.st==='ko'){physics(f);return;}
  if(f.down>0){f.down--;f.vx*=.9;physics(f);if(f.down===0){f.st='idle';f.inv=40;}return;}
  if(f.st==='block'){f.block=backH;f.crouch=raw.d;}
+ f.hitAge=(f.hitAge||0)+1;if(f.brkCD>0)f.brkCD--;
+ if(f.stun>0&&f.st==='hit'&&f.buf.p>0&&f.buf.k>0){consume(f,'p');consume(f,'k');tryBreak(f,o);if(f.stun<=0){physics(f);return;}}
  if(f.stun>0){f.stun--;f.vx*=.86;physics(f);if(f.stun===0&&!f.air)f.st=f.crouch?'crouch':'idle';if(f.stun===0)f.combo=0;return;}
  if(f.atk){
   const A=f.atk.d;f.atk.f++;
@@ -931,7 +935,7 @@ function updateFighter(f,o){
    if(f.ammo<=0){texts.push({x:Math.max(90,Math.min(W-90,f.x)),y:170,s:'KOSONG!',t:0,col:'#c8f2ff',sm:1});tone(1400,.05,'square',.06);f.cool=10;}
    else{f.ammo--;f.cool=f.crouch?28:backH?30:f.c.cool;startAtk(f,f.crouch?'lowshot':backH?'backflip':'shot');f.vx=0;}}
   else if(pressed(f,'s')&&f.cool<=0&&f.key==='kly'){consume(f,'s');
-   if(f.crouch){f.cool=45;startAtk(f,'kbong');f.vx=0;}
+   if(f.crouch){f.cool=60;startAtk(f,'kbong');f.vx=0;}
    else if(fwdH){f.cool=40;startAtk(f,'kdpalm');texts.push({x:Math.max(110,Math.min(W-110,f.x)),y:150,s:'TAPAK BERKEMBAR!',t:0,col:f.c.col2,sm:1});}
    else{f.cool=f.c.cool;startAtk(f,'kinch');f.vx=0;specText(f);}}
   else if(pressed(f,'s')&&f.cool<=0&&f.key==='jane'){consume(f,'s');
@@ -984,12 +988,28 @@ function tryHit(f,o,A){
  if(blocking){damage(o,1);if(o.hp<=0){ko(f,o);return;}o.stun=10;o.st=o.crouch?'crouch':'block';o.vx=f.facing*4;o.blockT=12;f.meter=Math.min(100,f.meter+2);o.meter=Math.min(100,o.meter+4);spark(px,py,'#8fd8ff',8);SFX.block();shake=Math.max(shake,3);return;}
  landHit(f,o,A.dmg,A.stun,A.kb,A.knock,px,py,A.meter);
 }
+// COMBO BREAKER ("LEPAS!"): PUNCH+KICK together right as a hit lands (8-frame window), 2+ hits into a combo, 50 meter.
+// A mistimed attempt locks the breaker out for 45 frames, so mashing does not work. Supers and grabs cannot be broken.
+function tryBreak(f,o){
+ const tx=Math.max(110,Math.min(W-110,f.x));
+ if(f.brkCD>0||f.st==='ko')return;
+ if(f.combo<2||(o.atk&&(o.atk.n==='super'||o.atk.grab))){f.brkCD=45;return;}
+ if(f.meter<50){f.brkCD=45;texts.push({x:tx,y:210,s:'METER TAK CUKUP',t:0,col:'#ff8a8a',sm:1});return;}
+ if(f.hitAge>8){f.brkCD=45;texts.push({x:tx,y:210,s:'TERLEPAS MASA',t:0,col:'#ff8a8a',sm:1});tone(220,.12,'square',.08);return;}
+ f.meter-=50;f.stun=0;f.st=f.air?'jump':'idle';f.combo=0;o.combo=0;f.inv=24;f.brkCD=90;
+ const dir=Math.sign(o.x-f.x)||f.facing;
+ f.vx=-dir*5;o.atk=null;o.st='hit';o.stun=26;o.vx=dir*13;
+ flash=8;freeze=6;shake=10;
+ for(let i=0;i<18;i++){const a=i/18*Math.PI*2;parts.push({x:f.x,y:f.y+f.c.h*.55,vx:Math.cos(a)*7,vy:Math.sin(a)*7,l:18,col:i%2?'#fff':f.c.col2,r:5});}
+ tone(700,.06,'square',.12);setTimeout(()=>tone(1400,.14,'square',.1),60);
+ texts.push({x:tx,y:160,s:'LEPAS!',t:0,col:f.c.col2});
+}
 function landHit(f,o,dmg,stun,kb,knock,px,py,mg){
- if(o.key==='kly'&&o.atk&&o.atk.n==='kbong'&&o.atk.f>=3&&o.atk.f<=28&&!(f.atk&&f.atk.d&&f.atk.d.h==='low')&&o.st!=='ko'){
+ if(o.key==='kly'&&o.atk&&o.atk.n==='kbong'&&o.atk.f>=4&&o.atk.f<=20&&!(f.atk&&f.atk.d&&f.atk.d.h==='low')&&o.st!=='ko'){
   flash=6;freeze=6;shake=8;spark(px,py,'#c8fff4',20);tone(1500,.06,'square',.1);
   texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:150,s:'TEPIS!',t:0,col:'#c8fff4'});
   o.facing=f.x>o.x?1:-1;
-  if(Math.abs(f.x-o.x)<230){f.atk=null;f.st='hit';f.stun=Math.max(f.stun,38);f.vx=0;startAtk(o,'kchain');o.atk.end=30;}
+  if(Math.abs(f.x-o.x)<230){f.atk=null;f.st='hit';f.stun=Math.max(f.stun,38);f.vx=0;startAtk(o,'kchain');o.atk.end=20;}
   else{o.atk.f=Math.max(o.atk.f,24);}
   return;}
  if(o.key==='atn'&&o.atk&&o.atk.n==='dss'&&!o.atk.ctr&&o.atk.f>=3&&o.atk.f<=36&&!(f.atk&&f.atk.d&&f.atk.d.h==='low')&&Math.abs(f.x-o.x)<240&&o.st!=='ko'){
@@ -1000,7 +1020,8 @@ function landHit(f,o,dmg,stun,kb,knock,px,py,mg){
  if(o.atk&&o.atk.d.armor&&o.atk.f<=o.atk.d.a[1]&&!o.atk.armored&&!knock){
   o.atk.armored=true;damage(o,Math.ceil(dmg*.7));o.flash=6;spark(px,py,'#ffd23f',10);SFX.block();shake=Math.max(shake,4);freeze=3;
   texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:170,s:'ARMOR!',t:0,col:'#ffd23f'});if(o.hp<=0)ko(f,o);return;}
- o.combo=o.stun>0||o.down>0?o.combo+1:1;
+ o.combo=o.stun>0||o.down>0?o.combo+1:1;o.hitAge=0;
+ if(o.combo===3&&!o.cpu&&o===ME()&&(window.BRK_HINT|0)<3&&o.meter>=50){window.BRK_HINT=(window.BRK_HINT|0)+1;texts.push({x:Math.max(110,Math.min(W-110,o.x)),y:230,s:'PUKUL + TENDANG = LEPAS!',t:0,col:'#ffd23f',sm:1});}
  const scale=o.combo>2?Math.max(.4,1-(o.combo-2)*.15):1;
  damage(o,Math.round(dmg*scale));
  f.meter=Math.min(100,f.meter+(mg||8));o.meter=Math.min(100,o.meter+5);
@@ -1210,10 +1231,10 @@ function dragonStep(f,o){
 // KLYRA: Wing Chun — chain punches (mash PUNCH), one-inch punch, double palm, bong sau deflect
 function klyStep(f,o){
  const A=f.atk,t=A.f,dx=(o.x-f.x)*f.facing;
- if(A.n==='punch'&&t>=A.d.a[0]&&pressed(f,'p')){consume(f,'p');startAtk(f,'kchain');f.atk.end=24;return;}
+ if(A.n==='punch'&&t>=A.d.a[0]&&pressed(f,'p')){consume(f,'p');startAtk(f,'kchain');f.atk.end=22;return;}
  if(A.n==='kchain'){
   if(!A.fin){
-   if(pressed(f,'p')){consume(f,'p');A.end=Math.min((A.end||24)+6,66);}
+   if(pressed(f,'p')){consume(f,'p');A.end=Math.min((A.end||22)+4,44);}
    f.vx=3.4*f.facing;
    if(t%4===2){SFX.whoosh();if(dx>-10&&dx<165&&o.y<170&&o.down<=0)hitOrBlock(f,o,2,16,1,false,f.c.h*(.55+Math.random()*.15),0);}
    if(t>=(A.end||24)){A.fin=t;A.d.tot=t+14;if(dx>-10&&dx<170&&o.y<170&&o.down<=0)hitOrBlock(f,o,5,22,13,false,f.c.h*.6,1);}
@@ -1221,9 +1242,9 @@ function klyStep(f,o){
  }
  if(A.n==='kinch'){
   f.vx=0;
-  if(t===10){shake=Math.max(shake,6);tone(140,.18,'sawtooth',.18,.3);
+  if(t===14){shake=Math.max(shake,6);tone(140,.18,'sawtooth',.18,.3);
    for(let i=0;i<10;i++)parts.push({x:f.x+f.facing*110,y:f.c.h*.6,vx:f.facing*(2+Math.random()*5),vy:(Math.random()-.5)*5,l:16,col:i%2?'#fff':'#c8fff4',r:4});
-   if(dx>-10&&dx<128&&o.y<160&&o.down<=0&&o.inv<=0&&o.st!=='ko'&&!swaying(o)){o.combo=0;landHit(f,o,13,30,17,true,o.x-o.facing*20,f.c.h*.6,10);texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:170,s:'TAK BOLEH TANGKIS!',t:0,col:'#c8fff4',sm:1});}}
+   if(dx>-10&&dx<115&&o.y<160&&o.down<=0&&o.inv<=0&&o.st!=='ko'&&!swaying(o)){o.combo=0;landHit(f,o,10,30,15,true,o.x-o.facing*20,f.c.h*.6,10);texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:170,s:'TAK BOLEH TANGKIS!',t:0,col:'#c8fff4',sm:1});}}
  }
  if(A.n==='kdpalm'){
   if(t>=2&&t<=13&&!A.hit)f.vx=15*f.facing;else f.vx*=.6;
@@ -1445,7 +1466,7 @@ function frameOf(f){
    if(A.n==='punch')return k<=D.a[1]+3?'jab':'idle1';
    if(A.n==='kchain')return A.fin?(k<A.fin+8?'palm':'idle1'):(Math.floor(k/3)%2?'chain':'jab');
    if(A.n==='kick')return k<D.a[0]-2?'idle1':k<=D.a[1]+5?'kick':'idle1';
-   if(A.n==='kinch')return k<10?'stance':k<26?'inch':'idle1';
+   if(A.n==='kinch')return k<14?'stance':k<30?'inch':'idle1';
    if(A.n==='kdpalm')return k<8?'stance':k<26?'dpalm':'idle1';
    if(A.n==='kbong')return k<32?'bong':'idle1';
    if(A.n==='sweep')return k<D.a[0]-3?'crouch':k<=D.a[1]+6?'sweep':'crouch';
@@ -1795,6 +1816,10 @@ function makeTransport(code,isHost,onOpen){
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
 const LIX={en:0,id:1,zh:2,pt:3};
 const TR={
+"PUKUL + TENDANG = LEPAS!":["PUNCH + KICK = BREAK FREE!", "PUKUL + TENDANG = LEPAS!", "拳 + 腿 = 挣脱！", "SOCO + CHUTE = ESCAPAR!"],
+"METER TAK CUKUP":["NOT ENOUGH METER", "METER TIDAK CUKUP", "能量不足", "MEDIDOR INSUFICIENTE"],
+"TERLEPAS MASA":["MISTIMED", "TELAT", "时机不对", "FORA DO TEMPO"],
+"LEPAS!":["BREAK FREE!", "LEPAS!", "挣脱！", "ESCAPOU!"],
 "⚔ RANKED":["⚔ RANKED", "⚔ RANKED", "⚔ 排位赛", "⚔ RANQUEADA"],
 "ONLINE BILIK":["ROOM ONLINE", "ONLINE ROOM", "在线房间", "SALA ONLINE"],
 "CARI LAWAN":["FIND MATCH", "CARI LAWAN", "寻找对手", "BUSCAR PARTIDA"],
