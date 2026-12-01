@@ -727,7 +727,7 @@ const ATK={
  mroll4:{tot:22,a:[6,10],dmg:8,reach:145,h:'mid',hy:.65,stun:22,kb:12,meter:8},
  throwst:{tot:22},stomp:{tot:30,dmg:7},lowshot:{tot:26},airshot:{tot:24,air:true},backflip:{tot:30},
  fside:{tot:18,a:[3,7],dmg:9,reach:175,h:'mid',hy:.5,stun:20,kb:11,meter:8},
- fflurry:{tot:34},
+ fflurry:{tot:34},fsweep:{tot:26,a:[6,12],dmg:9,reach:182,h:'low',hy:.1,stun:24,kb:8,meter:8,knock:true},
  apunch:{tot:18,a:[5,9],dmg:7,reach:165,h:'mid',hy:.62,stun:22,kb:4,meter:7},
  aflurry:{tot:30},
  kchain:{tot:999},kinch:{tot:50},kdpalm:{tot:34},kbong:{tot:40},
@@ -798,7 +798,8 @@ function aiThink(f,o){
  if(f.key==='mike'&&f.atk&&/^(punch|mroll2|mroll3)$/.test(f.atk.n)&&a.chain>0&&f.atk.f>=f.atk.d.a[0]+1&&(onBeat()||Math.random()<.5)){i.p=1;a.chain--;return i;}
  if(f.key==='nat'&&f.atk){const n=f.atk.n;
   if((n==='kick'||n==='kick2')&&a.chain>0&&f.atk.f>=f.atk.d.a[0]+1){i.k=1;a.chain--;return i;}
-  if(n==='flamingo'&&f.atk.f>8+Math.random()*10){const q=Math.random();if(q<.4)i.k=1;else if(q<.7)i.p=1;else i.u=1;return i;}
+  if(n==='flamingo'&&f.atk.f>6+Math.random()*10){const q=Math.random();if(q<.32)i.k=1;else if(q<.55)i.p=1;else if(q<.78)i.d=1;else i.u=1;return i;}
+  if(/^(fside|fflurry|axe|fsweep)$/.test(n)&&f.atk.f>=9&&(f.loop|0)<2&&o.st==='hit'&&Math.random()<.12*D.aggr){i.s=1;return i;}
   if(n==='flamingo')return i;}
  if(f.key==='raz'&&f.atk&&f.atk.n==='fireball'&&!f.atk.g){i.s=f.atk.f<(a.charge||10);return i;}
  if(threat&&a.react){if(f.key==='elma'&&f.cool<=0&&projs.some(p=>p.owner!==f)&&Math.random()<.5){i.s=1;return i;}i[back]=1;i.d=low;return i;}
@@ -947,7 +948,7 @@ function updateFighter(f,o){
    else if(fwdH){f.cool=35;startAtk(f,'dash');texts.push({x:Math.max(110,Math.min(W-110,f.x)),y:150,s:'SERBU NAGA!',t:0,col:f.c.col2,sm:1});}
    else{f.cool=f.c.cool;startAtk(f,'flip');f.vx=0;specText(f);}}
   else if(pressed(f,'s')&&f.cool<=0&&f.key==='nat'&&f.crouch){consume(f,'s');f.cool=40;startAtk(f,'rocket');f.vx=0;texts.push({x:Math.max(110,Math.min(W-110,f.x)),y:150,s:'ROKET LANGIT!',t:0,col:f.c.col2,sm:1});}
-  else if(pressed(f,'s')&&f.cool<=0&&f.key==='nat'){consume(f,'s');startAtk(f,'flamingo');f.vx=0;}
+  else if(pressed(f,'s')&&f.cool<=0&&f.key==='nat'){consume(f,'s');f.loop=0;startAtk(f,'flamingo');f.vx=0;}
   else if(pressed(f,'s')&&f.cool<=0){consume(f,'s');f.cool=f.c.cool;startAtk(f,'fireball');f.vx=0;specText(f);}
   else if(pressed(f,'p')&&f.key==='raz'&&!f.crouch&&(fwdH||backH)&&Math.abs(o.x-f.x)<135&&!o.air){consume(f,'p');startAtk(f,'throw');f.vx=0;}
   else if(pressed(f,'p')){consume(f,'p');startAtk(f,f.crouch?'cpunch':'punch');}
@@ -978,6 +979,7 @@ function tryHit(f,o,A){
  if(o.inv>0||o.st==='ko'||o.down>0)return;
  if(swaying(o)&&A.h!=='low')return;
  if(o.atk&&o.atk.n==='jcart'&&A.h==='low'&&o.atk.f>=3&&o.atk.f<22)return;
+ if(o.atk&&o.atk.n==='flamingo'&&A.h==='low'&&o.atk.f>=3){if(!o.atk.hop){o.atk.hop=1;texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:190,s:'ELAK!',t:0,col:'#ffd6f0',sm:1});}return;}
  const dx=(o.x-f.x)*f.facing;
  if(dx<-10||dx>A.reach)return;
  const hy=f.y+f.c.h*A.hy;
@@ -1005,6 +1007,7 @@ function tryBreak(f,o){
  texts.push({x:tx,y:160,s:'LEPAS!',t:0,col:f.c.col2});
 }
 function landHit(f,o,dmg,stun,kb,knock,px,py,mg){
+ if(f.key==='nat'&&f.loop>0&&f.atk&&/^(fside|fflurry|axe|fsweep)$/.test(f.atk.n))dmg=Math.round(dmg*(1+.2*f.loop));
  if(o.key==='kly'&&o.atk&&o.atk.n==='kbong'&&o.atk.f>=4&&o.atk.f<=20&&!(f.atk&&f.atk.d&&f.atk.d.h==='low')&&o.st!=='ko'){
   flash=6;freeze=6;shake=8;spark(px,py,'#c8fff4',20);tone(1500,.06,'square',.1);
   texts.push({x:Math.max(90,Math.min(W-90,o.x)),y:150,s:'TEPIS!',t:0,col:'#c8fff4'});
@@ -1160,18 +1163,27 @@ function natStep(f,o,raw){
  const nx={kick:'kick2',kick2:'kick3'}[A.n];
  if(nx&&t>=A.d.a[0]&&pressed(f,'k')){consume(f,'k');startAtk(f,nx);return;}
  if(A.n==='flamingo'){
-  f.vx=fwd?2.6*f.facing:bk?-2.4*f.facing:0;
-  if(t>=4){
+  f.vx=!A.loop&&t<6?5*f.facing:fwd?3.2*f.facing:bk?-2.8*f.facing:0;
+  if(t%6===1)parts.push({x:f.x+(Math.random()-.5)*60,y:f.y+f.c.h*(.3+Math.random()*.6),vx:(Math.random()-.5)*1.5,vy:-.6-Math.random(),l:34,col:Math.random()<.5?'#ffd6f0':'#ff8fd0',r:3+Math.random()*2});
+  if(t>=2){
    if(pressed(f,'p')){consume(f,'p');f.cool=f.c.cool;startAtk(f,'fside');f.vx=4*f.facing;return;}
    if(pressed(f,'k')){consume(f,'k');f.cool=f.c.cool;startAtk(f,'fflurry');return;}
+   if(raw.d&&!raw.u){f.cool=f.c.cool;startAtk(f,'fsweep');f.vx=3*f.facing;return;}
    if(raw.u||pressed(f,'u')){consume(f,'u');f.cool=f.c.cool;startAtk(f,'axe');f.vx=3*f.facing;return;}
    if(pressed(f,'s')){consume(f,'s');f.atk=null;f.st='idle';f.cool=10;return;}
   }
   if(t>=70){f.atk=null;f.st='idle';f.cool=12;return;}
  }
+ if(/^(fside|fflurry|axe|fsweep)$/.test(A.n)){
+  if(t>=8&&(f.loop|0)<3&&(o.st==='hit'||o.down>0||(o.air&&o.stun>0))&&o.st!=='ko'&&pressed(f,'s')){
+   consume(f,'s');f.loop=(f.loop|0)+1;startAtk(f,'flamingo');f.atk.loop=1;f.cool=0;
+   for(let i=0;i<14;i++)parts.push({x:f.x,y:f.y+f.c.h*.6,vx:(Math.random()-.5)*8,vy:(Math.random()-.3)*6,l:28,col:i%2?'#fff':'#ff8fd0',r:4});
+   tone(900+f.loop*200,.08,'square',.1);texts.push({x:Math.max(110,Math.min(W-110,f.x)),y:150,s:'RANTAI BANGAU x'+(f.loop+1),t:0,col:'#ff8fd0',sm:1});return;}
+  if(t%2===0&&t<16)parts.push({x:f.x+f.facing*(50+Math.random()*60),y:f.y+f.c.h*(.3+Math.random()*.5),vx:f.facing*2,vy:-.5,l:14,col:'#ffd6f0',r:3});
+ }
  if(A.n==='fflurry'){
-  if(t<24)f.vx=2.5*f.facing;
-  if(t===6||t===14||t===22){SFX.whoosh();const dx=(o.x-f.x)*f.facing;if(dx>-10&&dx<170&&o.y<170)hitOrBlock(f,o,t===22?6:4,20,t===22?12:2,false,f.c.h*(.4+Math.random()*.3),1);}
+  if(t<24)f.vx=2.8*f.facing;
+  if(t===5||t===11||t===17||t===23){SFX.whoosh();const dx=(o.x-f.x)*f.facing;if(dx>-10&&dx<175&&o.y<170)hitOrBlock(f,o,t===23?6:3,20,t===23?10:2,t===23,f.c.h*(.4+Math.random()*.3),1);}
  }
  if(A.n==='axe'&&t===13){SFX.whoosh();}
  if(A.n==='rocket'){
@@ -1533,7 +1545,8 @@ function frameOf(f){
    if(A.n==='kick3')return k<D.a[0]?'spin':k<=D.a[1]+6?'sidekick':'idle1';
    if(A.n==='flamingo')return 'flamingo';
    if(A.n==='fside')return k<=12?'sidekick':'flamingo';
-   if(A.n==='fflurry')return ['kick','kick2','sidekick'][Math.min(2,Math.floor(k/8))];
+   if(A.n==='fflurry')return ['kick','kick2','kick','sidekick'][Math.min(3,Math.floor(k/6))];
+   if(A.n==='fsweep')return k<5?'crouch':k<=D.a[1]+6?'sweep':'flamingo';
    if(A.n==='axe')return k<13?'axeup':k<26?'kick2':'idle1';
    if(A.n==='rocket')return k<3?'crouch':f.air?'rocket':'idle1';
    if(A.n==='super'){if(k<28)return Math.floor(k/3)%2?'idle2':'flamingo';if(A.boom)return 'kick2';if(A.axe)return 'axeup';if(A.lock)return ['kick','kick2','sidekick'][(A.bf||0)%3];return k<44?'jkick':'idle1';}
@@ -1827,6 +1840,7 @@ function makeTransport(code,isHost,onOpen){
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
 const LIX={en:0,id:1,zh:2,pt:3};
 const TR={
+"ELAK!":["DODGE!", "HINDAR!", "闪避！", "ESQUIVA!"],
 "TUMBUKAN TAKDIR MAKSIMUM!":["MAXIMUM FATE PUNCH!", "TINJU TAKDIR MAKSIMUM!", "满力·命运之拳！", "SOCO DO DESTINO MÁXIMO!"],
 "BALAS!":["COUNTER!", "BALAS!", "反击！", "CONTRA-ATAQUE!"],
 "MAKSIMUM!":["MAXIMUM!", "MAKSIMUM!", "满蓄力！", "MÁXIMO!"],
@@ -2034,7 +2048,7 @@ const INFO_L={
   tiara:['HEAVY · CURSES · LONG RANGE','The emo queen. Slow, but every hit is heavy and she loves tormenting from afar.',["Tiara's kicks absorb one hit (ARMOR)",'SPECIAL cursed skull: drains enemy HP and slows them','SUPER Nightmare rises under the enemy and steals HP']],
   mike:['STICKS · RHYTHM · COMBOS',"DARL's drummer. Fights with two sticks and hits harder on the beat.",['Attack when the beat light flashes = ON BEAT (+30%)','4 ON BEAT in a row = GROOVE (faster and stronger)','SPECIAL boomerang stick hits twice · ▼+SPECIAL floor wave']],
   g:['WATER PISTOL · PUDDLES · LONG RANGE','A nimble water shooter. Keep your distance and make them slip.',['6 water shots, reloads by itself','3 hits in a row = enemy is launched','▼+SPECIAL slippery puddle · ◀+SPECIAL backflip shot']],
-  nat:['FAST · KICKS · PRESSURE','Taekwondo fighter. The fastest legs in DARL Fighter.',['KICK ×3 = kick chain, keeps going even when blocked','SPECIAL Flamingo Stance → PUNCH / KICK / ▲ axe kick','▼+SPECIAL Sky Rocket against jumping enemies']],
+  nat:['FAST · KICKS · PRESSURE','Taekwondo fighter. The fastest legs in DARL Fighter.',['KICK ×3 = kick chain, keeps going even when blocked','SPECIAL Flamingo Stance (dodges lows) → PUNCH / KICK / ▲ / ▼. Landed? SPECIAL again = Flamingo Loop (x3, more damage)','▼+SPECIAL Sky Rocket against jumping enemies']],
   atn:['FAST · KUNG FU · COUNTERS','A Jeet Kune Do-style martial artist. Calm, quick and loves to counter.',['PUNCH ×3 = jab → straight → punch flurry','SPECIAL Dragon Kick (somersault): invincible start, great vs jumpers','▶+SPECIAL Dragon Charge · ▼+SPECIAL Dragon Stance: counters attacks']],
   kly:['WING CHUN · CHAIN PUNCHES · DEFLECT','A calm Wing Chun practitioner. Close, precise, and her punches never stop.',['PUNCH → keep tapping PUNCH = chain punches (more taps, longer chain)','SPECIAL One-Inch Punch: close range, unblockable','▶+SPECIAL Twin Palms · ▼+SPECIAL Deflect: break the attack and strike back']],
   jane:['NIMBLE · ACROBATIC · EVASIVE','Light and cheerful like a dancer. Spins out of danger, then strikes from unexpected angles.',['PUNCH ×3 = jab → backfist → spinning twirl','SPECIAL Phoenix Stance: dodges high attacks → PUNCH / KICK / ▲','▶+SPECIAL Wind Wheel (passes over low attacks) · ▼+SPECIAL Blossom Kick']],
@@ -2043,7 +2057,7 @@ const INFO_L={
   tiara:['BERAT · KUTUKAN · JARAK JAUH','Ratu emo. Lambat, tapi tiap pukulan berat dan suka menyiksa lawan dari jauh.',['Tendangan Tiara menahan satu pukulan (ARMOR)','KHUSUS tengkorak kutukan: HP lawan berkurang dan dia jadi lambat','SUPER Mimpi Buruk muncul di bawah kaki lawan dan mencuri HP']],
   mike:['STIK · RITME · COMBO','Drummer DARL. Bertarung dengan dua stik, makin kuat kalau ikut ritme.',['Serang saat lampu ritme menyala = TEPAT (+30%)','4 kali TEPAT berturut-turut = GROOVE (cepat dan kuat)','KHUSUS stik bumerang kena 2 kali · ▼+KHUSUS gelombang lantai']],
   g:['PISTOL AIR · GENANGAN · JARAK JAUH','Penembak air yang lincah. Jaga jarak dan bikin lawan terpeleset.',['6 tembakan air, isi ulang sendiri','3 tembakan kena berturut-turut = lawan terpental','▼+KHUSUS genangan licin · ◀+KHUSUS salto mundur sambil menembak']],
-  nat:['CEPAT · TENDANGAN · MENEKAN','Petarung Taekwondo. Kaki paling cepat di DARL Fighter.',['TENDANG ×3 = rantai tendangan, tetap jalan walau ditangkis','KHUSUS Kuda-kuda Bangau → PUKUL / TENDANG / ▲ tendangan kapak','▼+KHUSUS Roket Langit untuk lawan yang melompat']],
+  nat:['CEPAT · TENDANGAN · MENEKAN','Petarung Taekwondo. Kaki paling cepat di DARL Fighter.',['TENDANG ×3 = rantai tendangan, tetap jalan walau ditangkis','KHUSUS Kuda-kuda Bangau (menghindari serangan bawah) → PUKUL / TENDANG / ▲ / ▼. Kena? KHUSUS lagi = Rantai Bangau (x3, damage naik)','▼+KHUSUS Roket Langit untuk lawan yang melompat']],
   atn:['CEPAT · KUNG FU · SERANGAN BALIK','Petarung gaya Jeet Kune Do. Tenang, cepat, dan jago membalas serangan.',['PUKUL ×3 = jab → tinju lurus → hujan tinju','KHUSUS Tendangan Naga (salto): kebal di awal, bagus untuk lawan yang melompat','▶+KHUSUS Serbuan Naga · ▼+KHUSUS Kuda-kuda Naga: membalas serangan']],
   kly:['WING CHUN · RANTAI TINJU · TEPIS','Praktisi Wing Chun yang tenang. Rapat, tepat, dan tinjunya tak berhenti.',['PUKUL → tekan PUKUL berulang = rantai tinju (makin banyak tekan, makin panjang)','KHUSUS Tinju Satu Inci: jarak dekat, tidak bisa ditangkis','▶+KHUSUS Telapak Kembar · ▼+KHUSUS Tepis: patahkan serangan, langsung balas']],
   jane:['LINCAH · AKROBATIK · MENGHINDAR','Lincah dan ceria seperti penari. Menghindar sambil berputar, lalu menyerang dari sudut tak terduga.',['PUKUL ×3 = jab → tinju balik → putaran','KHUSUS Kuda-kuda Phoenix: menghindari serangan atas → PUKUL / TENDANG / ▲','▶+KHUSUS Roda Angin (lewati serangan bawah) · ▼+KHUSUS Tendangan Mekar']],
@@ -2052,7 +2066,7 @@ const INFO_L={
   tiara:['重击 · 诅咒 · 远程','情绪摇滚女王。动作慢，但每一击都很重，喜欢远距离折磨对手。',['Tiara 的踢击可硬抗一次攻击（霸体）','必杀「诅咒骷髅」：持续扣血并让对手减速','超必杀「噩梦」从对手脚下出现并吸取生命']],
   mike:['鼓棒 · 节奏 · 连招','DARL 鼓手。双鼓棒作战，踩准节拍时更强。',['节拍灯亮时攻击 = 踩点（+30%）','连续 4 次踩点 = GROOVE（更快更强）','必杀回旋鼓棒命中两次 · ▼+必杀 地面冲击波']],
   g:['水枪 · 水洼 · 远程','灵活的水枪手。保持距离，让对手滑倒。',['6 发水弹，自动装填','连续命中 3 次 = 对手被击飞','▼+必杀 湿滑水洼 · ◀+必杀 后空翻射击']],
-  nat:['快速 · 踢技 · 压制','跆拳道选手。DARL Fighter 里腿最快的人。',['腿 ×3 = 连环踢，被防御也能继续','必杀「鹤立式」→ 拳 / 腿 / ▲ 下劈','▼+必杀「冲天腿」对付跳起的对手']],
+  nat:['快速 · 踢技 · 压制','跆拳道选手。DARL Fighter 里腿最快的人。',['腿 ×3 = 连环踢，被防御也能继续','必杀「鹤立式」（闪避下段）→ 拳 / 腿 / ▲ / ▼。命中后再按必杀 = 鹤立连环（最多 x3，伤害提升）','▼+必杀「冲天腿」对付跳起的对手']],
   atn:['快速 · 功夫 · 反击','截拳道风格的武者。冷静、迅速，擅长反击。',['拳 ×3 = 刺拳 → 直拳 → 连环拳','必杀「龙尾踢」（空翻踢）：起手无敌，克制跳跃','▶+必杀 龙之冲锋 · ▼+必杀 龙之架势：反击对手攻击']],
   kly:['咏春 · 连环冲拳 · 卸力','冷静的咏春拳手。贴身、精准，拳头连绵不断。',['拳 → 连按拳 = 连环冲拳（按得越多，打得越久）','必杀「寸拳」：近距离，无法防御','▶+必杀 双掌推 · ▼+必杀 膀手卸力：化解攻击并立即反击']],
   jane:['灵巧 · 杂技 · 闪避','像舞者一样轻盈活泼。旋转闪避，再从意想不到的角度出手。',['拳 ×3 = 刺拳 → 反手拳 → 旋转连击','必杀「凤凰式」：闪避上段攻击 → 拳 / 腿 / ▲','▶+必杀 风车翻（越过下段攻击）· ▼+必杀 绽放踢']],
@@ -2061,7 +2075,7 @@ const INFO_L={
   tiara:['PESADA · MALDIÇÕES · LONGA DISTÂNCIA','A rainha emo. Lenta, mas cada golpe é pesado e ela adora castigar de longe.',['Os chutes da Tiara aguentam um golpe (ARMADURA)','ESPECIAL caveira amaldiçoada: drena HP e deixa o inimigo lento','SUPER Pesadelo surge sob o inimigo e rouba HP']],
   mike:['BAQUETAS · RITMO · COMBOS','Baterista da DARL. Luta com duas baquetas e bate mais forte no ritmo.',['Ataque quando a luz do ritmo acender = NO RITMO (+30%)','4 NO RITMO seguidos = GROOVE (mais rápido e forte)','ESPECIAL baqueta bumerangue acerta 2 vezes · ▼+ESPECIAL onda no chão']],
   g:["PISTOLA D'ÁGUA · POÇAS · LONGA DISTÂNCIA",'Atiradora ágil de água. Mantenha a distância e faça o inimigo escorregar.',['6 tiros de água, recarrega sozinha','3 acertos seguidos = inimigo é lançado','▼+ESPECIAL poça escorregadia · ◀+ESPECIAL mortal para trás atirando']],
-  nat:['RÁPIDA · CHUTES · PRESSÃO','Lutadora de taekwondo. As pernas mais rápidas do DARL Fighter.',['CHUTE ×3 = sequência de chutes, continua mesmo bloqueada','ESPECIAL Postura da Garça → SOCO / CHUTE / ▲ chute machado','▼+ESPECIAL Foguete Celeste contra inimigos no ar']],
+  nat:['RÁPIDA · CHUTES · PRESSÃO','Lutadora de taekwondo. As pernas mais rápidas do DARL Fighter.',['CHUTE ×3 = sequência de chutes, continua mesmo bloqueada','ESPECIAL Postura da Garça (esquiva baixos) → SOCO / CHUTE / ▲ / ▼. Acertou? ESPECIAL de novo = Ciclo da Garça (x3, mais dano)','▼+ESPECIAL Foguete Celeste contra inimigos no ar']],
   atn:['RÁPIDO · KUNG FU · CONTRA-ATAQUES','Um lutador no estilo Jeet Kune Do. Calmo, rápido e adora contra-atacar.',['SOCO ×3 = jab → direto → rajada de socos','ESPECIAL Chute do Dragão (mortal): início invencível, ótimo contra pulos','▶+ESPECIAL Investida do Dragão · ▼+ESPECIAL Postura do Dragão: contra-ataca']],
   kly:['WING CHUN · SOCOS EM CADEIA · DESVIO','Uma praticante calma de Wing Chun. De perto, precisa, e os socos não param.',['SOCO → continue apertando SOCO = socos em cadeia (mais toques, cadeia maior)','ESPECIAL Soco de Uma Polegada: curta distância, indefensável','▶+ESPECIAL Palmas Gêmeas · ▼+ESPECIAL Desvio: quebra o ataque e contra-ataca']],
   jane:['ÁGIL · ACROBÁTICA · ESQUIVA','Leve e alegre como uma dançarina. Gira para escapar e ataca de ângulos inesperados.',['SOCO ×3 = jab → soco de costas → giro','ESPECIAL Postura da Fênix: esquiva ataques altos → SOCO / CHUTE / ▲','▶+ESPECIAL Roda de Vento (passa sobre ataques baixos) · ▼+ESPECIAL Chute Florescente']],
@@ -2217,7 +2231,7 @@ const INFO={
  tiara:{tags:'BERAT · SUMPAHAN · JARAK JAUH',desc:'Ratu emo. Perlahan, tapi setiap pukulan berat dan suka seksa lawan dari jauh.',tips:['Tendangan Tiara tahan satu pukulan (ARMOR)','KHAS tengkorak sumpahan: HP lawan susut dan dia jadi lambat','SUPER Mimpi Ngeri muncul bawah kaki lawan dan curi HP']},
  mike:{tags:'STIK · RENTAK · COMBO',desc:'Drummer DARL. Bertarung dengan dua stik, dan lebih kuat bila ikut rentak.',tips:['Serang masa lampu rentak menyala = TEPAT (+30%)','4 kali TEPAT berturut-turut = GROOVE (laju dan kuat)','KHAS stik bumerang kena 2 kali · ▼+KHAS gelombang lantai']},
  g:{tags:'PISTOL AIR · LOPAK · JARAK JAUH',desc:'Penembak air yang lincah. Jaga jarak dan buat lawan tergelincir.',tips:['6 das peluru air, isi semula sendiri','3 tembakan kena berturut-turut = lawan terpelanting','▼+KHAS lopak licin · ◀+KHAS lompat balik sambil tembak']},
- nat:{tags:'LAJU · TENDANGAN · MENEKAN',desc:'Pejuang Taekwondo. Kaki paling laju dalam DARL Fighter.',tips:['TENDANG ×3 = rantai tendangan, jalan walaupun ditangkis','KHAS Posisi Bangau → PUKUL / TENDANG / ▲ tendang kapak','▼+KHAS Roket Langit untuk lawan yang melompat']},
+ nat:{tags:'LAJU · TENDANGAN · MENEKAN',desc:'Pejuang Taekwondo. Kaki paling laju dalam DARL Fighter.',tips:['TENDANG ×3 = rantai tendangan, jalan walaupun ditangkis','KHAS Posisi Bangau (elak serangan bawah) → PUKUL / TENDANG / ▲ / ▼. Kena? Tekan KHAS lagi = Rantai Bangau (x3, damage naik)','▼+KHAS Roket Langit untuk lawan yang melompat']},
  atn:{tags:'LAJU · KUNG FU · BALAS SERANG',desc:'Ahli seni bertarung gaya Jeet Kune Do. Tenang, pantas, dan suka balas serangan.',tips:['PUKUL ×3 = jab → tumbukan → hujan tumbukan','KHAS Tendang Naga (salto): kebal di awal, sesuai untuk lawan yang melompat','▶+KHAS Serbu Naga · ▼+KHAS Posisi Naga: balas serangan lawan']},
  kly:{tags:'WING CHUN · RANTAI TUMBUKAN · TEPIS',desc:'Pengamal Wing Chun yang tenang. Rapat, tepat, dan tumbukannya tak berhenti.',tips:['PUKUL → tekan PUKUL berulang = rantai tumbukan (makin banyak tekan, makin panjang)','KHAS Tumbukan Seinci: jarak dekat, tak boleh ditangkis','▶+KHAS Tapak Berkembar · ▼+KHAS Tepis: patahkan serangan, terus balas']},
  jane:{tags:'LINCAH · AKROBATIK · MENGELAK',desc:'Lincah dan ceria macam penari. Mengelak sambil berpusing, kemudian serang dari sudut tak dijangka.',tips:['PUKUL ×3 = jab → tumbuk belakang → pusingan berputar','KHAS Posisi Phoenix: elak serangan atas → PUKUL / TENDANG / ▲','▶+KHAS Roda Angin (lompat atas serangan bawah) · ▼+KHAS Tendangan Mekar']},
