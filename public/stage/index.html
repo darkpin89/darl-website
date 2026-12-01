@@ -378,9 +378,9 @@ const EDGE={ard:120,nat:160,elma:360,padin:960,mike:930};
 const RH={
  chat(){if(P.playing||!SHOW.on)return;const free=PAIRS.filter(([a,b])=>WK[a].st==='in'&&WK[b].st==='in');if(!free.length)return;const [a,b]=rnd(free);
   const A=BAND.find(x=>x.k===a),B=BAND.find(x=>x.k===b);const left=A.x<B.x?A:B,right=left===A?B:A;const mid=(A.x+B.x)/2;const ln=rnd(CHAT);
-  const L=left.k,Rk=right.k;const lx=mid-90,rx=mid+90;
-  roam(L,[['fadeout'],['walk',lx],['pose','w4',2.6,1,ln[0]],['pose','w4',2.6,1],['pose','wpoint',1.3,null,'😂']]);
-  roam(Rk,[['fadeout'],['walk',rx],['pose','w4',2.6,-1],['pose','w4',2.6,-1,ln[1]],['pose','idle',1.3,null]]);},
+  const L=left.k,Rk=right.k;const lx=mid-125,rx=mid+125;  // keep a polite distance, both facing the audience
+  roam(L,[['fadeout'],['walk',lx],['pose','idle',2.6,null,ln[0]],['pose','idle',2.6,null],['pose','wpoint',1.3,null,'😂']]);
+  roam(Rk,[['fadeout'],['walk',rx],['pose','idle',2.6,null],['pose','idle',2.6,null,ln[1]],['pose','wwave',1.3,null]]);},
  stroll(){if(P.playing||!SHOW.on)return;const free=BAND.filter(m=>WK[m.k].st==='in');if(!free.length)return;const m=rnd(free);
   roam(m.k,[['fadeout'],['walk',EDGE[m.k]],['pose','idle',1.2,null,rnd(['🎶','Hmm…','😎','Cantik lampu ni ✨'])],['pose','wwave',1.2,null]]);},
  greet(){if(P.playing||!SHOW.on)return;const free=BAND.filter(m=>WK[m.k].st==='in'&&['ard','elma','padin'].includes(m.k));if(!free.length)return;const m=rnd(free);
