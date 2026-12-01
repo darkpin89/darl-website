@@ -366,6 +366,7 @@ function roamStep(m,w,dt){const st=w.script[w.si];if(!st){w.st='in';w.a=1;return
    if(Math.abs(d)<=sp){w.x=tx;w.frame='idle';next();}else w.x+=Math.sign(d)*sp;break;}
   case 'pose':w.frame=st[1];if(st[3]!=null)w.dir=st[3];if(w.t>=st[2])next();break;
   case 'wait':if(w.t>=st[1])next();break;
+  case 'do':st[1]();next();break;
   case 'fadein':w.frame='idle';w.a=Math.min(1,w.t/.3);if(w.a>=1){w.st='in';w.script=null;}break;}
  }
 function rehatRecall(){for(const m of BAND){const w=WK[m.k];if(w.st==='roam'&&w.script){const cur=w.script[w.si];if(cur&&(cur[0]==='home'||cur[0]==='fadein'))continue;w.script=[['home'],['fadein']];w.si=0;w.t=0;w.a=0;BUB[m.k]=null;}}}
@@ -377,6 +378,15 @@ const CHAT=[
  ['Lapar la pulak…','Lepas show kita makan 🍜'],['Mic aku ok tak?','Ok je, power!'],['Panas gila lampu ni 🥵','Tahan sikit lagi'],['Siapa bagi gift tadi?','Terima kasih semua! ❤️']];
 const PAIRS=[['ard','elma'],['elma','padin'],['ard','padin'],['nat','mike']];
 const EDGE={ard:120,nat:160,elma:360,padin:960,mike:930};
+// rest poses (r1 hold bottle, r2 drink, r3 wipe, r4 stretch, r5 neck roll, r6 laugh, r7 selfie, r8 sit)
+const RSPOT={mike:930,nat:150,elma:440,padin:840,ard:300};
+function restWho(k){if(k&&WK[k].st==='in')return k;const free=BAND.filter(m=>WK[m.k].st==='in').map(m=>m.k);return free.length?rnd(free):null;}
+function REST(){const go=(steps)=>(k)=>{if(P.playing||!SHOW.on)return;const w=restWho(k);if(!w)return;roam(w,[['fadeout'],['walk',RSPOT[w]],...steps]);};
+ return {
+  drink:go([['pose','r1',1],['pose','r2',2.2,'Glup glup 💧'],['pose','r3',1.4,'Ahh, segar! 😌']]),
+  stretch:go([['pose','r4',1.8,'Haaa… 🥱'],['pose','r5',1.8,'Lenguh tengkuk…']]),
+  selfie:go([['do',()=>{for(const c of CROWD)if(c.u)c.hand=1;}],['pose','r7',2.6,'Selfie dengan korang! 🤳'],['pose','r6',1.4,'😂']]),
+  sit:go([['pose','r8',4,'Rehat jap… 😮‍💨'],['pose','r6',1.4,'Ok, sambung! 💪']])};}
 const RH={
  chat(){if(P.playing||!SHOW.on)return;const free=PAIRS.filter(([a,b])=>WK[a].st==='in'&&WK[b].st==='in');if(!free.length)return;const [a,b]=rnd(free);
   const A=BAND.find(x=>x.k===a),B=BAND.find(x=>x.k===b);const left=A.x<B.x?A:B,right=left===A?B:A;const mid=(A.x+B.x)/2;const ln=rnd(CHAT);
@@ -392,13 +402,15 @@ const RH={
   if(k==='padin')seq('padin',['lowD','mute','lowD','mute','midD','mute','hiD','mute','lowU','mute'],.45,2);else seq('ard',['lowI','lowM','lowI','mute','midI','mute','hiI','mute'],.5,2);
   say(k,'🎸 tuning… ♪',2.5);setTimeout(()=>say(k,rnd(['Ok, dah ngam 👍','Hmm, sikit lagi…']),2),3000);},
  drum(){if(P.playing||!SHOW.on||WK.mike.st!=='in')return;seq('mike',['snU','snH','groove','tmU','tmH','groove','ftU','ftH','groove','kick','groove','crU','crH'],.42,2);say('mike','🥁 cek… cek…',2.4);setTimeout(()=>say('mike','Ok, set! 👍',1.8),5200);},
+ ...REST(),
  mic(){if(P.playing||!SHOW.on||WK.elma.st!=='in')return;seq('elma',['mE','m0','mE','m0','m0','mI','m0','mU','m0'],.32,2);say('elma','Test… 1, 2… 🎤',2.4);setTimeout(()=>say('elma','Ok, dengar tak semua? 😊',2.2),2700);}
 };
 // ================= KRU (stage crew) =================
 const CRW={};const CIMG={};
 function cimg(k,f){const id=k+'_'+f;if(!CIMG[id]){const im=new Image();im.src='/stage/spr/crew_'+k+'_'+f+'.webp';CIMG[id]=im;}return CIMG[id];}
-function crewY(){return BAND.find(b=>b.k==='elma').y+34;}
-function crewS(){return BAND.find(b=>b.k==='padin').s;}
+// 3 layers: back row (Nat, Mike) -> crew on the open floor in the middle -> front row (Ard, Elma, Pa'din)
+function crewY(){return Math.round(L.floorTop+(L.yF-L.floorTop)*0.42);}
+function crewS(){const b=BAND.find(b=>b.k==='nat').s,f=BAND.find(b=>b.k==='padin').s;return (b+f)/2;}
 function memX(k){const m=BAND.find(b=>b.k===k),w=WK[k];return w&&w.st==='roam'?w.x:m.x;}
 // script steps: ['walk',x] ['pose',frame,secs,text] ['say',memberKey,text,secs] ['do',fn] ['exit']
 function crewGo(k,steps,from){if(CRW[k]&&CRW[k].st)return false;if(!META.crew||!META.crew[k])return false;const side=from!=null?from:(Math.random()<.5?-1:1);
@@ -411,13 +423,15 @@ function crewStep(dt){for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;c
   case 'say':if(!c.said){say(st[1],st[2],st[3]||2.2);c.said=1;}next();break;
   case 'do':st[1]();next();break;
   case 'exit':{c.ph+=dt*6.5;c.frame=['w1','w2','w3','w2'][Math.floor(c.ph)%4];c.dir=c.exitDir;c.x+=c.dir*sp;if(c.x<-180||c.x>W+180)CRW[k]=null;break;}}}}
-function drawCrew(){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
+function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
  for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;const meta=META.crew[k][c.frame],img=cimg(k,c.frame);if(!meta||!img.complete||!img.naturalWidth)continue;
+  if(bubbles){const b=BUB[k];if(b&&b.until>now){let by=y-275*s0;ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);
+   while(placed.some(p=>Math.abs(p.y-by)<50&&Math.abs(p.x-c.x)<(p.w+tw)/2+6))by-=54;placed.push({x:c.x,y:by,w:tw});bubbleAt(c.x,by,b.text);}continue;}
   const walking=c.frame[0]==='w',d=walking?c.dir:1,bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
   ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
   ctx.translate(c.x,y-bob);ctx.scale(d*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
-  const b=BUB[k];if(b&&b.until>now){let by=y-275*s0;ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);
-   while(placed.some(p=>Math.abs(p.y-by)<50&&Math.abs(p.x-c.x)<(p.w+tw)/2+6))by-=54;placed.push({x:c.x,y:by,w:tw});bubbleAt(c.x,by,b.text);}}
+  }
+ if(bubbles)return;
  for(let i=SMOKE.length-1;i>=0;i--){const p=SMOKE[i];p.x+=p.vx;p.y+=p.vy;p.r+=.6;p.life-=1/60;if(p.life<=0){SMOKE.splice(i,1);continue;}
   ctx.save();ctx.globalAlpha=Math.min(.45,p.life*.3);const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,'#ffffff');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(p.x-p.r,p.y-p.r,p.r*2,p.r*2);ctx.restore();}}
 const SMOKE=[];function smoke(x,y,n=40){for(let i=0;i<n;i++)setTimeout(()=>SMOKE.push({x:x+Math.random()*20,y:y+Math.random()*20-10,vx:1.5+Math.random()*2.5,vy:-.3-Math.random()*.6,r:20+Math.random()*20,life:2+Math.random()*1.5}),i*45);}
@@ -444,7 +458,7 @@ const KRU={
 };
 const RH_AUTO={on:false,next:0};
 function rehatAuto(){if(!RH_AUTO.on||P.playing||!SHOW.on||!bandReady()||rehatBusy())return;const now=performance.now();if(!RH_AUTO.next)RH_AUTO.next=now+4000;
- if(now<RH_AUTO.next)return;RH_AUTO.next=now+10000+Math.random()*10000;rnd([RH.chat,RH.chat,RH.stroll,RH.greet,RH.tune,RH.drum,RH.mic,...Object.values(KRU),...Object.values(KRU)])();}
+ if(now<RH_AUTO.next)return;RH_AUTO.next=now+10000+Math.random()*10000;rnd([()=>RH.drink(),()=>RH.stretch(),()=>RH.selfie(),()=>RH.sit(),RH.chat,RH.chat,RH.stroll,RH.greet,RH.tune,RH.drum,RH.mic,...Object.values(KRU),...Object.values(KRU)])();}
 setInterval(rehatAuto,500);
 function bandReady(){return BAND.every(m=>WK[m.k].st==='in');}
 function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW.on?3:1.5));
@@ -470,7 +484,7 @@ function drawMember(m,I,pulse){const w=WK[m.k];
  drawMemberInner(m,I,pulse);drawProp(m,pa);}
 function drawMemberInner(m,I,pulse){const w=WK[m.k];
  if(w.st==='out')return;
- if(w.st==='roam'){const f=w.frame||'idle',d=(f==='idle'||f==='wwave'||f==='wpoint'||f==='wjump')?FACE[m.k]:w.dir;
+ if(w.st==='roam'){const f=w.frame||'idle',d=(f==='idle'||f==='wwave'||f==='wpoint'||f==='wjump'||/^r\d$/.test(f))?FACE[m.k]:w.dir;
   if(w.a>0.01){drawWalker(m,f,d,1-w.a);drawPerf(m,I,pulse,w.a);}else drawWalker(m,f,d,1);return;}
  if(w.st==='in'){drawPerf(m,I,pulse,1);return;}
  if(w.st==='walkin'||w.st==='walkout'){if(w.st==='walkin'&&w.t<0)return;drawWalker(m,'w'+(1+(Math.floor(w.ph)%4)),w.dir,1);return;}
@@ -544,7 +558,7 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- ctx.save();ctx.translate(0,POS.band);for(const m of BAND)drawMember(m,I,pulse);drawBubbles();drawCrew();ctx.restore();
+ ctx.save();ctx.translate(0,POS.band);const BACK=['nat','mike'];for(const m of BAND)if(BACK.includes(m.k))drawMember(m,I,pulse);drawCrew();for(const m of BAND)if(!BACK.includes(m.k))drawMember(m,I,pulse);drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
@@ -715,7 +729,7 @@ const ACTIONS={
  led(){const t=$('ledtxt').value.trim();if(t)ledShow(t,'#ffd23f',6);}
 };
 // ----- group: REHAT -----
-(function(){const g=$('rehatui');const L=[['💬','Berborak',RH.chat],['🚶','Jalan-jalan',RH.stroll],['👋','Sapa crowd',RH.greet],['🎸','Tune gitar',RH.tune],['🥁','Cek dram',RH.drum],['🎤','Cek mic',RH.mic]];
+(function(){const g=$('rehatui');const L=[['🥤','Minum air',()=>RH.drink()],['🙆','Regang badan',()=>RH.stretch()],['🤳','Selfie',()=>RH.selfie()],['🪑','Duduk rehat',()=>RH.sit()],['💬','Berborak',RH.chat],['🚶','Jalan-jalan',RH.stroll],['👋','Sapa crowd',RH.greet],['🎸','Tune gitar',RH.tune],['🥁','Cek dram',RH.drum],['🎤','Cek mic',RH.mic]];
  for(const [em,lab,fn] of L){const b=document.createElement('button');b.className='ab s';b.innerHTML=`<b>${em}</b>${lab}`;b.onclick=()=>{fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);}
  const a=document.createElement('button');a.className='ab s';a.innerHTML='<b>🎲</b>Auto rehat';a.onclick=()=>{RH_AUTO.on=!RH_AUTO.on;RH_AUTO.next=0;a.classList.toggle('on',RH_AUTO.on);a.innerHTML=`<b>🎲</b>Auto rehat ${RH_AUTO.on?'HIDUP':''}`;};g.appendChild(a);})();
 (function(){const g=$('kruui');const L=[['☕','Abg Mat · teh tarik','abgmat'],['💄','Tiara · makeup','tiara'],['🧹','Yanie · mop','yanie'],['🎧','Keon · sound check','keon'],['📋','Tina · 5 minit','tina'],['💧','Sha · air & tuala','sha'],['🎙️','Leychi · MC','leychi'],['🛡️','Bam · security','bam'],['🌫️','G · asap','g'],['🧰',"Bro'an · roadie",'broan'],['📱','Raz · producer','raz']];
