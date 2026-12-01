@@ -181,6 +181,41 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
 .slot .pf .av{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);font-size:calc(var(--u)*2.8)}
 .slot .pf i{font-style:normal;opacity:.6;font-size:calc(var(--u)*1.7)}
 
+/* ranked */
+.onRow .go{flex:1}
+#goRank{background:linear-gradient(#ffd27a,#ff7a3c);box-shadow:0 calc(var(--u)*.7) 0 #9a3a12,0 0 calc(var(--u)*4) #ff7a3c66}
+#rank{flex-direction:column;gap:calc(var(--u)*1.6)}
+.rkWrap{display:flex;gap:calc(var(--u)*4);align-items:stretch;max-height:calc(var(--vh,1vh)*78)}
+.rkL{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6);width:calc(var(--u)*62)}
+#rkMe{display:flex;align-items:center;gap:calc(var(--u)*2);background:#1f1238cc;border:calc(var(--u)*.3) solid #ffffff22;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*2.4);width:100%;box-sizing:border-box}
+#rkMe .av.big{width:calc(var(--u)*12);height:calc(var(--u)*12);font-size:calc(var(--u)*7)}
+.rkMeTx{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.5);font-family:system-ui,sans-serif;min-width:0}
+.rkMeTx b{font-size:calc(var(--u)*3);font-weight:800;max-width:calc(var(--u)*40);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkMeTx small{font-size:calc(var(--u)*1.8);opacity:.7;font-weight:700}
+.rkStats{font-size:calc(var(--u)*1.9);font-weight:700;opacity:.85}
+.tier{display:inline-block;font:800 calc(var(--u)*1.9) system-ui,sans-serif;letter-spacing:.06em;color:#120822;background:var(--tc);padding:calc(var(--u)*.3) calc(var(--u)*1.2);border-radius:calc(var(--u)*1);white-space:nowrap}
+.tier.sm{font-size:calc(var(--u)*1.5);padding:calc(var(--u)*.2) calc(var(--u)*.8)}
+#rkFind.on{background:linear-gradient(#ff8b8b,#d0364a);box-shadow:0 calc(var(--u)*.7) 0 #7a1222}
+#rkFound{width:100%}
+.rkVs{display:flex;align-items:center;justify-content:space-around;gap:calc(var(--u)*1)}
+.rkVs>div{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.6);font-family:system-ui,sans-serif;max-width:calc(var(--u)*24)}
+.rkVs b{font-size:calc(var(--u)*2.2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkVs>span{font-family:'Lilita One',sans-serif;font-size:calc(var(--u)*5);color:#ffd23f}
+.rkVs .av.big{width:calc(var(--u)*10);height:calc(var(--u)*10);font-size:calc(var(--u)*6)}
+.rkR{display:flex;flex-direction:column;width:calc(var(--u)*62);background:#1f1238aa;border:calc(var(--u)*.3) solid #ffffff1a;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1.4);box-sizing:border-box;min-height:0}
+.rkLbl{font:800 calc(var(--u)*1.9) system-ui,sans-serif;letter-spacing:.12em;opacity:.75;margin-bottom:calc(var(--u)*1)}
+#rkList{overflow-y:auto;min-height:0;flex:1;max-height:calc(var(--u)*48)}
+.rkRow{display:flex;align-items:center;gap:calc(var(--u)*1.2);padding:calc(var(--u)*.6) calc(var(--u)*.8);border-radius:calc(var(--u)*1);font-family:system-ui,sans-serif}
+.rkRow:nth-child(odd){background:#ffffff08}
+.rkRow.me{background:#ffd23f22;outline:calc(var(--u)*.25) solid #ffd23f66}
+.rkRow i{font-style:normal;font-weight:800;width:calc(var(--u)*3.4);text-align:right;opacity:.8;font-size:calc(var(--u)*2)}
+.rkRow .av{width:calc(var(--u)*4.2);height:calc(var(--u)*4.2);font-size:calc(var(--u)*2.6)}
+.rkN{flex:1;font-weight:800;font-size:calc(var(--u)*2.1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkRow small{opacity:.7;font-weight:700;font-size:calc(var(--u)*1.7);width:calc(var(--u)*6);text-align:right}
+.rkEmpty{opacity:.7;font:700 calc(var(--u)*2) system-ui,sans-serif;padding:calc(var(--u)*2);text-align:center}
+#endRank{margin-top:calc(var(--u)*1);font:800 calc(var(--u)*2.4) system-ui,sans-serif;display:flex;gap:calc(var(--u)*1);align-items:center;justify-content:center;flex-wrap:wrap}
+#endRank b.up{color:#7dff9a}#endRank b.dn{color:#ff7a7a}
+
 #rotate{position:fixed;inset:0;z-index:20;background:#0a0614;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center;font-size:6vw;padding:8vw}
 #rotate .ph{width:16vw;height:28vw;border:1.4vw solid #ffd23f;border-radius:3vw;animation:rot 2s ease-in-out infinite}
 #rotate small{font-family:system-ui,sans-serif;font-size:3.6vw;opacity:.7}
@@ -252,7 +287,7 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
       <div class="row" id="diff">
         <button class="opt" data-d="0">MUDAH</button><button class="opt on" data-d="1">BIASA</button><button class="opt" data-d="2">SUSAH</button>
       </div>
-      <button class="go" id="goOnline" style="background:linear-gradient(#9ee8ff,#3cb4ff);box-shadow:0 calc(var(--u)*.7) 0 #1a5a9a,0 0 calc(var(--u)*4) #3cb4ff66">ONLINE 2 PEMAIN</button>
+      <div class="row homeRow onRow"><button class="go sm" id="goRank">⚔ RANKED</button><button class="go sm" id="goOnline" style="background:linear-gradient(#9ee8ff,#3cb4ff);box-shadow:0 calc(var(--u)*.7) 0 #1a5a9a,0 0 calc(var(--u)*4) #3cb4ff66">ONLINE BILIK</button></div>
       <div class="row homeRow"><button class="go sm jamGo" id="goJam">🎸 DARL JAMMING</button><button class="go ghost sm" id="goSet">⚙ TETAPAN</button></div>
     </div>
   </div>
@@ -297,6 +332,20 @@ body.cjk .hdr,body.cjk .go{letter-spacing:.06em}
     </div>
   </div>
 
+
+  <div id="rank" class="screen hidden">
+    <div class="hdr">⚔ RANKED</div>
+    <div class="rkWrap">
+      <div class="rkL">
+        <div id="rkMe"></div>
+        <div id="rkFound" class="hidden"></div>
+        <button class="go" id="rkFind">CARI LAWAN</button>
+        <div class="netmsg" id="rkMsg"></div>
+        <button class="go ghost sm" id="rkBack">◀ MENU</button>
+      </div>
+      <div class="rkR"><div class="rkLbl">PAPAN PENDAHULU</div><div id="rkList"></div></div>
+    </div>
+  </div>
 
   <div id="set" class="screen hidden">
     <div class="hdr">TETAPAN KAWALAN</div>
@@ -1354,8 +1403,9 @@ function showEnd(){
  document.getElementById('endSub').textContent=(draw?tr('TIADA PEMENANG'):tr('{0} JUARA',[(won?me:op).c.name]))+'  ·  '+me.wins+' - '+op.wins+(net.role?'  ·  ONLINE':'');
  nextOpp=net.role?null:pickNextOpp(won);document.getElementById('again').textContent=net.role?tr('KE BILIK'):won?tr('VS {0} ▶',[CH[nextOpp].name]):tr(draw?'MAIN LAGI':'CUBA LAGI');
  document.getElementById('toMenu').style.display=net.role?'none':'';document.getElementById('toMenu').textContent=tr('TUKAR WATAK');
- if(net.role==='host'){clearTimeout(roomTimer);roomTimer=setTimeout(()=>{if(mode==='end')backToRoom();},7000);}
+ if(net.role==='host'&&!net.ranked){clearTimeout(roomTimer);roomTimer=setTimeout(()=>{if(mode==='end')backToRoom();},7000);}
  document.getElementById('end').classList.remove('hidden');
+ if(net.ranked)rankedEnd(won,draw);else if($('endRank'))$('endRank').textContent='';
 }
 
 // ---------- drawing ----------
@@ -1745,6 +1795,33 @@ function makeTransport(code,isHost,onOpen){
 const LANGS=[['ms','BM'],['en','EN'],['id','ID'],['zh','中文'],['pt','PT']];
 const LIX={en:0,id:1,zh:2,pt:3};
 const TR={
+"⚔ RANKED":["⚔ RANKED", "⚔ RANKED", "⚔ 排位赛", "⚔ RANQUEADA"],
+"ONLINE BILIK":["ROOM ONLINE", "ONLINE ROOM", "在线房间", "SALA ONLINE"],
+"CARI LAWAN":["FIND MATCH", "CARI LAWAN", "寻找对手", "BUSCAR PARTIDA"],
+"BATAL":["CANCEL", "BATAL", "取消", "CANCELAR"],
+"PAPAN PENDAHULU":["LEADERBOARD", "PAPAN PERINGKAT", "排行榜", "CLASSIFICAÇÃO"],
+"LEGENDA":["LEGEND", "LEGENDA", "传奇", "LENDA"],
+"BERLIAN":["DIAMOND", "BERLIAN", "钻石", "DIAMANTE"],
+"PLATINUM":["PLATINUM", "PLATINUM", "铂金", "PLATINA"],
+"EMAS":["GOLD", "EMAS", "黄金", "OURO"],
+"PERAK":["SILVER", "PERAK", "白银", "PRATA"],
+"GANGSA":["BRONZE", "PERUNGGU", "青铜", "BRONZE"],
+"M {0} · K {1} · S {2}":["W {0} · L {1} · D {2}", "M {0} · K {1} · S {2}", "胜 {0} · 负 {1} · 平 {2}", "V {0} · D {1} · E {2}"],
+"Memuatkan...":["Loading...", "Memuat...", "加载中...", "Carregando..."],
+"Belum ada perlawanan ranked. Jadi yang pertama!":["No ranked matches yet. Be the first!", "Belum ada pertandingan ranked. Jadilah yang pertama!", "还没有排位赛记录，来当第一个吧！", "Ainda não há partidas ranqueadas. Seja o primeiro!"],
+"Tak dapat muat papan pendahulu.":["Couldn't load the leaderboard.", "Tidak bisa memuat papan peringkat.", "无法加载排行榜。", "Não foi possível carregar a classificação."],
+"Mencari lawan... {0}s":["Finding an opponent... {0}s", "Mencari lawan... {0}d", "正在寻找对手... {0}秒", "Procurando oponente... {0}s"],
+"Sambungan bermasalah, cuba lagi...":["Connection problem, retrying...", "Koneksi bermasalah, mencoba lagi...", "连接出现问题，正在重试...", "Problema de conexão, tentando de novo..."],
+"Lawan dijumpai! Menyambung...":["Opponent found! Connecting...", "Lawan ditemukan! Menghubungkan...", "找到对手！正在连接...", "Oponente encontrado! Conectando..."],
+"Tak dapat sambung dengan lawan. Perlawanan dibatalkan, tiada mata berubah. Mencari semula...":["Couldn't connect to the opponent. Match cancelled, no points changed. Searching again...", "Tidak bisa terhubung dengan lawan. Pertandingan dibatalkan, poin tidak berubah. Mencari lagi...", "无法连接对手。比赛已取消，积分不变。正在重新寻找...", "Não foi possível conectar ao oponente. Partida cancelada, sem mudança de pontos. Procurando de novo..."],
+"Gagal hantar keputusan.":["Failed to send the result.", "Gagal mengirim hasil.", "结果发送失败。", "Falha ao enviar o resultado."],
+"RANKED":["RANKED", "RANKED", "排位", "RANQUEADA"],
+"Keputusan tak sepadan. Tiada mata berubah.":["Results didn't match. No points changed.", "Hasil tidak cocok. Poin tidak berubah.", "双方结果不一致，积分不变。", "Os resultados não bateram. Sem mudança de pontos."],
+"Menunggu pengesahan keputusan...":["Waiting for result confirmation...", "Menunggu konfirmasi hasil...", "等待结果确认...", "Aguardando confirmação do resultado..."],
+"Menghantar keputusan...":["Sending result...", "Mengirim hasil...", "正在提交结果...", "Enviando resultado..."],
+"CARI LAWAN LAGI":["FIND ANOTHER", "CARI LAWAN LAGI", "再找对手", "NOVA PARTIDA"],
+"◀ RANKED":["◀ RANKED", "◀ RANKED", "◀ 排位赛", "◀ RANQUEADA"],
+"Lawan keluar dari perlawanan. Kemenangan akan disahkan dalam 1 minit.":["Your opponent left the match. Your win will be confirmed within 1 minute.", "Lawan keluar dari pertandingan. Kemenangan akan dikonfirmasi dalam 1 menit.", "对手离开了比赛。你的胜利将在 1 分钟内确认。", "O oponente saiu da partida. Sua vitória será confirmada em 1 minuto."],
 "TUMBUKAN SEINCI":["ONE-INCH PUNCH", "TINJU SATU INCI", "寸拳", "SOCO DE UMA POLEGADA"],
 "SERIBU TUMBUKAN":["THOUSAND FISTS", "SERIBU TINJU", "千拳", "MIL PUNHOS"],
 "POSISI PHOENIX":["PHOENIX STANCE", "KUDA-KUDA PHOENIX", "凤凰式", "POSTURA DA FÊNIX"],
@@ -2092,7 +2169,7 @@ $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 
 // ---------- screens: home / character select / stage select ----------
-const SCREENS=['menu','sel','stg','room','end','pause','set','jam','login','prof'];
+const SCREENS=['menu','sel','stg','room','end','pause','set','jam','login','prof','rank'];
 function show(id){for(const s of SCREENS)$(s).classList.toggle('hidden',s!==id);if(id)$('pauseBtn').classList.add('hidden');}
 const ROSTER=['elma','tiara','mike','g','nat','raz','atn','kly','jane'];
 const INFO={
@@ -2191,7 +2268,7 @@ async function accFetch(p,body){
 function renderChip(){
  const c=$('accChip');if(!c)return;
  if(ACC.off||!ACC.me||!ACC.me.nick){c.classList.add('hidden');return;}
- c.classList.remove('hidden');c.innerHTML=avHTML(ACC.me.av)+'<span class="accTx"><b>'+escH(ACC.me.nick)+'</b><small>ID '+ACC.me.id+'</small></span>';
+ c.classList.remove('hidden');c.innerHTML=avHTML(ACC.me.av)+'<span class="accTx"><b>'+escH(ACC.me.nick)+'</b><small>ID '+ACC.me.id+(typeof tierOf==='function'?' · '+tr(tierOf(ACC.me.rating)[1])+' '+(ACC.me.rating==null?1000:ACC.me.rating):'')+'</small></span>';
 }
 function inAppBrowser(){return /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Bytedance|Snapchat|Twitter|; wv\)/i.test(navigator.userAgent);}
 function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok();s.onerror=()=>no(new Error('gis'));document.head.appendChild(s);});}
@@ -2252,6 +2329,138 @@ $('profSave').onclick=()=>{audio();saveProf();};
 $('profBack').onclick=()=>{audio();show('menu');};
 $('logoutBtn').onclick=()=>{audio();accLogout();};
 for(const ev of['keydown','keyup'])$('nickIn').addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')saveProf();});
+
+// ---------- ranked: matchmaking queue, ELO rating, tiers, leaderboard ----------
+const TIERS=[[1700,'LEGENDA','#ff5a4a'],[1550,'BERLIAN','#7fdcff'],[1400,'PLATINUM','#9ff0c8'],[1250,'EMAS','#ffd23f'],[1100,'PERAK','#c9d1dc'],[0,'GANGSA','#d08a4f']];
+function tierOf(r){r=r==null?1000:r;for(const t of TIERS)if(r>=t[0])return t;return TIERS[TIERS.length-1];}
+function tierHTML(r,cls){const t=tierOf(r);return '<span class="tier '+(cls||'')+'" style="--tc:'+t[2]+'">'+tr(t[1])+' · '+(r==null?1000:r)+'</span>';}
+const RK={searching:false,timer:null,tick:null,t0:0,myRank:null,cto:null,poll:null};
+
+function openRank(autoSearch,msg){
+ audio();
+ if(ACC.off||!ACC.me||!ACC.me.nick){openLogin();return;}
+ stopSearch(true);leaveNet(true);net.ranked=null;gameMode='online';mode='menu';fighters=null;paused=false;
+ show('rank');$('rkFind').classList.remove('hidden');renderRankMe();$('rkMsg').textContent=msg||'';$('rkFound').classList.add('hidden');loadLB();
+ if(autoSearch)startSearch();
+}
+function renderRankMe(){
+ const p=ACC.me||{};
+ $('rkMe').innerHTML=avHTML(p.av,'big')+'<div class="rkMeTx"><b>'+escH(p.nick)+'</b><small>ID '+(p.id||'')+(RK.myRank?' · #'+RK.myRank:'')+'</small>'+tierHTML(p.rating)+
+  '<div class="rkStats">'+tr('M {0} · K {1} · S {2}',[p.wins|0,p.losses|0,p.draws|0])+(p.streak?' · 🔥'+p.streak:'')+'</div></div>';
+}
+async function loadLB(){
+ $('rkList').innerHTML='<div class="rkEmpty">'+tr('Memuatkan...')+'</div>';
+ try{
+  const d=await accFetch('/leaderboard');
+  if(d.me){Object.assign(ACC.me,{rating:d.me.rating,wins:d.me.wins,losses:d.me.losses,draws:d.me.draws,streak:d.me.streak,best:d.me.best});RK.myRank=d.me.rank;accSave();renderChip();renderRankMe();}
+  const rows=d.top||[];
+  $('rkList').innerHTML=rows.length?rows.map((r,i)=>'<div class="rkRow'+(ACC.me&&r.id===ACC.me.id?' me':'')+'"><i>'+(i+1)+'</i>'+avHTML(r.av)+'<span class="rkN">'+escH(r.nick)+'</span>'+tierHTML(r.rating,'sm')+'<small>'+r.wins+'-'+r.losses+'</small></div>').join('')
+   :'<div class="rkEmpty">'+tr('Belum ada perlawanan ranked. Jadi yang pertama!')+'</div>';
+ }catch(e){if(e.status===401){accLogout();return;}$('rkList').innerHTML='<div class="rkEmpty">'+tr('Tak dapat muat papan pendahulu.')+'</div>';}
+}
+function startSearch(){
+ if(RK.searching)return;
+ RK.searching=true;RK.t0=Date.now();$('rkFind').textContent=tr('BATAL');$('rkFind').classList.add('on');$('rkFound').classList.add('hidden');
+ const tick=()=>{$('rkMsg').textContent=tr('Mencari lawan... {0}s',[Math.round((Date.now()-RK.t0)/1000)]);};tick();RK.tick=setInterval(tick,1000);
+ pollQueue();
+}
+function stopSearch(silent){
+ const was=RK.searching;RK.searching=false;clearTimeout(RK.timer);clearInterval(RK.tick);
+ if($('rkFind')){$('rkFind').textContent=tr('CARI LAWAN');$('rkFind').classList.remove('on');}
+ if(was&&!silent){accFetch('/ranked/cancel',{}).catch(()=>{});$('rkMsg').textContent='';}
+}
+async function pollQueue(){
+ if(!RK.searching)return;
+ try{
+  const d=await accFetch('/ranked/queue',{});
+  if(!RK.searching)return;
+  if(d.status==='matched'){stopSearch(true);foundMatch(d.match);return;}
+ }catch(e){if(e.status===401){stopSearch(true);accLogout();return;}$('rkMsg').textContent=tr('Sambungan bermasalah, cuba lagi...');}
+ RK.timer=setTimeout(pollQueue,2000);
+}
+function foundMatch(m){
+ SFX.go();
+ net.ranked={id:m.id,code:m.code,role:m.role,opp:m.opp,started:false,reported:false,t0:Date.now()};
+ const me=ACC.me;
+ $('rkFound').innerHTML='<div class="rkVs"><div>'+avHTML(me.av,'big')+'<b>'+escH(me.nick)+'</b>'+tierHTML(me.rating,'sm')+'</div><span>VS</span><div>'+avHTML(m.opp.av,'big')+'<b>'+escH(m.opp.nick)+'</b>'+tierHTML(m.opp.rating,'sm')+'</div></div>';
+ $('rkFound').classList.remove('hidden');$('rkFind').classList.add('hidden');$('rkMsg').textContent=tr('Lawan dijumpai! Menyambung...');
+ setTimeout(()=>{if(net.ranked&&net.ranked.id===m.id)rankedConnect();},1400);
+}
+function rankedConnect(){
+ const R=net.ranked;if(!R)return;
+ const host=R.role==='host';
+ leaveNet(true);gameMode='online';net.role=R.role;net.code=R.code;
+ lobby={phase:'room',ready:[1,1],pick:[selCur||'elma','tiara'],lock:[0,0],stage:'kl',guest:!host,pf:[host?myPf():{n:R.opp.nick,av:R.opp.av,id:R.opp.id},host?{n:R.opp.nick,av:R.opp.av,id:R.opp.id}:myPf()]};
+ clearTimeout(RK.cto);RK.cto=setTimeout(()=>{if(net.ranked&&!net.ranked.started)rankedAbort();},25000);
+ makeTransport(R.code,host,t=>{net.conn=t;net.ranked.started=true;clearTimeout(RK.cto);
+  if(host){lobby.guest=true;lobby.ready=[1,1];lobbyUpdate();}else t.send({type:'hello',pf:myPf()});});
+}
+function rankedAbort(){
+ const R=net.ranked;if(!R)return;
+ accFetch('/ranked/abort',{id:R.id}).catch(()=>{});
+ openRank(true,tr('Tak dapat sambung dengan lawan. Perlawanan dibatalkan, tiada mata berubah. Mencari semula...'));
+}
+async function rankedReport(result){
+ const R=net.ranked;if(!R||R.reported)return null;
+ R.reported=true;
+ try{return await accFetch('/ranked/result',{id:R.id,result});}catch(e){return null;}
+}
+function showRankResult(v){
+ const el=$('endRank');if(!el)return;
+ if(!v){el.textContent=tr('Gagal hantar keputusan.');return;}
+ if(v.settled===1){
+  const d=v.delta|0,p=v.player;Object.assign(ACC.me,{rating:p.rating,wins:p.wins,losses:p.losses,draws:p.draws,streak:p.streak,best:p.best});accSave();renderChip();
+  el.innerHTML=tr('RANKED')+' '+tierHTML(p.rating)+' <b class="'+(d>=0?'up':'dn')+'">'+(d>=0?'+':'')+d+'</b>'+(p.streak>1?' · 🔥'+p.streak:'');
+ }else if(v.settled===2)el.textContent=tr('Keputusan tak sepadan. Tiada mata berubah.');
+ else el.textContent=tr('Menunggu pengesahan keputusan...');
+}
+function pollRankResult(id,tries){
+ clearTimeout(RK.poll);
+ RK.poll=setTimeout(async()=>{
+  try{const v=await accFetch('/ranked/match?id='+encodeURIComponent(id));if(!net.ranked||net.ranked.id!==id)return;showRankResult(v);if(!v.settled&&tries<40)pollRankResult(id,tries+1);}
+  catch(e){if(tries<40)pollRankResult(id,tries+1);}
+ },3000);
+}
+async function rankedEnd(won,draw){
+ const R=net.ranked;if(!R)return;
+ let el=$('endRank');if(!el){el=document.createElement('div');el.id='endRank';$('endSub').after(el);}
+ el.textContent=tr('Menghantar keputusan...');
+ $('again').textContent=tr('CARI LAWAN LAGI');$('toMenu').style.display='';$('toMenu').textContent=tr('◀ RANKED');
+ const v=await rankedReport(won?'win':draw?'draw':'loss');
+ showRankResult(v);if(v&&!v.settled)pollRankResult(R.id,0);
+}
+// hooks into the online flow
+const _netClosed=netClosed;
+netClosed=function(){
+ const R=net.ranked;
+ if(!R)return _netClosed();
+ if(mode==='end'||R.reported){leaveNet(true);return;}
+ leaveNet(true);
+ if(R.started){rankedReport('win').then(v=>{openRank(false,tr('Lawan keluar dari perlawanan. Kemenangan akan disahkan dalam 1 minit.'));if(v)showRankResult(v);});}
+ else rankedAbort();
+};
+const _netErr=netErr;
+netErr=function(t){
+ const R=net.ranked;
+ if(!R)return _netErr(t);
+ if(R.started){netClosed();return;}
+ leaveNet(true);
+ setTimeout(()=>{if(net.ranked===R&&!R.started)rankedConnect();},1500);  // host may not be in the room yet: keep retrying until the 25s timeout
+};
+const _lobbyUpdate=lobbyUpdate;
+lobbyUpdate=function(){
+ if(net.ranked&&net.role==='host'&&lobby.phase==='select'&&lobby.lock[0]&&lobby.lock[1]){
+  lobby.stage=STAGES[Math.floor(Math.random()*STAGES.length)].k;lobby.phase='match';
+  if(net.conn)net.conn.send({type:'lobby',L:lobby});applyLobby(lobby);try{goLand();}catch(e){}startOnline();return;
+ }
+ _lobbyUpdate();
+};
+{const againOld=$('again').onclick,menuOld=$('toMenu').onclick;
+ $('again').onclick=()=>{if(net.ranked){clearTimeout(RK.poll);openRank(true);}else againOld();};
+ $('toMenu').onclick=()=>{if(net.ranked){clearTimeout(RK.poll);openRank(false);}else menuOld();};}
+$('goRank').onclick=()=>{SFX.beep();openRank(false);};
+$('rkFind').onclick=()=>{audio();SFX.beep();if(RK.searching)stopSearch(false);else startSearch();};
+$('rkBack').onclick=()=>{audio();stopSearch(false);show('menu');};
 
 // ---------- settings screen + layout editor UI ----------
 function openSet(back){edBack=back||'menu';show('set');renderSet();}

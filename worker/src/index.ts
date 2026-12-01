@@ -52,7 +52,7 @@ export class Room extends DurableObject<Env> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === "/auth/google" || url.pathname === "/me") {
+    if (url.pathname === "/auth/google" || url.pathname === "/me" || url.pathname === "/leaderboard" || url.pathname.startsWith("/ranked/")) {
       const origin = req.headers.get("Origin") || "";
       const cors: Record<string, string> = ALLOWED.test(origin) ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-max-age": "86400", vary: "Origin" } : {};
       if (req.method === "OPTIONS") return new Response(null, { status: ALLOWED.test(origin) ? 204 : 403, headers: cors });
@@ -62,7 +62,7 @@ export default {
       for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
       return out;
     }
-    const m = url.pathname.match(/^\/room\/(\d{4})$/);
+    const m = url.pathname.match(/^\/room\/(\d{4}|r[a-z0-9]{6})$/);
     if (!m) return new Response("DARL Fighter relay OK", { headers: { "content-type": "text/plain" } });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket expected", { status: 426 });
     const origin = req.headers.get("Origin") || "";
