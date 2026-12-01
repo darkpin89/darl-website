@@ -353,17 +353,18 @@ function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_
 const BUB={};
 function say(k,text,secs=2.2){BUB[k]={text,until:performance.now()+secs*1000};}
 function drawBubbles(){const now=performance.now();for(const m of BAND){const b=BUB[m.k];if(!b||b.until<now)continue;const w=WK[m.k];if(w.st==='out')continue;
- const x=(w.st==='in'||w.st==='fadein')?m.x:w.x,y=m.y-(m.k==='mike'||m.k==='nat'?250:290)*m.s;
+ const x=(w.st==='in'||w.st==='fadein')?m.x:w.x,y=memY(m)-(m.k==='mike'||m.k==='nat'?250:290)*memS(m);
  ctx.save();ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);const bx=Math.max(8,Math.min(W-tw-8,x-tw/2));
  ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
  ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.text,bx+tw/2,y-23,tw-20);ctx.restore();}}
-function roam(k,steps){const w=WK[k];if(w.st!=='in')return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
+function roam(k,steps){const w=WK[k];if(w.st!=='in')return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.y=BAND.find(b=>b.k===k).y;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
 function roamStep(m,w,dt){const st=w.script[w.si];if(!st){w.st='in';w.a=1;return;}const next=()=>{w.si++;w.t=0;w.said=0;};
  if(st[0]==='pose'&&st[4]&&!w.said){say(m.k,st[4],st[2]);w.said=1;}
  switch(st[0]){
   case 'fadeout':w.a=Math.max(0,1-w.t/.3);w.frame='idle';if(w.a<=0)next();break;
-  case 'home':case 'walk':{const tx=st[0]==='home'?m.x:st[1];const d=tx-w.x,sp=WSPD*.55*dt;w.ph+=dt*6.5;w.frame='w'+(1+(Math.floor(w.ph)%4));w.dir=Math.sign(d)||w.dir;
-   if(Math.abs(d)<=sp){w.x=tx;w.frame='idle';next();}else w.x+=Math.sign(d)*sp;break;}
+  case 'home':case 'walk':{const tx=st[0]==='home'?m.x:st[1],ty=st[0]==='home'?m.y:st[2]==='mid'?crewY():(st[2]!=null?st[2]:w.y);
+   const dx=tx-w.x,dy=ty-w.y,dist=Math.hypot(dx,dy),sp=WSPD*.55*dt;w.ph+=dt*6.5;w.frame='w'+(1+(Math.floor(w.ph)%4));if(Math.abs(dx)>2)w.dir=Math.sign(dx);
+   if(dist<=sp){w.x=tx;w.y=ty;w.frame='idle';next();}else{w.x+=dx/dist*sp;w.y+=dy/dist*sp;}break;}
   case 'pose':w.frame=st[1];if(st[3]!=null)w.dir=st[3];if(w.t>=st[2])next();break;
   case 'wait':if(w.t>=st[1])next();break;
   case 'do':st[1]();next();break;
@@ -423,13 +424,17 @@ function crewStep(dt){for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;c
   case 'say':if(!c.said){say(st[1],st[2],st[3]||2.2);c.said=1;}next();break;
   case 'do':st[1]();next();break;
   case 'exit':{c.ph+=dt*6.5;c.frame=['w1','w2','w3','w2'][Math.floor(c.ph)%4];c.dir=c.exitDir;c.x+=c.dir*sp;if(c.x<-180||c.x>W+180)CRW[k]=null;break;}}}}
+function drawCrewOne(k){const y=crewY(),s0=crewS();const c=CRW[k];if(!c||!c.st)return;const meta=META.crew[k][c.frame],img=cimg(k,c.frame);if(!meta||!img.complete||!img.naturalWidth)return;
+ const walking=c.frame[0]==='w',d=walking?c.dir:1,bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
+ ctx.translate(c.x,y-bob);ctx.scale(d*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+// draw band + crew back-to-front by their floor position (members can step into the crew row and back)
+function drawStage(I,pulse){const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([crewY(),()=>drawCrewOne(k)]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
 function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
- for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;const meta=META.crew[k][c.frame],img=cimg(k,c.frame);if(!meta||!img.complete||!img.naturalWidth)continue;
+ for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;
   if(bubbles){const b=BUB[k];if(b&&b.until>now){let by=y-275*s0;ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);
    while(placed.some(p=>Math.abs(p.y-by)<50&&Math.abs(p.x-c.x)<(p.w+tw)/2+6))by-=54;placed.push({x:c.x,y:by,w:tw});bubbleAt(c.x,by,b.text);}continue;}
-  const walking=c.frame[0]==='w',d=walking?c.dir:1,bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
-  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
-  ctx.translate(c.x,y-bob);ctx.scale(d*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
   }
  if(bubbles)return;
  for(let i=SMOKE.length-1;i>=0;i--){const p=SMOKE[i];p.x+=p.vx;p.y+=p.vy;p.r+=.6;p.life-=1/60;if(p.life<=0){SMOKE.splice(i,1);continue;}
@@ -439,21 +444,25 @@ function bubbleAt(x,y,text){ctx.save();ctx.font='bold 26px system-ui';const tw=M
  ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
  ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,bx+tw/2,y-23,tw-20);ctx.restore();}
 const memIn=k=>WK[k]&&WK[k].st==='in';
+// a band member leaves the instrument and walks into the crew row (x) for an interaction, then returns
+function meet(k,x,steps,delay=.6){if(!memIn(k))return false;return roam(k,[['fadeout'],['wait',delay],['walk',x,'mid'],...steps]);}
 const react=(k,f,secs=1.6)=>()=>{if(memIn(k))setF(k,f,secs,3);};
 const nextTitle=()=>{const S=SONGS[(P.i+(P.buf&&(P.ended||P.off>0)?1:0))%SONGS.length];return S?S.t:'lagu seterusnya';};
 const KRU={
- abgmat(){const who=rnd(['elma','padin','ard']);const x=memX(who)+(who==='elma'?120:-120);
+ abgmat(){const who=rnd(['elma','padin','ard']);const x=memX(who)+(who==='elma'?150:-150);
+  const mx=memX(who);meet(who,mx,[['pose','idle',5.8],['pose','r6',1.6]],1.2);
   crewGo('abgmat',[['walk',x],['pose','a1',1.2,'Teh tarik siap! ☕'],['pose','a3',2.2,'Tarik… tarik… 🫖'],['pose','a2',1.6],['say',who,rnd(['Terima kasih Abg Mat! 😋','Sedapnya! 👍','Kurang manis ke ni? 😂'])],['do',react(who,'thumb')],['pose','a4',1.4,'Jemput minum! 😄']]);},
- tiara(){const x=memX('elma')+115;crewGo('tiara',[['walk',x],['pose','a1',1],['pose','a2',1.8,'Touch up sikit… 💄'],['pose','a3',1.6],['say','elma','Cantik tak? 😊'],['pose','a4',1.4,'Perfect! ✨']]);},
+ tiara(){const x=memX('elma')+135;meet('elma',515,[['pose','idle',5.2],['pose','wwave',1.2]],1.4);crewGo('tiara',[['walk',x],['pose','a1',1],['pose','a2',1.8,'Touch up sikit… 💄'],['pose','a3',1.6],['say','elma','Cantik tak? 😊'],['pose','a4',1.4,'Perfect! ✨']]);},
  yanie(){const a=180+Math.random()*120,b=W-a;crewGo('yanie',[['walk',a],['pose','a1',.8,'Lantai licin, jaga-jaga! 🧹'],['pose','a2',.5],['pose','a3',.5],['walk',540],['pose','a2',.5],['pose','a3',.5],['walk',b],['pose','a2',.5],['pose','a3',.5],['pose','a4',1.4,'Siap! 😮‍💨']],-1);},
  keon(){crewGo('keon',[['walk',420],['pose','a1',1],['pose','a2',2,'Check… check… 1, 2 🎧'],['pose','a3',2,'Monitor ok…'],['pose','a4',1.4,'Bunyi power! 👌']]);},
  tina(){crewGo('tina',[['walk',380],['pose','a1',1.6,'Setlist… 📋'],['pose','a3',1.8,'Standby semua!'],['pose','a2',1.6,'5 minit lagi! ✋'],['pose','a4',1.2]]);},
- sha(){const who=rnd(['ard','padin','elma']);const x=memX(who)+(memX(who)<540?120:-120);
+ sha(){const who=rnd(['ard','padin','elma']);const x=memX(who)+(memX(who)<540?150:-150);
+  meet(who,memX(who),[['pose','idle',2.4],['pose','r1',1.2],['pose','r2',1.8],['pose','r3',1.2]],1.2);
   crewGo('sha',[['walk',x],['pose','a1',.8],['pose','a2',1.5,'Air untuk abang! 💧'],['pose','a3',1.5,'Tuala sekali 😊'],['say',who,'Thanks Sha! 🙏'],['do',react(who,'thumb')],['pose','a4',1.6,'Selfie jap! ✌️']]);},
  leychi(){crewGo('leychi',[['walk',395],['pose','a1',1.2,'Selamat malam semua! ✨'],['pose','a2',2.2,'Seterusnya… '+nextTitle()+'!'],['pose','a3',1.8,'Beri tepukan untuk DARL! 👏'],['do',()=>{cheer(1);for(const c of CROWD)c.jump=1;}],['pose','a4',1.4]]);},
  bam(){const x=Math.random()<.5?150:W-150;crewGo('bam',[['walk',x],['pose','a1',3,'…'],['pose','a2',1.6,'Roger. 🎧'],['pose','a3',1.6,'Sila ikut sini.'],['pose','a4',1.2,'Semua selamat 👍']],x<540?-1:1);},
- g(){const x=memX('mike')-30;crewGo('g',[['walk',x],['pose','a1',.8],['do',()=>smoke(x+40,crewY()-120)],['pose','a2',2.2,'Asap ON! 🌫️'],['pose','a3',1.2,'Mike! 🔫💦'],['say','mike','Woi! Basah! 😂'],['do',react('mike','stand')],['pose','a4',1.4,'Hahaha! 🤭']]);},
- broan(){const x=memX('padin')-120;crewGo('broan',[['walk',x],['pose','a1',.8],['pose','a2',2.2,'Tampal kabel jap…'],['pose','a3',1.6,"Pick baru, Pa'din! 🎸"],['say','padin','Ngam! Thanks bro 🤘'],['do',react('padin','point')],['pose','a4',1.2]],1);},
+ g(){const x=620;meet('mike',805,[['pose','idle',3.2],['pose','r6',1.8],['pose','r3',1]],2.4);crewGo('g',[['walk',x],['pose','a1',.8],['do',()=>smoke(x+40,crewY()-120)],['pose','a2',2.2,'Asap ON! 🌫️'],['pose','a3',1.2,'Mike! 🔫💦'],['say','mike','Woi! Basah! 😂'],['pose','a4',1.4,'Hahaha! 🤭']]);},
+ broan(){const x=memX('padin')-155;meet('padin',memX('padin'),[['pose','idle',4.6],['pose','wpoint',1.6]],1.6);crewGo('broan',[['walk',x],['pose','a1',.8],['pose','a2',2.2,'Tampal kabel jap…'],['pose','a3',1.6,"Pick baru, Pa'din! 🎸"],['say','padin','Ngam! Thanks bro 🤘'],['do',react('padin','point')],['pose','a4',1.2]],1);},
  raz(){crewGo('raz',[['walk',W-150],['pose','a1',1.8,'🎶'],['pose','a2',1.8,'Views naik ni 📈'],['pose','a3',1.4,'Mantap DARL! 👍'],['pose','a4',1.4]],1);}
 };
 const RH_AUTO={on:false,next:0};
@@ -470,10 +479,12 @@ function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW
   else if(w.st==='bye'){if(w.t>.7){w.st='walkout';w.t=0;w.dir=FACE[m.k];}}
   else if(w.st==='roam'){roamStep(m,w,dt);}
   else if(w.st==='walkout'){w.ph+=dt*8.5;w.x+=w.dir*WSPD*dt;if(w.x<-180||w.x>W+180){w.st='out';w.a=0;}}}}
+function memY(m){const w=WK[m.k];return w.st==='roam'&&w.y!=null?w.y:m.y;}
+function memS(m){const y=memY(m);if(y===m.y)return m.s;const cy=crewY();const t=Math.max(0,Math.min(1,(y-m.y)/((cy-m.y)||1)));return m.s+(crewS()-m.s)*t;}
 function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.k,f);if(!meta||!img)return;const w=WK[m.k];
- const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;
- ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w.x,m.y-2,60*m.s,11*m.s,0,0,7);ctx.fill();
- ctx.translate(w.x,m.y-bob);ctx.scale(dir*FACE[m.k]*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+ const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;const y=memY(m),sc=memS(m);
+ ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w.x,y-2,60*sc,11*sc,0,0,7);ctx.fill();
+ ctx.translate(w.x,y-bob);ctx.scale(dir*FACE[m.k]*sc,sc);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
 // instruments stay on stage: drum kit, keyboard and the classic mic are separate props, hidden only while the
 // member's performance sprite (which already contains the instrument) is fully shown
 const PROPIMG={};function propOf(k){const P=META.props;if(!P)return null;for(const n in P)if(P[n].k===k){if(!PROPIMG[n]){const im=new Image();im.src='/stage/spr/prop_'+n+'.webp';PROPIMG[n]=im;}return [P[n],PROPIMG[n]];}return null;}
@@ -558,7 +569,7 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- ctx.save();ctx.translate(0,POS.band);const BACK=['nat','mike'];for(const m of BAND)if(BACK.includes(m.k))drawMember(m,I,pulse);drawCrew();for(const m of BAND)if(!BACK.includes(m.k))drawMember(m,I,pulse);drawBubbles();drawCrew(true);ctx.restore();
+ ctx.save();ctx.translate(0,POS.band);drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
