@@ -216,7 +216,7 @@ function step(dt){
  // ----- vocals → Elma (viseme lip-sync every 40 ms) -----
  const vi=Math.floor(t/.04),lv=(P.vl[vi]||0)/255,vs=P.vv[vi]||0;
  if(!holding('elma',2)){const MOUTH=['m0','mA','mE','mI','mO','mU','mM','mF'];
-  if(lv>.12)ST.elma.f=MOUTH[vs]||'mA';else{let gap=0;for(let j=vi;j>vi-60&&j>0;j--){if(P.vl[j]>30)break;gap++;}
+  if(lv>.12)ST.elma.f=(lv>.85&&I>.75&&(vs===1||vs===4))?'sing':(MOUTH[vs]||'mA');else{let gap=0;for(let j=vi;j>vi-60&&j>0;j--){if(P.vl[j]>30)break;gap++;}
    ST.elma.f=(gap>=60&&I>.5)?((beatN%4===0)?'clap':'m0'):'m0';}}
 }
 function rise(t){ACT.lastRise=t;ACT.lowSince=0;setF('padin','jump',.5,2);setF('ard','jump',.5,2);setF('mike','armsup',.6,2);setF('nat','hands',.5,2);burst(50);flashA=1;}
@@ -599,7 +599,7 @@ const BANDACT=[
   ['🙏','Terima kasih',ACTIONS.thanks]]],
  ['elma','ELMA','#6f7d3c',[
   ['👋','Lambai',()=>HB('elma','wave',2)],['💖','Love',()=>HB('elma','heart',2.2)],['👉','Tunjuk',()=>HB('elma','point',2)],['🎤','Hulur mic',()=>HB('elma','reach',2.4)],
-  ['👏','Tepuk',()=>rep('elma',['clap','m0'],5,.28)],['🎶','Nyanyi',()=>seq('elma',Array.from({length:14},()=>['mA','mE','mO','mI','mU','mA'][Math.random()*6|0]),.18)],['🥹','Emosi',()=>HB('elma','emo',2.4)],['🙇','Tunduk',()=>HB('elma','bow',2.2)]]],
+  ['👏','Tepuk',()=>rep('elma',['clap','m0'],5,.28)],['🎶','Nyanyi',()=>seq('elma',[...Array.from({length:10},()=>['mA','mE','mO','mI','mU','mA'][Math.random()*6|0]),'sing','sing','sing','sing'],.18)],['🥹','Emosi',()=>HB('elma','emo',2.4)],['🙇','Tunduk',()=>HB('elma','bow',2.2)]]],
  ['mike','MIKE','#8a5a2b',[
   ['🥁','Drum solo',ACTIONS.drum],['💥','Crash!',()=>{rep('mike',['crU','crH'],3,.17);flashA=.4;}],['🔄','Pusing kayu',()=>HB('mike','twirl',1.8)],['🙌','Angkat tangan',()=>HB('mike','armsup',2)],
   ['👉','Tunjuk',()=>HB('mike','point',2)],['🧍','Berdiri',()=>HB('mike','stand',2.2)]]],
