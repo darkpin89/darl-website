@@ -32,7 +32,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd23f;z-index:7;background:#05020a}
 </style></head>
 <body>
-<div id="lp"><h3>🎸 BAND</h3>
+<div id="lp"><button id="showbtn" class="ab" style="width:100%;flex-direction:row;gap:10px;padding:12px;font-size:15px;margin-bottom:4px"><b>⏻</b><span id="showtxt">BAND OFF · tekan untuk naik pentas</span></button>
+ <h3>🎸 BAND</h3>
  <div id="bandui"></div>
  <h3>🎥 KAMERA</h3>
  <div class="g4" id="camui"></div>
@@ -149,7 +150,7 @@ async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
  stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
-function play(){if(!P.buf||P.playing)return;audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
+function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
  P.gain.gain.value=$('vol').value/100;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
@@ -174,6 +175,7 @@ function idle(dt){const now=clk();IDLE.k+=dt;const per=1.15;
    if(now>IDLE.next[k]){IDLE.next[k]=now+5+Math.random()*7;if(!holding(k,1)){const g=IDLE.ges[k];setF(k,g[Math.random()*g.length|0],1.3+Math.random()*.6,1);}}}}}
 function step(dt){
  for(const k in ST){const s=ST[k];s.bob*=Math.pow(.02,dt);s.sq*=Math.pow(.004,dt);}
+ stepShow(dt);
  if(!P.playing&&!P.ended){idle(dt);return;}
  const C=P.C;if(!C)return;const t=songT(),t0=P.lastT;P.lastT=t;const I=Iat(t);
  if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,99,9);
@@ -331,12 +333,43 @@ function stageBG(){if(BGC)return BGC;const c=document.createElement('canvas');c.
  BGC=c;return c;}
 let DL=null;function darlLogo(){if(DL&&DL.k===L.sh&&DL.f===document.fonts.check('10px "Lilita One"'))return DL.c;const px=Math.round(L.sh*.62),c=document.createElement('canvas');c.width=L.sw;c.height=L.sh;const x=c.getContext('2d');
  x.font=`${px}px Lilita One, Arial Black, system-ui`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#ff9d2e';x.shadowBlur=34;x.fillStyle='#ffcf6a';x.fillText('DARL',c.width/2,c.height/2);DL={k:L.sh,c,f:document.fonts.check('10px "Lilita One"')};return c;}
-function drawMember(m,I,pulse){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&s.pri>0){s.pri=0;}
- const meta=META[m.k]&&META[m.k][f]?META[m.k][f]:META[m.k][m.base],img=spr(m.k,META[m.k][f]?f:m.base);if(!meta||!img)return;
- ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.1+.16*I+.14*pulse;const pg=ctx.createRadialGradient(m.x,m.y,6,m.x,m.y,170*m.s);pg.addColorStop(0,'#ffd9a0');pg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=pg;ctx.fillRect(m.x-200,m.y-90,400,150);ctx.restore();
+// ================= BAND ON / OFF: walk on and off the stage =================
+const SHOW={on:false,light:0};
+const SIDE={ard:-1,nat:-1,elma:-1,mike:1,padin:1};          // -1 = enters from the left, 1 = from the right
+const ORDER_IN=['ard','mike','nat','padin','elma'],ORDER_OUT=['elma','padin','nat','mike','ard'];
+const WK={};for(const m of BAND)WK[m.k]={st:'out',x:0,dir:1,t:0,a:0,ph:0};
+const WSPD=330;   // walking speed, canvas px / s
+function showOn(){if(SHOW.on)return;SHOW.on=true;ORDER_IN.forEach((k,i)=>{const w=WK[k],m=BAND.find(b=>b.k===k);if(w.st==='in')return;
+  if(w.st==='out')w.x=SIDE[k]<0?-170:W+170;w.dir=SIDE[k]<0?1:-1;w.st='walkin';w.t=-.6-i*.75;});showUI();}
+function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_OUT.forEach((k,i)=>{const w=WK[k];if(w.st==='out')return;w.st='leave';w.t=-i*.45;});showUI();}
+function bandReady(){return BAND.every(m=>WK[m.k].st==='in');}
+function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW.on?3:1.5));
+ for(const m of BAND){const w=WK[m.k];w.t+=dt;
+  if(w.st==='walkin'){if(w.t<0)continue;const d=m.x-w.x;const st=WSPD*dt;w.ph+=dt*8.5;if(Math.abs(d)<=st){w.x=m.x;w.st='arrive';w.t=0;}else w.x+=Math.sign(d)*st;}
+  else if(w.st==='arrive'){if(w.t>.8){w.st='fadein';w.t=0;}}
+  else if(w.st==='fadein'){w.a=Math.min(1,w.t/.35);if(w.a>=1){w.st='in';}}
+  else if(w.st==='leave'){if(w.t<0)continue;w.a=Math.max(0,1-w.t/.3);if(w.a<=0){w.st='bye';w.t=0;w.x=m.x;}}
+  else if(w.st==='bye'){if(w.t>.7){w.st='walkout';w.t=0;w.dir=SIDE[m.k]<0?-1:1;}}
+  else if(w.st==='walkout'){w.ph+=dt*8.5;w.x+=w.dir*WSPD*dt;if(w.x<-180||w.x>W+180){w.st='out';w.a=0;}}}}
+function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.k,f);if(!meta||!img)return;const w=WK[m.k];
+ const bob=(f[0]==='w'&&f.length===2)?Math.abs(Math.sin(w.ph*Math.PI/2))*5:0;
+ ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w.x,m.y-2,60*m.s,11*m.s,0,0,7);ctx.fill();
+ ctx.translate(w.x,m.y-bob);ctx.scale(dir*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+function drawMember(m,I,pulse){const w=WK[m.k];
+ if(w.st==='out')return;
+ if(w.st==='in'){drawPerf(m,I,pulse,1);return;}
+ if(w.st==='walkin'||w.st==='walkout'){if(w.st==='walkin'&&w.t<0)return;drawWalker(m,'w'+(1+(Math.floor(w.ph)%4)),w.dir,1);return;}
+ if(w.st==='arrive'){drawWalker(m,w.t<.45?'wwave':'idle',1,1);return;}
+ if(w.st==='bye'){drawWalker(m,'wwave',1,1);return;}
+ // crossfade between the standing (walk-sheet) frame and the performance frame
+ drawWalker(m,'idle',1,1-w.a);drawPerf(m,I,pulse,w.a);}
+function drawPerf(m,I,pulse,alpha){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&s.pri>0){s.pri=0;}
+ ctx.save();ctx.globalAlpha=alpha;
+ const meta=META[m.k]&&META[m.k][f]?META[m.k][f]:META[m.k][m.base],img=spr(m.k,META[m.k][f]?f:m.base);if(!meta||!img){ctx.restore();return;}
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(.1+.16*I+.14*pulse)*alpha;const pg=ctx.createRadialGradient(m.x,m.y,6,m.x,m.y,170*m.s);pg.addColorStop(0,'#ffd9a0');pg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=pg;ctx.fillRect(m.x-200,m.y-90,400,150);ctx.restore();
  ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(m.x,m.y-2,78*m.s,13*m.s,0,0,7);ctx.fill();
  const bob=s.bob*s.bob*(m.k==='mike'?2:5),sq=s.sq*.045,sx=m.s*(1+sq),sy=m.s*(1-sq);
- ctx.save();ctx.translate(m.x,m.y-bob*m.s);ctx.scale(m.flip?-sx:sx,sy);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+ ctx.save();ctx.translate(m.x,m.y-bob*m.s);ctx.scale(m.flip?-sx:sx,sy);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();ctx.restore();}
 function bigOf(u){return u&&u.coins>0?1+Math.min(.6,Math.log10(1+u.coins)*.15):1;}  // 10 coin ≈1.16x, 100 ≈1.3x, 1000 ≈1.45x
 // row right under the stage: top 3 gifters (left) and top 3 likers (right)
 function topLists(){const all=[...USERS.values()];const G=all.filter(u=>u.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
@@ -392,12 +425,13 @@ function draw(){
  ctx.restore();
  // beams
  ctx.save();ctx.globalCompositeOperation='lighter';const cols=['#ff5a3c','#3cb4ff','#ffd23f','#b56cff','#9be564'];const beatN=P.C?Math.floor((t-(P.C.beats[0]||0))/(P.beat||.5)):0;
- for(let i=0;i<6;i++){const lx=90+i*180,sw=Math.sin(clk()*.8+i*1.3)*.4,col=cols[((i+Math.floor(beatN/4))%5+5)%5];const a=(.05+.15*I+.12*pulse)*(P.playing?1:.7);
+ for(let i=0;i<6;i++){const lx=90+i*180,sw=Math.sin(clk()*.8+i*1.3)*.4,col=cols[((i+Math.floor(beatN/4))%5+5)%5];const a=(.05+.15*I+.12*pulse)*(P.playing?1:.7)*(.25+.75*SHOW.light);
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
  ctx.save();ctx.translate(0,POS.band);for(const m of BAND)drawMember(m,I,pulse);ctx.restore();
  ctx.restore(); // camera
+ if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
  for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=1/60;if(p.life<=0||p.y>H){FX.splice(i,1);continue;}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-3,p.w,6);ctx.restore();}
  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=FW.length-1;i>=0;i--){const p=FW[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.life-=1/60;if(p.life<=0){FW.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();}ctx.restore();
@@ -618,6 +652,8 @@ const BANDACT=[
    b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});d.appendChild(r);}})();
 document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();const f=ACTIONS[b.dataset.a];if(f)f();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
 $('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')ACTIONS.led();});
+function showUI(){const b=$('showbtn');if(!b)return;b.classList.toggle('on',SHOW.on);$('showtxt').textContent=SHOW.on?'BAND ON · tekan untuk turun pentas':'BAND OFF · tekan untuk naik pentas';}
+$('showbtn').onclick=()=>{audio();SHOW.on?showOff():showOn();};
 function setLayout(h){SH=h;try{localStorage.setItem('darlStageSH',h);}catch(e){}layout();$('lay1').classList.toggle('y',SH===1080);$('lay43').classList.toggle('y',SH===810);}
 $('lay1').onclick=()=>setLayout(1080);$('lay43').onclick=()=>setLayout(810);setLayout(SH);
 (async()=>{try{document.fonts&&await Promise.race([document.fonts.load('44px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]);}catch(e){}fit();renderSongs();ppUI();await loadSprites();$('load').remove();requestAnimationFrame(loop);loadSong(0).catch(()=>{});})();
