@@ -294,7 +294,7 @@ function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance
   likeTotal+=ev.count||1;if(likeTotal>=likeNext){likeNext+=100;setF('nat','wave',1.4,3);}}
  else if(ev.type==='follow'){const c=seat(u,true);c.hand=1;setF('elma','point',1.6,3);toast(u,'➕ follow DARL!','#3cb4ff');}
  else if(ev.type==='share'){seat(u);setF('ard','thumb',1.5,3);toast(u,'↗ kongsi live ini!','#9be564');}
- else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;GQ.push({u,ev,coins,fx:giftFx(u,ev)});}
+ else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet')GQ.push({u,ev,coins,fx});}
 }
 let likeTotal=0,likeNext=100;
 // ===== interactive gifts: specific TikTok gifts trigger their own scene (name matched, case-insensitive) =====
@@ -319,6 +319,20 @@ function fanPalette(u){const P=[['#f2f2f2','#7fa7d6'],['#f4a7c3','#2a2a33'],['#5
 function seatPos(u){if(u._vt&&performance.now()-u._vt<400)return {x:u._vx,y:POS.crowd+u._vy+(u._vr||50)*2+40};const c=CROWD.find(c=>c.u===u);
  if(c&&c._hy!=null)return {x:c.slot.x,y:POS.crowd+c._hy+c._r+70*c.slot.s};return {x:540,y:H-120};}
 function stageAbs(yLocal){return POS.stage+POS.band+yLocal;}
+// ================= ROSE (1 coin): viewer throws a rose that lands anywhere on the stage floor =================
+const ROSES=[],ROSE_MAX=80;let ROSE_IMG=null;
+function roseImg(){return ROSE_IMG||(ROSE_IMG=txt('🌹','64px system-ui','#fff'));}
+function throwRose(u){const c=SEATS.find(c=>c.u===u);const x0=c?(c._bx??c.slot.x):80+Math.random()*(W-160),y0=POS.crowd+(c&&c._hy!=null?c._hy:120);
+ const lx=70+Math.random()*(W-140),ly=L.floorTop+Math.random()*(L.yF+60-L.floorTop);   // landing spot in band-local floor coords
+ ROSES.push({x0,y0,lx,ly,t0:clk(),dur:.85+Math.random()*.35,h:180+Math.random()*160,spin:(Math.random()<.5?-1:1)*(6+Math.random()*6),rot:Math.random()*6.28,
+  land:(Math.random()-.5)*2.4,s:.42+Math.random()*.14,fly:true,fade:0});
+ const alive=ROSES.filter(r=>!r.fade);if(alive.length>ROSE_MAX)for(const r of alive.slice(0,alive.length-ROSE_MAX))r.fade=clk();}
+function roseStep(){const now=clk();for(let i=ROSES.length-1;i>=0;i--){const r=ROSES[i];if(r.fly&&now-r.t0>=r.dur)r.fly=false;if(r.fade&&now-r.fade>.6)ROSES.splice(i,1);}}
+function drawRose(x,y,rot,s,a,flat){const im=roseImg(),w=im.width*s,h=im.height*s;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);if(flat)ctx.scale(1,.72);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();}
+function drawRosesFloor(){const now=clk();for(const r of ROSES){if(r.fly)continue;const a=r.fade?Math.max(0,1-(now-r.fade)/.6):1;
+ ctx.globalAlpha=.25*a;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(r.lx,r.ly+6,18*r.s*2,5,0,0,7);ctx.fill();ctx.globalAlpha=1;drawRose(r.lx,r.ly,r.land,r.s,a,true);}}
+function drawRosesFlying(){const now=clk(),off=POS.stage+POS.band;for(const r of ROSES){if(!r.fly)continue;const k=Math.min(1,(now-r.t0)/r.dur);
+ const x=r.x0+(r.lx-r.x0)*k,y=r.y0+(r.ly+off-r.y0)*k-r.h*4*k*(1-k);drawRose(x,y,r.rot+r.spin*k*r.dur,r.s*(1.15-.15*k),1,false);}}
 function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x-150,ty=stageAbs(e.y+26);
  const f={u,kind,x:sp.x,y:sp.y,path:[[sp.x,stageAbs(SH)+40],[tx,stageAbs(SH)-30],[tx,ty]],st:'walk',t:0,ph:0,dir:Math.sign(tx-sp.x)||1,home:sp,act:null};
  u._onstage=true;FANS.push(f);}
@@ -364,6 +378,7 @@ function hmRing(x,y,r){const t=performance.now()/1000;ctx.save();
  for(let i=0;i<3;i++){const a=t*1.6+i*2.094;dtxt('✦',`${Math.round(r*.32)}px system-ui`,'#fff3b0',x+Math.cos(a)*(r+r*.2),y+Math.sin(a)*(r+r*.2));}
  dtxt('💖',`${Math.round(r*.55)}px system-ui`,'#fff',x+r*.72,y+r*.72);ctx.restore();}
 const GIFTFX={
+ rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>throwRose(u),40+i*110);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
   if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
@@ -374,7 +389,7 @@ const GIFTFX={
   for(const [k,f] of [['nat','hands'],['mike','armsup'],['padin','point'],['ard','thumb']])if(memIn(k))setF(k,f,2,3);
   ledShow('👏 '+u.name+' bagi tepukan! 👏','#ffd23f',4);}
 };
-function giftFx(u,ev){const k=String(ev.gift||'').toLowerCase().replace(/[^a-z0-9]/g,'');const f=GIFTFX[k];if(f){try{f(u,ev.count||1);}catch(e){}return true;}return false;}
+function giftFx(u,ev){const k=String(ev.gift||'').toLowerCase().replace(/[^a-z0-9]/g,'');const f=GIFTFX[k];if(f){let r;try{r=f(u,ev.count||1);}catch(e){}return r==='quiet'?'quiet':true;}return false;}
 function runGifts(){const now=performance.now();if(gCard&&now<gCard.until)return;gCard=null;const g=GQ.shift();if(!g)return;const {u,ev,coins}=g;
  const tier=coins>=1000?4:coins>=100?3:coins>=10?2:1;const col=['#fff','#ff8fd0','#ffd23f','#3cb4ff','#ff5a3c'][tier];
  gCard={u,text:`${ev.gift||'Gift'} ×${ev.count||1}`,col,tier,until:now+(tier>=3?4200:2600),t0:now};
@@ -713,7 +728,7 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- ctx.save();ctx.translate(0,POS.band);drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
+ ctx.save();ctx.translate(0,POS.band);roseStep();drawRosesFloor();drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
@@ -724,7 +739,7 @@ function draw(){
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt(h.e||'❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
  ctx.restore();
- drawFans();
+ drawFans();drawRosesFlying();
  if(strobeUntil>performance.now()&&(performance.now()/70|0)%2===0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,W,H);}
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
  ctx.save();ctx.translate(0,POS.hud);
