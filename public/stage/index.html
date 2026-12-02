@@ -56,6 +56,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="row" style="gap:5px;flex-wrap:wrap"><label class="small" style="opacity:1;display:flex;gap:5px;align-items:center"><input type="checkbox" id="sbHold" checked> Tahan — umum selepas lagu habis</label></div>
  <div class="row" style="gap:5px;margin-top:5px"><button class="btn y" id="sbNow" style="flex:1;margin:0">📢 Umum sekarang (<span id="sbN">0</span>)</button><button class="btn" id="sbTest" style="margin:0" title="Tambah sokongan contoh">🧪 Uji</button><button class="btn" id="sbClr" style="margin:0" title="Kosongkan giliran">🗑</button></div>
  <div id="sbList" style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px;max-height:110px;overflow:auto"></div>
+ <details id="sbHistBox" style="margin:0 0 6px"><summary class="small" style="opacity:1;cursor:pointer">🔁 Umum semula (sejarah: <span id="sbHN">0</span>)</summary><div id="sbHist" style="display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:140px;overflow:auto"></div></details>
  <h3>💬 KOMEN TERBARU <span style="opacity:.5;letter-spacing:0">(klik = isi ID untuk balas)</span></h3>
  <div id="rcList" style="display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto;margin-bottom:6px"><div class="small">Komen terbaru akan muncul di sini — klik untuk pilih.</div></div>
  <h3>🎸 BAND</h3>
@@ -473,11 +474,13 @@ function drawReply(){const R0=RC.cur;if(!R0)return;const now=clk(),age=now-R0.t0
  if(R0.who!=='darl'){ctx.font='700 15px system-ui';ctx.fillStyle='#a07a10';ctx.textAlign='right';ctx.fillText('— '+RC_WHO.find(w=>w[0]===R0.who)[1],x+W0-pad,yy+2);}
  ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 // ================= SOCIABUZZ: supports are held, then MC Leychi announces them (with voice) after the song =================
-const SB={q:[],seen:[],busy:false,cur:null,force:false,ready:null,last:0,next:0};try{SB.q=JSON.parse(localStorage.getItem('darlSBq')||'[]');SB.seen=JSON.parse(localStorage.getItem('darlSBseen')||'[]');}catch(e){}
+const SB={hist:[],q:[],seen:[],busy:false,cur:null,force:false,ready:null,last:0,next:0};try{SB.q=JSON.parse(localStorage.getItem('darlSBq')||'[]');SB.seen=JSON.parse(localStorage.getItem('darlSBseen')||'[]');SB.hist=JSON.parse(localStorage.getItem('darlSBhist')||'[]');}catch(e){}
 const sbSave=()=>{try{localStorage.setItem('darlSBq',JSON.stringify(SB.q));}catch(e){}sbRender();};
 function sbMoney(d){const a=Number(d.amount)||0,c=(d.currency||'').toUpperCase();if(c==='MYR'||c==='RM')return 'RM'+(a%1?a.toFixed(2):a);if(c==='IDR')return 'Rp'+a.toLocaleString('id-ID');if(c==='USD')return '$'+a;return (c?c+' ':'')+a;}
 function sbRender(){const n=$('sbN');if(!n)return;n.textContent=SB.q.length;const L=$('sbList');L.innerHTML='';
  for(const d of SB.q){const r=document.createElement('div');r.className='small';r.style.cssText='opacity:1;background:#ffffff10;border-radius:6px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const b=document.createElement('b');b.textContent=d.name+' · '+sbMoney(d)+' ';r.appendChild(b);r.appendChild(document.createTextNode(d.message||''));L.appendChild(r);}
+ const H=$('sbHist');H.innerHTML='';$('sbHN').textContent=SB.hist.length;
+ for(const d of SB.hist){const b=document.createElement('button');b.className='btn';b.style.cssText='margin:0;text-align:left;padding:5px 8px;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const n=document.createElement('b');n.textContent='🔁 '+d.name+' · '+sbMoney(d)+' ';b.appendChild(n);b.appendChild(document.createTextNode(d.message||''));b.title='Umum semula sekarang';b.onclick=()=>sbReplay(d);H.appendChild(b);}
  $('sbStat').textContent=SB.ready===true?'● bersambung':SB.ready===false?'○ belum disetup':'…';$('sbStat').style.color=SB.ready?'#9be564':'#ffb0a0';}
 async function sbPoll(){try{const r=await fetch('/stage/sb',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();SB.ready=!!j.ready;
   let add=0;for(const d of j.items||[]){if(SB.seen.includes(d.id)||SB.q.some(x=>x.id===d.id))continue;SB.seen.push(d.id);if(Date.now()-(d.t||0)>12*3600e3)continue;SB.q.push(d);add++;}
@@ -502,7 +505,8 @@ async function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true
  try{let i=0;const nx=()=>{if(i>=parts.length){end();return;}const a=new Audio();a.referrerPolicy='no-referrer';a.volume=sbVol();a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ms&q='+encodeURIComponent(parts[i++]);a.onended=()=>setTimeout(nx,120);a.onerror=()=>{if(i===1)sbBrowserVoice(parts,end);else setTimeout(nx,120);};a.play().catch(()=>{});};nx();return;}catch(e){}
  sbBrowserVoice(parts,end);}
 function sbBrowserVoice(parts,end){try{speechSynthesis.cancel();const v=sbVoice();let i=0;const nx=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';u.volume=sbVol();u.onend=()=>setTimeout(nx,150);u.onerror=()=>setTimeout(nx,150);speechSynthesis.speak(u);};nx();}catch(e){end();}}
-function sbAnnounce(){const d=SB.q.shift();sbSave();if(!d){SB.force=false;return;}SB.busy=true;
+function sbReplay(d){SB.q.unshift({...d,id:String(d.id).replace(/-r\d+$/,'')+'-r'+Date.now(),replay:true});SB.force=true;SB.next=0;sbSave();}
+function sbAnnounce(){const d=SB.q.shift();if(d&&!d.replay){SB.hist=[d,...SB.hist.filter(x=>x.id!==d.id)].slice(0,30);try{localStorage.setItem('darlSBhist',JSON.stringify(SB.hist));}catch(e){}}sbSave();if(!d){SB.force=false;return;}SB.busy=true;
  const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message||'');
  SB.cur={d,amt,t0:clk(),speaking:true};burst(90);cheer(.8);for(const c of CROWD)c.jump=1;if(memIn('elma'))setF('elma','heart',3,4);if(memIn('padin'))setF('padin','point',2,3);
  crewGo('leychi',[['walk',W/2-210],['pose','a1',1.4,'Ada sokongan masuk! ✨'],['pose','a2',2.6,'Terima kasih '+d.name+'! 🙏'],['pose','a3',2,'Beri tepukan! 👏'],['pose','a4',1.2]]);
