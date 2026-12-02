@@ -435,9 +435,14 @@ function wrapLines(text,font,maxW,maxL){ctx.font=font;const words=text.split(/\s
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function drawReply(){const R0=RC.cur;if(!R0)return;const now=clk(),age=now-R0.t0;if(age>R0.dur){RC.cur=null;return;}
  const nat=BAND.find(b=>b.k==='nat'),mike=BAND.find(b=>b.k==='mike');
- const cx=(memX('nat')+memX('mike'))/2,W0=Math.min(430,Math.max(240,(mike.x-nat.x)-40)),pad=16;
+ const cx=(memX('nat')+memX('mike'))/2,WMAX=Math.min(430,Math.max(240,(mike.x-nat.x)-40)),pad=16;
  const qF='500 19px system-ui',tF='800 27px system-ui',nF='700 17px system-ui';
- const ql=R0.q?wrapLines('“'+R0.q+'”',qF,W0-pad*2-44,2):[],tl=wrapLines(R0.text,tF,W0-pad*2,4);
+ const ql=R0.q?wrapLines('“'+R0.q+'”',qF,WMAX-pad*2-34,2):[],tl=wrapLines(R0.text,tF,WMAX-pad*2,4);
+ // shrink the bubble to fit its text
+ const mw=(lines,font)=>{ctx.font=font;return Math.max(0,...lines.map(l=>ctx.measureText(l).width));};
+ let need=mw(tl,tF);if(ql.length)need=Math.max(need,mw(ql,qF)+34);if(R0.u){ctx.font=nF;need=Math.max(need,ctx.measureText('@'+String(R0.u.id||R0.u.name||'').slice(0,20)).width+34);}
+ if(R0.who!=='darl'){ctx.font='700 15px system-ui';need=Math.max(need,ctx.measureText('— '+RC_WHO.find(w=>w[0]===R0.who)[1]).width);}
+ const W0=Math.min(WMAX,Math.max(150,Math.ceil(need)+pad*2));
  const H0=pad+(R0.u?26:0)+ql.length*23+(ql.length?10:0)+tl.length*33+pad+(R0.who!=='darl'?20:0);
  const yTop=stageAbs(L.yB)-H0-150;   // in the gap between keyboard and drums, under the LED
  const k=Math.min(1,age/.25),out=Math.max(0,1-(R0.dur-age)/.4),sc=(.6+.4*(1-Math.pow(1-k,3)))*(1-out*.15);
