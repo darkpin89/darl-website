@@ -41,9 +41,13 @@ export async function POST(req: Request) {
   // retries of the same delivery share id + created_at; a new Test Notification gets a new created_at (or we tag it)
   const created = str(body.created_at, 40);
   const key = `${item.id}|${created}`;
-  const fresh = await redis("SET", `${SB_QUEUE}:seen:${key}`, "1", "NX", "EX", 600);
-  if (fresh !== "OK") return ok("OK");
-  item.id = `${item.id}-${created || item.t}`;
+  const isTest = item.test || /@example\.com$/i.test(String(body.email_supporter || ""));
+  if (!isTest) {
+    const fresh = await redis("SET", `${SB_QUEUE}:seen:${key}`, "1", "NX", "EX", 600);
+    if (fresh !== "OK") return ok("OK");
+  }
+  if (isTest) item.t = Date.now();
+  item.id = isTest ? `${item.id}-test-${Date.now()}` : `${item.id}-${created || item.t}`;
   await redis("RPUSH", SB_QUEUE, JSON.stringify(item));
   await redis("LTRIM", SB_QUEUE, -100, -1);
   await redis("EXPIRE", SB_QUEUE, 7 * 86400);
