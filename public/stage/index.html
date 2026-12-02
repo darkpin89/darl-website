@@ -72,6 +72,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div id="songs"></div>
   <button class="btn y" id="dpick" style="display:block;width:100%;margin-top:6px">📂 MUAT FOLDER LAGU (Choreo Maker)</button><input type="file" id="dfile" webkitdirectory multiple style="display:none">
   <button class="btn" id="reopen" style="display:none;width:100%"></button>
+  <button class="btn g" id="drefresh" style="display:none;width:100%;margin-top:4px">🔄 REFRESH FOLDER (lagu baharu)</button>
   <div id="dmsg" class="small"></div>
   <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 SATU LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
   <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
@@ -693,19 +694,28 @@ function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('darlStage'
 async function kvSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=r;});}
 async function kvGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
 function setFolderSongs(name,items){
+ const curK=SONGS[P.i]&&SONGS[P.i].k;const before=new Set(SONGS.filter(x=>x.dir).map(x=>x.k));
  for(let i=SONGS.length-1;i>=0;i--)if(SONGS[i].dir)SONGS.splice(i,1);
  const byBase={};for(const it of items){const base=it.name.replace(/\.[^.]+$/,'');(byBase[base]=byBase[base]||{})[AUD.test(it.name)?'a':(/\.json$/i.test(it.name)?'j':'x')]=it;}
  let full=0,appr=0;
  Object.keys(byBase).sort().forEach(base=>{const b=byBase[base];if(!b.a)return;if(b.j)full++;else appr++;
   SONGS.push({k:'dir:'+base,t:base,dir:true,full:!!b.j,getFile:b.a.get,getJson:b.j?b.j.get:null});});
- $('dmsg').textContent=`📂 ${name}: ${full} lagu sync penuh ✔${appr?`, ${appr} lagu anggaran ~ (jalankan run.bat untuk sync penuh)`:''}`;renderSongs();}
-async function readDirHandle(h){const items=[];for await(const [n,e] of h.entries()){if(e.kind==='file'&&(AUD.test(n)||/\.json$/i.test(n)))items.push({name:n,get:()=>e.getFile()});}setFolderSongs(h.name,items);}
+ const added=before.size?SONGS.filter(x=>x.dir&&!before.has(x.k)).length:0;
+ if(curK){const ni=SONGS.findIndex(x=>x.k===curK);if(ni>=0)P.i=ni;}   // keep pointing at the song that is playing
+ $('dmsg').textContent=`📂 ${name}: ${full} lagu sync penuh ✔${appr?`, ${appr} lagu anggaran ~ (jalankan run.bat untuk sync penuh)`:''}${before.size?` · ${added} lagu baharu ditambah`:''}`;renderSongs();}
+let CURDIR=null;
+async function readDirHandle(h){CURDIR=h;$('drefresh').style.display='';const items=[];for await(const [n,e] of h.entries()){if(e.kind==='file'&&(AUD.test(n)||/\.json$/i.test(n)))items.push({name:n,get:()=>e.getFile()});}setFolderSongs(h.name,items);}
 async function pickFolder(){
  if(window.showDirectoryPicker){try{const h=await showDirectoryPicker({id:'darl-songs',mode:'read'});await kvSet('songDir',h);await readDirHandle(h);$('reopen').style.display='none';}catch(e){if(e.name!=='AbortError')$('dmsg').textContent='Tak dapat buka folder: '+e.message;}}
  else $('dfile').click();}
 $('dfile').onchange=e=>{const fs=[...e.target.files];if(!fs.length)return;const name=(fs[0].webkitRelativePath||'').split('/')[0]||'folder';
  setFolderSongs(name,fs.filter(f=>AUD.test(f.name)||/\.json$/i.test(f.name)).map(f=>({name:f.name,get:async()=>f})));e.target.value='';};
 $('dpick').onclick=pickFolder;
+// re-read the same folder (new songs / new .json from Choreo Maker) without reloading the page — playback is not interrupted
+$('drefresh').onclick=async()=>{const h=CURDIR||await kvGet('songDir');if(!h){$('dmsg').textContent='Muat folder dulu.';return;}
+ try{let ok=(await h.queryPermission({mode:'read'}))==='granted';if(!ok)ok=(await h.requestPermission({mode:'read'}))==='granted';if(!ok){$('dmsg').textContent='Kebenaran folder ditolak.';return;}
+  $('drefresh').textContent='🔄 Membaca folder…';await readDirHandle(h);}catch(e){$('dmsg').textContent='Tak dapat refresh: '+e.message;}
+ $('drefresh').textContent='🔄 REFRESH FOLDER (lagu baharu)';};
 $('reopen').onclick=async()=>{const h=await kvGet('songDir');if(!h)return;try{if((await h.requestPermission({mode:'read'}))==='granted'){await readDirHandle(h);$('reopen').style.display='none';}}catch(e){$('dmsg').textContent='Pilih folder semula.';}};
 (async()=>{try{const h=await kvGet('songDir');if(h){$('reopen').style.display='';$('reopen').textContent='🔁 Buka semula folder "'+h.name+'"';}}catch(e){}})();
 async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
