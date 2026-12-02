@@ -357,12 +357,35 @@ function yanieRoses(){const live=ROSES.filter(r=>!r.fly&&!r.fade);if(live.length
 const ESPQ=[],ESPF=[],ESPB=[];
 const ESP_Y=()=>L.yF+44;   // he walks along the front edge of the stage
 function seatPos(u){const c=SEATS.find(c=>c.u===u);if(!c||c._hy==null)return null;return {x:c._bx??c.slot.x,y:POS.crowd+c._hy,r:c._r||36};}
-function espStart(){if(!ESPQ.length||(CRW.abgmat&&CRW.abgmat.st))return;crewGo('abgmat',[['do',espNext]]);}
-function espNext(){const c=CRW.abgmat;if(!c)return;const u=ESPQ.shift();if(!u)return;const p=seatPos(u);const x=Math.max(90,Math.min(W-90,p?p.x:W/2));const first=!c.served;c.served=1;
- c.script.splice(c.si+1,0,['walk',x,ESP_Y()],['pose','a2',.7,(first?'Espresso untuk ':'Satu lagi untuk ')+u.name.slice(0,12)+' ☕'],['do',()=>espThrow(u)],['pose','a1',.6],['do',espNext]);}
-function espThrow(u){const c=CRW.abgmat;if(!c)return;const [y,s0]=crewYS(c);const p=seatPos(u)||{x:c.x,y:POS.crowd+120,r:36};
- ESPF.push({u,x0:c.x-40*s0,y0:stageAbs(y-118*s0),t0:clk(),dur:.7});}
-function espStep(){const now=clk();espStart();for(let i=ESPF.length-1;i>=0;i--){const f=ESPF[i];if(now-f.t0>=f.dur){ESPF.splice(i,1);f.u.pop=performance.now();ESPB.push({u:f.u,t0:now});}}
+// Abg Mat as a free actor in screen coords: enters at the stage front, steps down and walks among the crowd to each gifter
+let AMX=null;
+function amScale(){return crewS()*(AMX&&AMX.inCrowd?.82:1);}
+function espStart(){if(!ESPQ.length||AMX||(CRW.abgmat&&CRW.abgmat.st))return;const side=Math.random()<.5?-1:1;
+ AMX={x:side<0?-150:W+150,y:stageAbs(ESP_Y()),dir:-side,ph:0,frame:'w1',path:[],act:null,t:0,say:null,inCrowd:false,first:true};amNext();}
+function amSay(text,dur=2.2){AMX.say={text,until:clk()+dur};}
+function amSpot(p){const side=p.x>W-140?-1:1;return [p.x+side*(p.r+34),p.y+p.r+70,side];}
+function amNext(){const u=ESPQ.shift();
+ if(!u){const out=AMX.x<W/2?-170:W+170;AMX.path=[[out,AMX.y]];AMX.act='exit';return;}
+ const p=seatPos(u),edge=stageAbs(ESP_Y());
+ if(!p){AMX.path=[[W/2,edge]];AMX.act={u,x:W/2};return;}
+ const [fx,fy,side]=amSpot(p);
+ AMX.path=AMX.inCrowd?[[fx,fy]]:[[Math.max(60,Math.min(W-60,fx)),edge],[fx,fy]];AMX.act={u,face:-side};}
+function amStep(dt){const A=AMX;if(!A)return;const now=clk();
+ if(A.path.length===1&&A.act&&A.act.u){const p=seatPos(A.act.u);if(p){const [fx,fy,side]=amSpot(p);A.path[0]=[fx,fy];A.act.face=-side;}}   // gifter may move (e.g. into the VIP row) while he walks
+ if(A.path.length){const [tx,ty]=A.path[0],dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),sp=WSPD*.6*dt;A.ph+=dt*6.5;A.frame=['w1','w2','w3','w2'][Math.floor(A.ph)%4];if(Math.abs(dx)>2)A.dir=Math.sign(dx);
+  if(d<=sp){A.x=tx;A.y=ty;A.path.shift();if(A.y>stageAbs(ESP_Y())+20)A.inCrowd=true;}else{A.x+=dx/d*sp;A.y+=dy/d*sp;if(A.y>stageAbs(ESP_Y())+20)A.inCrowd=true;}
+  if(!A.path.length){if(A.act==='exit'){AMX=null;return;}A.t=0;A.stage=0;}return;}
+ const u=A.act&&A.act.u;if(!u){amNext();return;}A.t+=dt;
+ if(A.stage===0){A.frame='a2';if(A.act.face)A.dir=A.act.face;amSay((A.first?'Espresso untuk ':'Satu lagi untuk ')+u.name.slice(0,12)+' ☕');A.first=false;A.stage=1;}
+ if(A.stage===1&&A.t>.6){espThrow(u);A.stage=2;}
+ if(A.stage===2&&A.t>1.3){A.frame='a1';A.stage=3;}
+ if(A.stage===3&&A.t>1.7){A.act=null;amNext();}}
+function drawAM(){const A=AMX;if(!A)return;const k=A.frame,meta=META.crew.abgmat&&META.crew.abgmat[k],img=cimg('abgmat',k);if(!meta||!img.complete||!img.naturalWidth)return;
+ const s0=amScale(),walking=k[0]==='w',bob=walking?Math.abs(Math.sin(A.ph*Math.PI/2))*4:0;
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(A.x,A.y-2,55*s0,10*s0,0,0,7);ctx.fill();ctx.translate(A.x,A.y-bob);ctx.scale((walking?A.dir:(A.dir||1))*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
+ if(A.say&&A.say.until>clk())bubbleAt(A.x,A.y-275*s0,A.say.text);}
+function espThrow(u){const s0=amScale();if(!AMX)return;ESPF.push({u,x0:AMX.x+AMX.dir*40*s0,y0:AMX.y-118*s0,t0:clk(),dur:.5});}
+function espStep(){const now=clk();espStart();amStep(Math.min(.05,now-(espStep.last||now)));espStep.last=now;for(let i=ESPF.length-1;i>=0;i--){const f=ESPF[i];if(now-f.t0>=f.dur){ESPF.splice(i,1);f.u.pop=performance.now();ESPB.push({u:f.u,t0:now});}}
  for(let i=ESPB.length-1;i>=0;i--)if(now-ESPB[i].t0>8)ESPB.splice(i,1);}
 function drawEspresso(){const now=clk(),cup=txt('☕','56px system-ui','#fff');
  for(const f of ESPF){const p=seatPos(f.u)||{x:f.x0,y:f.y0+300,r:36};const k=Math.min(1,(now-f.t0)/f.dur);const x=f.x0+(p.x+p.r*.7-f.x0)*k,y=f.y0+(p.y+p.r*.5-f.y0)*k-140*k*(1-k)*4;const s=.7;ctx.drawImage(cup,x-cup.width*s/2,y-cup.height*s/2,cup.width*s,cup.height*s);}
@@ -641,7 +664,7 @@ function meet(k,x,steps,delay=.6){if(!memIn(k))return false;return roam(k,[['fad
 const react=(k,f,secs=1.6)=>()=>{if(memIn(k))setF(k,f,secs,3);};
 const nextTitle=()=>{const typed=($('mctitle')&&$('mctitle').value.trim());if(typed)return typed;const S=SONGS[(P.i+(P.buf&&(P.ended||P.off>0)?1:0))%SONGS.length];return S?S.t:'lagu seterusnya';};
 const KRU={
- abgmat(){const who=rnd(['elma','padin','ard']);const x=memX(who)+(who==='elma'?150:-150);
+ abgmat(){if(AMX)return;const who=rnd(['elma','padin','ard']);const x=memX(who)+(who==='elma'?150:-150);
   const mx=memX(who);meet(who,mx,[['pose','idle',5.8],['pose','r6',1.6]],1.2);
   crewGo('abgmat',[['walk',x],['pose','a1',1.2,'Teh tarik siap! ☕'],['pose','a3',2.2,'Tarik… tarik… 🫖'],['pose','a2',1.6],['say',who,rnd(['Terima kasih Abg Mat! 😋','Sedapnya! 👍','Kurang manis ke ni? 😂'])],['do',react(who,'thumb')],['pose','a4',1.4,'Jemput minum! 😄']]);},
  tiara(){const x=memX('elma')+135;meet('elma',515,[['pose','idle',5.2],['pose','wwave',1.2]],1.4);crewGo('tiara',[['walk',x],['pose','a1',1],['pose','a2',1.8,'Touch up sikit… 💄'],['pose','a3',1.6],['say','elma','Cantik tak? 😊'],['pose','a4',1.4,'Perfect! ✨']]);},
@@ -780,7 +803,7 @@ function draw(){
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt(h.e||'❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
  ctx.restore();
- drawFans();drawRosesFlying();espStep();drawEspresso();
+ drawFans();drawRosesFlying();espStep();drawAM();drawEspresso();
  if(strobeUntil>performance.now()&&(performance.now()/70|0)%2===0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,W,H);}
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
  ctx.save();ctx.translate(0,POS.hud);
