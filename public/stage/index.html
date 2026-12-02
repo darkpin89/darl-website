@@ -107,6 +107,9 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <h3>KEDUDUKAN (naik ↑ / turun ↓)</h3>
   <div id="posui"></div>
   <button class="btn" id="posreset" style="margin-top:4px">↺ Set semula kedudukan</button>
+  <h3>SUSUN CROWD PENONTON</h3>
+  <div id="clui"></div>
+  <button class="btn" id="clreset" style="margin-top:4px">↺ Set semula crowd</button>
   <h3>SAMBUNGAN EVENT TIKTOK</h3>
   <input type="text" id="wsurl" placeholder="ws://localhost:21213/">
   <div class="row" style="margin-top:6px"><button class="btn g" id="wsgo">SAMBUNG</button><button class="btn" id="wsoff">PUTUS</button></div>
@@ -277,13 +280,17 @@ const CROWD=[];const SLOTS=[];
 // viewer avatars sit high, right under the stage: the lower part of the screen is covered by TikTok LIVE comments.
 // Below AV_BOTTOM only plain silhouettes are drawn.
 const AV_BOTTOM=1610;let SEATS=[];
-function buildCrowd(){const old=CROWD.filter(c=>c.u).sort((a,b)=>(b.u.coins||0)-(a.u.coins||0));SLOTS.length=0;CROWD.length=0;
- const y0=SH+292,n=Math.max(2,Math.round((AV_BOTTOM-y0)/105)+1);
- for(let r=0;r<n;r++){const k=r/(n-1),y=y0+(AV_BOTTOM-y0)*k,sc=.86+.22*k,cnt=Math.round(10-2*k);for(let i=0;i<cnt;i++)SLOTS.push({x:(i+.5)*W/cnt+(Math.random()*24-12),y,s:sc,ph:Math.random()*6});}
+// crowd layout (adjustable): size %, width %, extra per row, row gap %, shift x
+const CL={size:100,width:100,cols:0,vgap:100,shift:0};try{Object.assign(CL,JSON.parse(localStorage.getItem('darlCrowdLayout')||'{}'));}catch(e){}
+const hrnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};   // stable jitter so seats don't jump on rebuild
+function buildCrowd(){const oldSeat=new Map();SEATS.forEach((c,i)=>{if(c.u)oldSeat.set(c,i);});const old=[...oldSeat.keys()].sort((a,b)=>(b.u.coins||0)-(a.u.coins||0));SLOTS.length=0;CROWD.length=0;
+ const y0=SH+292,gap=105*CL.vgap/100,n=Math.max(2,Math.floor((AV_BOTTOM-y0)/gap)+1),span=W*CL.width/100,left=(W-span)/2+CL.shift;
+ for(let r=0;r<n;r++){const k=r/(n-1),y=y0+gap*r,sc=(.86+.22*k)*CL.size/100,cnt=Math.max(3,Math.round(10-2*k)+CL.cols);for(let i=0;i<cnt;i++)SLOTS.push({x:left+(i+.5)*span/cnt+(hrnd(r,i)*24-12)*CL.width/100,y,s:sc,ph:hrnd(i,r)*6});}
  for(let y=AV_BOTTOM+125,r=0;y<1990;y+=125,r++){const cnt=7-(r%2);for(let i=0;i<cnt;i++)SLOTS.push({x:(i+.5+(r%2?.5:0))*W/7+(Math.random()*20-10),y,s:1.12+r*.06,ph:Math.random()*6,deco:true});}
  for(const sl of SLOTS)CROWD.push({slot:sl,u:null,jump:0,hand:0,bubble:null});
  SEATS=CROWD.filter(c=>!c.slot.deco);
- const front=SEATS.slice(0,16);for(const o of old){const pool=(o.u.vip?front:SEATS).filter(c=>!c.u);const c=pool.length?pool[Math.random()*pool.length|0]:SEATS.find(c=>!c.u);if(c){c.u=o.u;c.bubble=o.bubble;}}}
+ const front=SEATS.slice(0,16);const left2=[];for(const o of old){const i=oldSeat.get(o);if(i<SEATS.length&&!SEATS[i].u){SEATS[i].u=o.u;SEATS[i].bubble=o.bubble;}else left2.push(o);}
+ for(const o of left2){const pool=(o.u.vip?front:SEATS).filter(c=>!c.u);const c=pool.length?pool[Math.random()*pool.length|0]:SEATS.find(c=>!c.u);if(c){c.u=o.u;c.bubble=o.bubble;}}}
 const USERS=new Map();const AV={};
 // performance: every avatar is drawn once into a small round canvas; frames then just blit it (no clipping, no big-image scaling)
 function roundCanvas(draw){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.beginPath();x.arc(64,64,64,0,7);x.clip();draw(x);return c;}
@@ -1039,6 +1046,12 @@ function posUI(){const d=$('posui');d.innerHTML='';for(const [k,lab] of POSL){co
  d.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>setPos(b.dataset.k,POS[b.dataset.k]+(+b.dataset.d)));}
 function setPos(k,v){POS[k]=Math.max(-500,Math.min(500,v));try{localStorage.setItem('darlStagePos',JSON.stringify(POS));}catch(e){}
  const r=document.querySelector(`input[data-r="${k}"]`);if(r)r.value=POS[k];const b=$('pv_'+k);if(b)b.textContent=POS[k];}
+const CLL=[['size','Saiz avatar',60,150,'%'],['width','Rapat kiri–kanan (lebar crowd)',40,100,'%'],['cols','Bilangan sebaris',-4,5,''],['vgap','Rapat atas–bawah (jarak baris)',60,160,'%'],['shift','Geser kiri–kanan',-200,200,'px']];
+let clT=0;function clSet(k,v){CL[k]=v;try{localStorage.setItem('darlCrowdLayout',JSON.stringify(CL));}catch(e){}const b=$('clv_'+k);if(b)b.textContent=(k==='cols'&&v>0?'+':'')+v+(CLL.find(c=>c[0]===k)[4]);cancelAnimationFrame(clT);clT=requestAnimationFrame(()=>{buildCrowd();});}
+function clUI(){const d=$('clui');d.innerHTML='';for(const [k,lab,mn,mx,u] of CLL){const w=document.createElement('div');w.style.margin='6px 0';
+  w.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small" style="opacity:1">${lab}</span><b id="clv_${k}" style="font-size:12px">${(k==='cols'&&CL[k]>0?'+':'')+CL[k]+u}</b></div><input type="range" min="${mn}" max="${mx}" step="1" value="${CL[k]}" data-cl="${k}">`;d.appendChild(w);}
+ d.querySelectorAll('input[data-cl]').forEach(r=>r.oninput=()=>clSet(r.dataset.cl,+r.value));}
+clUI();$('clreset').onclick=()=>{Object.assign(CL,{size:100,width:100,cols:0,vgap:100,shift:0});clUI();clSet('size',100);};
 posUI();$('posreset').onclick=()=>{for(const [k] of POSL)setPos(k,0);};
 // ================= host action buttons (left panel) =================
 function seq(k,frames,stepS,pri=3){frames.forEach((f,i)=>setTimeout(()=>setF(k,f,stepS+.05,pri),i*stepS*1000));}
