@@ -442,7 +442,7 @@ const GIFTFX={
  espresso(u,count){u.pop=performance.now();for(let i=0;i<Math.min(5,count||1);i++)ESPQ.push(u);espStart();return 'quiet';},
  rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>{u.pop=performance.now();throwRose(u);},40+i*110);return 'quiet';},
  fingerheart(u,count){u.pop=performance.now();const on=memIn;   // Finger Heart (5): band sends a heart back
-  if(on('elma'))setF('elma','heart',1.6,3);if(on('nat'))setF('nat','heart',1.4,2);emoRain('🫶',Math.min(30,8+(count||1)*4),true);return 'quiet';},
+  if(on('elma')){setF('elma','heart',3,3);closeUp('elma',3);}if(on('nat'))setF('nat','heart',1.4,2);emoRain('🫶',Math.min(30,8+(count||1)*4),true);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
   if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
