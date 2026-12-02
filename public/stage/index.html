@@ -379,8 +379,8 @@ function runGifts(){const now=performance.now();if(gCard&&now<gCard.until)return
  const tier=coins>=1000?4:coins>=100?3:coins>=10?2:1;const col=['#fff','#ff8fd0','#ffd23f','#3cb4ff','#ff5a3c'][tier];
  gCard={u,text:`${ev.gift||'Gift'} ×${ev.count||1}`,col,tier,until:now+(tier>=3?4200:2600),t0:now};
  if(g.fx)return;   // gift has its own interactive scene; only the card is shown
- if(tier===1){setF('elma','wave',1.3,3);cheer(.4);}
- if(tier===2){setF('elma','heart',1.6,3);setF('padin','point',1.4,3);ledShow(u.name,col,3);burst(40);cheer(.6);}
+ if(tier===1){setF('elma','wave',1.3,3);}
+ if(tier===2){setF('elma','heart',1.6,3);setF('padin','point',1.4,3);ledShow(u.name,col,3);burst(40);if(coins>=90)cheer(.6);}   // gifts under 90 coins: no auto cheer (use the cheer button)
  if(tier===3){setF('mike','point',1.5,3);setF('elma','point',1.6,3);setF('nat','heart',1.6,3);setF('padin','windU',.25,3);setTimeout(()=>setF('padin','windD',.4,3),260);
   ledShow('TERIMA KASIH '+u.name+'!',col,4);fireworks(5);burst(80);cheer(.9);flashA=1;}
  if(tier===4){for(const [k,f] of [['elma','bow'],['padin','point'],['ard','thumb'],['nat','heart'],['mike','armsup']])setF(k,f,2.4,4);
