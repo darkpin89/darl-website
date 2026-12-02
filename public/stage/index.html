@@ -485,10 +485,17 @@ function sbCan(){if(SB.force)return true;if(!$('sbHold').checked)return true;ret
 const sbBusy=()=>SB.busy||(SB.q.length&&(P.ended||!P.playing)&&!SB.force&&$('sbHold').checked&&sbCan());
 function sbVoice(){const vs=speechSynthesis.getVoices();const pick=f=>vs.filter(f).sort((a,b)=>(a.localService?1:0)-(b.localService?1:0))[0];
  return pick(v=>/^ms/i.test(v.lang))||pick(v=>/^id/i.test(v.lang))||pick(v=>/malay|indonesia/i.test(v.name))||null;}
-function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true;done();}};try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=sbVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';
-  u.rate=1;u.pitch=1.05;u.volume=1;u.onend=end;u.onerror=end;speechSynthesis.speak(u);}catch(e){}setTimeout(end,Math.min(30000,3500+text.length*95));}
+// speak in short chunks (Chrome's Google voices stop on long utterances / emoji); keep refs so callbacks fire
+const SB_UTT=[];
+function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true;done();}};
+ const clean=text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
+ const parts=clean.split(/(?<=[.!?…])\s+/).flatMap(p=>p.length<=140?[p]:p.match(/.{1,140}(\s|$)/g)).map(p=>p.trim()).filter(Boolean);
+ try{speechSynthesis.cancel();SB_UTT.length=0;const v=sbVoice();let i=0;
+  const next=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';
+   u.rate=1;u.pitch=1.05;u.volume=1;u.onend=()=>setTimeout(next,150);u.onerror=()=>setTimeout(next,150);speechSynthesis.speak(u);};
+  next();}catch(e){}setTimeout(end,Math.min(45000,4000+clean.length*110));}
 function sbAnnounce(){const d=SB.q.shift();sbSave();if(!d){SB.force=false;return;}SB.busy=true;
- const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'!'+(d.message?' '+d.name+' kata: '+d.message:'');
+ const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message?'Mesej dari '+d.name+'. '+d.message:'');
  SB.cur={d,amt,t0:clk(),speaking:true};burst(90);cheer(.8);for(const c of CROWD)c.jump=1;if(memIn('elma'))setF('elma','heart',3,4);if(memIn('padin'))setF('padin','point',2,3);
  crewGo('leychi',[['walk',W/2-210],['pose','a1',1.4,'Ada sokongan masuk! ✨'],['pose','a2',2.6,'Terima kasih '+d.name+'! 🙏'],['pose','a3',2,'Beri tepukan! 👏'],['pose','a4',1.2]]);
  setTimeout(()=>sbSpeak(line,()=>setTimeout(()=>{SB.cur.speaking=false;setTimeout(()=>{SB.cur=null;SB.busy=false;SB.next=clk()+1.2;if(!SB.q.length)SB.force=false;},1500);},Math.max(0,(7-(clk()-SB.cur.t0))*1000))),900);}   // card stays at least ~7s
