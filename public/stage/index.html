@@ -498,7 +498,7 @@ const FAKE=['aina_09','farid.kl','miss_syaz','budak_gitar','kak_long','zack_drum
 function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|0);const user={id:n,name:n};
  if(type==='crowd'){for(let i=0;i<10;i++)fake('join');return;}
  const map={join:{type:'join'},chat:{type:'chat',text:['best gila lagu ni!','DARL 🔥🔥','Elma comel','request Lampu Di Lebuhraya!','drummer power'][Math.random()*5|0]},like:{type:'like',count:15},follow:{type:'follow'},share:{type:'share'},
-  g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Kudos for Music',coins:15,count:1},gfh:{type:'gift',gift:'Finger Heart',coins:5,count:1},gapp:{type:'gift',gift:"I'm Yours",coins:10,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
+  g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Kudos for My Star',coins:15,count:1},gfh:{type:'gift',gift:'Finger Heart',coins:5,count:1},gapp:{type:'gift',gift:"I'm Yours",coins:10,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
  onEvent(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
