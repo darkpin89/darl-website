@@ -39,6 +39,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="g4" id="rehatui"></div>
  <h3>🎬 KRU</h3>
  <div class="g4" id="kruui"></div>
+ <div style="margin-top:6px"><input id="mctitle" placeholder="🎙️ Tajuk lagu untuk MC Leychi (kosong = ikut senarai)" maxlength="40" style="width:100%;box-sizing:border-box;padding:7px;border-radius:8px;border:1px solid #ffffff33;background:#00000066;color:#fff;font-size:12px"></div>
  <h3>🎥 KAMERA</h3>
  <div class="g4" id="camui"></div>
  <h3>✨ EFEK &amp; LAIN-LAIN <span style="opacity:.5;letter-spacing:0">(akan disusun ikut kumpulan)</span></h3>
@@ -460,7 +461,7 @@ const memIn=k=>WK[k]&&WK[k].st==='in';
 // a band member leaves the instrument and walks into the crew row (x) for an interaction, then returns
 function meet(k,x,steps,delay=.6){if(!memIn(k))return false;return roam(k,[['fadeout'],['wait',delay],['walk',x,'mid'],...steps]);}
 const react=(k,f,secs=1.6)=>()=>{if(memIn(k))setF(k,f,secs,3);};
-const nextTitle=()=>{const S=SONGS[(P.i+(P.buf&&(P.ended||P.off>0)?1:0))%SONGS.length];return S?S.t:'lagu seterusnya';};
+const nextTitle=()=>{const typed=($('mctitle')&&$('mctitle').value.trim());if(typed)return typed;const S=SONGS[(P.i+(P.buf&&(P.ended||P.off>0)?1:0))%SONGS.length];return S?S.t:'lagu seterusnya';};
 const KRU={
  abgmat(){const who=rnd(['elma','padin','ard']);const x=memX(who)+(who==='elma'?150:-150);
   const mx=memX(who);meet(who,mx,[['pose','idle',5.8],['pose','r6',1.6]],1.2);
@@ -812,6 +813,9 @@ const BANDACT=[
    b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});d.appendChild(r);}})();
 document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();const f=ACTIONS[b.dataset.a];if(f)f();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
 $('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')ACTIONS.led();});
+try{$('mctitle').value=localStorage.getItem('darlMcTitle')||'';}catch(e){}
+$('mctitle').oninput=()=>{try{localStorage.setItem('darlMcTitle',$('mctitle').value);}catch(e){}};
+$('mctitle').addEventListener('keydown',e=>{if(e.key==='Enter')KRU.leychi();});
 function showUI(){const b=$('showbtn');if(!b)return;b.classList.toggle('on',SHOW.on);$('showtxt').textContent=SHOW.on?'BAND ON · tekan untuk turun pentas':'BAND OFF · tekan untuk naik pentas';}
 $('showbtn').onclick=()=>{audio();SHOW.on?showOff():showOn();};
 function setLayout(h){SH=h;try{localStorage.setItem('darlStageSH',h);}catch(e){}layout();$('lay1').classList.toggle('y',SH===1080);$('lay43').classList.toggle('y',SH===810);}
