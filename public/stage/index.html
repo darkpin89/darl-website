@@ -107,7 +107,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   </div>
   <div>
    <button class="btn" data-t="g1">🌹 Rose (1)</button><button class="btn" data-t="g10">🎁 10 coin</button>
-   <button class="btn" data-t="g100">💎 100 coin</button><button class="btn" data-t="g1000">🦁 1000 coin</button><button class="btn" data-t="gapp">👏 Applause (9)</button><button class="btn" data-t="gtulip">🌷 Tulip Box (200)</button>
+   <button class="btn" data-t="g100">💎 100 coin</button><button class="btn" data-t="g1000">🦁 1000 coin</button><button class="btn" data-t="gapp">👏 Applause (9)</button><button class="btn" data-t="gtulip">🌷 Tulip Box (200)</button><button class="btn" data-t="ghm">💖 Heart Me (1)</button>
    <button class="btn" data-t="crowd">👥 +10 penonton</button>
   </div>
   <h3>PINTASAN</h3>
@@ -340,7 +340,7 @@ function drawFans(){const e=BAND.find(b=>b.k==='elma');const sc=e?e.s*.9:1;
   // avatar = head
   const hr=meta.hr*.92*sc,hx=x+d*meta.hx*sc,hy=y-meta.hy*sc-meta.hr*.08*sc;
   ctx.save();ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.clip();ctx.drawImage(avatar(f.u),hx-hr,hy-hr,hr*2,hr*2);ctx.restore();
-  ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.stroke();
+  ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.stroke();if(isHM(f.u))hmRing(hx,hy,hr);
   dtxt(f.u.name.slice(0,14),'bold 24px system-ui','#fff',hx,hy-hr-20,'#000b',5);
   // tulip box in the hands
   if(!f.gave&&(walking&&f.st==='walk'||f.st==='offer'))drawTulip(walking?x+d*30*sc:x+(f.t<1.1?f.t*24:26)*sc,y-meta.ay*.42*sc,.72*sc);
@@ -353,7 +353,20 @@ function tinaCollect(){const n=FL.elma+FL.stand;if(!n)return;if(CRW.tina&&CRW.ti
  const side=FL.amp[0]<=FL.amp[1]?0:1,a=ampTop(side),e=BAND.find(b=>b.k==='elma');
  if(!crewGo('tina',[['walk',e.x+130],['pose','a1',.6,'Elma, bagi bunga tu 😊'],['say','elma','Nah, tolong simpan 🌷'],['do',()=>{if(memIn('elma'))setF('elma','fl_give',1.4,4);}],['pose','f1',1],
    ['do',()=>{CRW.tina.carry=n;FL.elma=0;FL.stand=0;}],['pose','f2',1.2,'Cantiknya 🌷'],['walk',a.x+(side?-40:40)],['pose','f7',1.1,'Letak sini ya ✨'],['do',()=>{FL.amp[side]+=n;CRW.tina.carry=0;}],['pose','f8',1.2]],side?1:-1))setTimeout(tinaCollect,3000);}
+// ================= HEART ME = daily check-in: special avatar border for the day =================
+const HM_DAY=new Date().toISOString().slice(0,10);let HM={};try{const o=JSON.parse(localStorage.getItem('darlHeartMe')||'{}');if(o.d===HM_DAY)HM=o.u||{};}catch(e){}
+function isHM(u){return u&&HM[u.id];}
+function hmSave(){try{localStorage.setItem('darlHeartMe',JSON.stringify({d:HM_DAY,u:HM}));}catch(e){}}
+const HMPOP=[];
+function hmRing(x,y,r){const t=performance.now()/1000;ctx.save();
+ const g=ctx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#ff4f9a');g.addColorStop(.5,'#ffd23f');g.addColorStop(1,'#ff4f9a');
+ ctx.shadowColor='#ff4f9a';ctx.shadowBlur=10+5*Math.sin(t*4);ctx.lineWidth=Math.max(4,r*.13);ctx.strokeStyle=g;ctx.beginPath();ctx.arc(x,y,r+ctx.lineWidth*.4,0,7);ctx.stroke();ctx.shadowBlur=0;
+ for(let i=0;i<3;i++){const a=t*1.6+i*2.094;dtxt('✦',`${Math.round(r*.32)}px system-ui`,'#fff3b0',x+Math.cos(a)*(r+r*.2),y+Math.sin(a)*(r+r*.2));}
+ dtxt('💖',`${Math.round(r*.55)}px system-ui`,'#fff',x+r*.72,y+r*.72);ctx.restore();}
 const GIFTFX={
+ heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
+  const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
+  if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
  tulipbox(u){if(!SHOW.on||!memIn('elma')||u._onstage){giveTulip(u);return;}fanGo(u,'tulip');},
  applause(u,count){sfxFile('applause');const n=Math.min(60,14+count*6);emoRain('👏',n,true);
   for(const c of CROWD){c.hand=1;c.jump=1;}setTimeout(()=>{for(const c of CROWD)c.jump=0;},450);setTimeout(()=>{for(const c of CROWD)c.jump=1;},800);
@@ -405,7 +418,7 @@ const FAKE=['aina_09','farid.kl','miss_syaz','budak_gitar','kak_long','zack_drum
 function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|0);const user={id:n,name:n};
  if(type==='crowd'){for(let i=0;i<10;i++)fake('join');return;}
  const map={join:{type:'join'},chat:{type:'chat',text:['best gila lagu ni!','DARL 🔥🔥','Elma comel','request Lampu Di Lebuhraya!','drummer power'][Math.random()*5|0]},like:{type:'like',count:15},follow:{type:'follow'},share:{type:'share'},
-  g1:{type:'gift',gift:'Rose',coins:1,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
+  g1:{type:'gift',gift:'Rose',coins:1,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
  onEvent(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
@@ -652,7 +665,7 @@ function drawVIP(t,I,G,Lk){const now=performance.now(),y0=SH+8;
   u._vx=x;u._vy=hy-r;u._vt=now;u._vr=r;if(u._onstage)return;
   ctx.fillStyle=isG?'rgba(255,210,63,.22)':'rgba(255,95,174,.22)';ctx.beginPath();ctx.arc(x,hy,r+12,0,7);ctx.fill();
   ctx.drawImage(avatar(u),x-r,hy-r,r*2,r*2);
-  ctx.lineWidth=5;ctx.strokeStyle=RING[i];ctx.beginPath();ctx.arc(x,hy,r,0,7);ctx.stroke();
+  ctx.lineWidth=5;ctx.strokeStyle=RING[i];ctx.beginPath();ctx.arc(x,hy,r,0,7);ctx.stroke();if(isHM(u))hmRing(x,hy,r);
   dtxt(MED[i],`${i===0?34:28}px system-ui`,'#fff',x+r*.72,hy-r*.72);
   dtxt(u.name.slice(0,12),'bold 20px system-ui','#fff',x,hy+r+20,'#000b',4);
   dtxt(isG?'🪙 '+kfmt(u.coins):'❤️ '+kfmt(u.likes),'bold 18px system-ui',isG?'#ffd23f':'#ff8fd0',x,hy+r+43);
@@ -671,7 +684,7 @@ function drawCrowd2(t,I){const now=performance.now();const {G,Lk}=topLists();con
   if(c.u&&(c.hand>0||I>.75&&c.jump)){ctx.strokeStyle=body;ctx.lineWidth=12*s.s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s.x+30*s.s,y);ctx.lineTo(s.x+46*s.s,hy-48*s.s);ctx.stroke();c.hand=Math.max(0,c.hand-.004);}
   ctx.save();ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.closePath();
   if(c.u){ctx.drawImage(avatar(c.u),s.x-r,hy-r,r*2,r*2);
-   ctx.restore();ctx.lineWidth=3;ctx.strokeStyle=c.u.vip?'#ffd23f':'#ffffff55';ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.stroke();
+   ctx.restore();ctx.lineWidth=3;ctx.strokeStyle=c.u.vip?'#ffd23f':'#ffffff55';ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.stroke();if(isHM(c.u))hmRing(s.x,hy,r);
    if(c.u.vip)dtxt('👑',`${Math.round(22*s.s*bg)}px system-ui`,'#fff',s.x,hy-r-10*s.s);
    dtxt(c.u.name.slice(0,12),`bold ${Math.round(17*s.s*Math.min(1.3,bg))}px system-ui`,'#fff',s.x,hy+r+20*s.s,'#000a',4);}
   else{ctx.fillStyle=body;ctx.fill();ctx.restore();}}
