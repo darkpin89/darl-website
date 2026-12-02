@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const str = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const item: { id: string; name: string; amount: number; currency: string; message: string; test: boolean; t: number } = {
     id: str(body.id, 80) || String(Date.now()),
-    name: (str(body.supporter || body.supporter_name || body.name, 40) || "Penyokong").replace(/^someone$/i, "Penyokong Rahsia"),
+    name: str(body.supporter || body.supporter_name || body.name, 40) || "Someone",
     amount: Number(body.amount_settled ?? body.amount ?? 0) || 0,
     currency: str(body.currency_settled || body.currency, 8) || "",
     message: str(body.message, 200),
