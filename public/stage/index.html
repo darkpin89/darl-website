@@ -133,7 +133,7 @@ const SONGS=[
 // ===== mixer: song / bgm / sfx buses -> master, each with a level meter =====
 const MIX={};function mixInit(){if(MIX.master)return;MIX.master=AC.createGain();MIX.master.connect(AC.destination);
  for(const n of ['song','bgm','sfx','master']){const a=AC.createAnalyser();a.fftSize=512;MIX['an_'+n]=a;}
- MIX.master.connect(MIX.an_master);for(const n of ['song','bgm','sfx']){const g=AC.createGain();g.connect(MIX.master);g.connect(MIX['an_'+n]);MIX[n]=g;}mixApply();[1,2,3].forEach((sd,i)=>setTimeout(()=>{if(CHEERS.length<3)CHEERS.push(makeCheer(sd));},600+i*700));}
+ MIX.master.connect(MIX.an_master);for(const n of ['song','bgm','sfx']){const g=AC.createGain();g.connect(MIX.master);g.connect(MIX['an_'+n]);MIX[n]=g;}mixApply();loadCheer();}
 function bus(n){audio();mixInit();return MIX[n];}
 let AC=null;function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==='suspended')AC.resume();bgmStart();return AC;}
 // ===== background music: lo-fi "radio" loop while no song plays; fades out when a song starts =====
@@ -367,8 +367,10 @@ function makeCheer(seed){const sr=AC.sampleRate,dur=3.2,n=Math.floor(sr*dur),b=A
    const e=Math.sin(Math.PI*u)*Math.min(1,u*8)*.06;L[st+j]+=fl*e*(1-pan*.5);R[st+j]+=fl*e*(.5+pan*.5);}}
  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const g=.9/(pk||1);for(let i=0;i<n;i++){L[i]*=g;R[i]*=g;}
  return b;}
-function cheer(level){if(!AC)return;try{if(!CHEERS.length)for(let s=1;s<=3;s++)CHEERS.push(makeCheer(s));
- const s=AC.createBufferSource(),g=AC.createGain();s.buffer=CHEERS[Math.random()*CHEERS.length|0];s.playbackRate.value=.95+Math.random()*.1;
+// real crowd recording (music/cheer.mp3); the synthesised cheer is only a fallback while it loads
+let CHEER_REC=null;function loadCheer(){if(CHEER_REC||!AC)return;CHEER_REC='loading';fetch('/stage/music/cheer.mp3').then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);})).then(b=>CHEER_REC=b).catch(()=>CHEER_REC=null);}
+function cheer(level){if(!AC)return;try{loadCheer();const rec=CHEER_REC&&CHEER_REC!=='loading'?CHEER_REC:null;if(!rec&&!CHEERS.length)CHEERS.push(makeCheer(1));
+ const s=AC.createBufferSource(),g=AC.createGain();s.buffer=rec||CHEERS[Math.random()*CHEERS.length|0];s.playbackRate.value=.95+Math.random()*.1;
  g.gain.value=Math.min(1,.35+level*.65);s.connect(g).connect(bus('sfx'));s.start();}catch(e){}}
 // ================= drawing =================
 let BGC=null;
