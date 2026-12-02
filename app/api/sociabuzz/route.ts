@@ -27,9 +27,9 @@ export async function POST(req: Request) {
   } catch {}
   if (!authed) return ok("unauthorized", 401);
   const str = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-  const item = {
+  const item: { id: string; name: string; amount: number; currency: string; message: string; test: boolean; t: number } = {
     id: str(body.id, 80) || String(Date.now()),
-    name: str(body.supporter || body.supporter_name || body.name, 40) || "Penyokong",
+    name: (str(body.supporter || body.supporter_name || body.name, 40) || "Penyokong").replace(/^someone$/i, "Penyokong Rahsia"),
     amount: Number(body.amount_settled ?? body.amount ?? 0) || 0,
     currency: str(body.currency_settled || body.currency, 8) || "",
     message: str(body.message, 200),
@@ -37,9 +37,14 @@ export async function POST(req: Request) {
     t: Date.now(),
   };
   // ignore retries of the same support
-  const fresh = await redis("SET", `${SB_QUEUE}:seen:${item.id}`, "1", "NX", "EX", 86400);
-  if (fresh !== "OK") return ok("OK");
+  // test notifications reuse one id: give each its own so every test shows up
+  if (item.test) item.id = `${item.id}-${item.t}`;
+  else {
+    const fresh = await redis("SET", `${SB_QUEUE}:seen:${item.id}`, "1", "NX", "EX", 86400);
+    if (fresh !== "OK") return ok("OK");
+  }
   await redis("RPUSH", SB_QUEUE, JSON.stringify(item));
+  await redis("LTRIM", SB_QUEUE, -100, -1);
   await redis("EXPIRE", SB_QUEUE, 7 * 86400);
   return ok("OK");
 }

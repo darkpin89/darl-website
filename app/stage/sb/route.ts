@@ -11,7 +11,8 @@ export async function GET(req: Request) {
     return Response.json({ ready: true, queued: len, last: last ? JSON.parse(String(last)) : null }, { headers: h });
   }
   try {
-    const raw = (await redis("LPOP", SB_QUEUE, 50)) as string[] | null;
+    // read without removing: every open stage sees the supports and remembers (per device) which it already announced
+    const raw = (await redis("LRANGE", SB_QUEUE, 0, -1)) as string[] | null;
     const items = (raw || []).map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter(Boolean);
     return Response.json({ ready: true, items }, { headers: h });
   } catch (e) {

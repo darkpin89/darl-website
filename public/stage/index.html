@@ -473,14 +473,15 @@ function drawReply(){const R0=RC.cur;if(!R0)return;const now=clk(),age=now-R0.t0
  if(R0.who!=='darl'){ctx.font='700 15px system-ui';ctx.fillStyle='#a07a10';ctx.textAlign='right';ctx.fillText('— '+RC_WHO.find(w=>w[0]===R0.who)[1],x+W0-pad,yy+2);}
  ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 // ================= SOCIABUZZ: supports are held, then MC Leychi announces them (with voice) after the song =================
-const SB={q:[],busy:false,cur:null,force:false,ready:null,last:0,next:0};try{SB.q=JSON.parse(localStorage.getItem('darlSBq')||'[]');}catch(e){}
+const SB={q:[],seen:[],busy:false,cur:null,force:false,ready:null,last:0,next:0};try{SB.q=JSON.parse(localStorage.getItem('darlSBq')||'[]');SB.seen=JSON.parse(localStorage.getItem('darlSBseen')||'[]');}catch(e){}
 const sbSave=()=>{try{localStorage.setItem('darlSBq',JSON.stringify(SB.q));}catch(e){}sbRender();};
 function sbMoney(d){const a=Number(d.amount)||0,c=(d.currency||'').toUpperCase();if(c==='MYR'||c==='RM')return 'RM'+(a%1?a.toFixed(2):a);if(c==='IDR')return 'Rp'+a.toLocaleString('id-ID');if(c==='USD')return '$'+a;return (c?c+' ':'')+a;}
 function sbRender(){const n=$('sbN');if(!n)return;n.textContent=SB.q.length;const L=$('sbList');L.innerHTML='';
  for(const d of SB.q){const r=document.createElement('div');r.className='small';r.style.cssText='opacity:1;background:#ffffff10;border-radius:6px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const b=document.createElement('b');b.textContent=d.name+' · '+sbMoney(d)+' ';r.appendChild(b);r.appendChild(document.createTextNode(d.message||''));L.appendChild(r);}
  $('sbStat').textContent=SB.ready===true?'● bersambung':SB.ready===false?'○ belum disetup':'…';$('sbStat').style.color=SB.ready?'#9be564':'#ffb0a0';}
 async function sbPoll(){try{const r=await fetch('/stage/sb',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();SB.ready=!!j.ready;
-  for(const d of j.items||[]){if(SB.q.some(x=>x.id===d.id))continue;SB.q.push(d);}if((j.items||[]).length)sbSave();else sbRender();}catch(e){SB.ready=false;sbRender();}}
+  let add=0;for(const d of j.items||[]){if(SB.seen.includes(d.id)||SB.q.some(x=>x.id===d.id))continue;SB.seen.push(d.id);if(Date.now()-(d.t||0)>12*3600e3)continue;SB.q.push(d);add++;}
+  if(SB.seen.length>400)SB.seen.splice(0,SB.seen.length-400);try{localStorage.setItem('darlSBseen',JSON.stringify(SB.seen));}catch(e){}if(add)sbSave();else sbRender();}catch(e){SB.ready=false;sbRender();}}
 setInterval(sbPoll,4000);setTimeout(sbPoll,800);
 function sbCan(){if(SB.force)return true;if(!$('sbHold').checked)return true;return !P.playing&&(!P.ended||performance.now()-P.endT>4200);}   // after the bow
 const sbBusy=()=>SB.busy||(SB.q.length&&(P.ended||!P.playing)&&!SB.force&&$('sbHold').checked&&sbCan());
