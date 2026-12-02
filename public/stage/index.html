@@ -487,13 +487,17 @@ function sbVoice(){const vs=speechSynthesis.getVoices();const pick=f=>vs.filter(
  return pick(v=>/^ms/i.test(v.lang))||pick(v=>/^id/i.test(v.lang))||pick(v=>/malay|indonesia/i.test(v.name))||null;}
 // speak in short chunks (Chrome's Google voices stop on long utterances / emoji); keep refs so callbacks fire
 const SB_UTT=[];
-function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true;done();}};
- const clean=text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
- const parts=clean.split(/(?<=[.!?…])\s+/).flatMap(p=>p.length<=140?[p]:p.match(/.{1,140}(\s|$)/g)).map(p=>p.trim()).filter(Boolean);
- try{speechSynthesis.cancel();SB_UTT.length=0;const v=sbVoice();let i=0;
-  const next=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';
-   u.rate=1;u.pitch=1.05;u.volume=1;u.onend=()=>setTimeout(next,150);u.onerror=()=>setTimeout(next,150);speechSynthesis.speak(u);};
-  next();}catch(e){}setTimeout(end,Math.min(45000,4000+clean.length*110));}
+function sbChunks(text){const clean=text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
+ return clean.split(/(?<=[.!?…])\s+/).flatMap(p=>p.length<=180?[p]:p.match(/.{1,180}(\s|$)/g)).map(p=>p.trim()).filter(Boolean);}
+// voice = real audio (Google voice, like SociaBuzz alerts) played through the SFX bus so it is in the stream mix;
+// falls back to a direct audio element, then to the browser voice
+async function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true;done();}};const parts=sbChunks(text);
+ setTimeout(end,Math.min(60000,6000+text.length*120));
+ try{const ac=audio();const bufs=await Promise.all(parts.map(async p=>{const r=await fetch('/stage/tts?tl=ms&q='+encodeURIComponent(p),{cache:'force-cache'});if(!r.ok)throw new Error('tts '+r.status);return ac.decodeAudioData(await r.arrayBuffer());}));
+  let t=ac.currentTime+.05;for(const b of bufs){const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.6;s.buffer=b;s.connect(g).connect(bus('sfx'));s.start(t);t+=b.duration+.12;}
+  setTimeout(end,(t-ac.currentTime)*1000+200);return;}catch(e){console.warn('server TTS failed, fallback',e);}
+ try{let i=0;const nx=()=>{if(i>=parts.length){end();return;}const a=new Audio();a.referrerPolicy='no-referrer';a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ms&q='+encodeURIComponent(parts[i++]);a.onended=()=>setTimeout(nx,120);a.onerror=()=>{throw 0;};a.play().catch(()=>{});};nx();return;}catch(e){}
+ try{speechSynthesis.cancel();const v=sbVoice();let i=0;const nx=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';u.onend=()=>setTimeout(nx,150);u.onerror=()=>setTimeout(nx,150);speechSynthesis.speak(u);};nx();}catch(e){}}
 function sbAnnounce(){const d=SB.q.shift();sbSave();if(!d){SB.force=false;return;}SB.busy=true;
  const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message?'Mesej dari '+d.name+'. '+d.message:'');
  SB.cur={d,amt,t0:clk(),speaking:true};burst(90);cheer(.8);for(const c of CROWD)c.jump=1;if(memIn('elma'))setF('elma','heart',3,4);if(memIn('padin'))setF('padin','point',2,3);
