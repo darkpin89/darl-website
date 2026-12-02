@@ -42,7 +42,9 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffd23f;z-index:7;background:#05020a}
 </style></head>
 <body>
-<div id="rcbox" style="position:fixed;bottom:14px;z-index:8;background:#0d0a16f2;border:1px solid #ffd23f55;border-radius:12px;padding:10px;box-sizing:border-box;display:none">
+<div id="rcbox" style="position:fixed;top:14px;bottom:14px;z-index:8;background:#0d0a16f2;border:1px solid #ffd23f55;border-radius:12px;padding:10px;box-sizing:border-box;display:none;flex-direction:column">
+ <div style="font-size:12px;letter-spacing:.15em;color:#ffd23f;margin-bottom:6px">💬 KOMEN TERBARU <span style="opacity:.55;letter-spacing:0">(klik = balas)</span></div>
+ <div id="rcList" style="flex:1;min-height:60px;display:flex;flex-direction:column;gap:3px;overflow:auto;margin-bottom:8px"><div class="small">Komen terbaru akan muncul di sini — klik untuk pilih.</div></div>
  <div style="font-size:12px;letter-spacing:.15em;color:#ffd23f;margin-bottom:6px">💬 BALAS KOMEN</div>
  <textarea id="rcTxt" maxlength="90" rows="3" placeholder="Taip balasan… (Enter = hantar, Shift+Enter = baris baru)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #ffffff33;background:#00000088;color:#fff;font-size:14px;resize:none;font-family:system-ui"></textarea>
  <div style="display:flex;gap:4px;margin-top:5px;align-items:center"><div id="rcEmoQ" style="display:flex;gap:2px;flex:1;overflow:hidden"></div><button class="btn" id="rcEmoBtn" style="margin:0;padding:4px 8px;font-size:15px" title="Emoji">😊 ▾</button></div>
@@ -57,8 +59,6 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="row" style="gap:5px;margin-top:5px"><button class="btn y" id="sbNow" style="flex:1;margin:0">📢 Umum sekarang (<span id="sbN">0</span>)</button><button class="btn" id="sbTest" style="margin:0" title="Tambah sokongan contoh">🧪 Uji</button><button class="btn" id="sbClr" style="margin:0" title="Kosongkan giliran">🗑</button></div>
  <div id="sbList" style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px;max-height:110px;overflow:auto"></div>
  <details id="sbHistBox" style="margin:0 0 6px"><summary class="small" style="opacity:1;cursor:pointer">🔁 Umum semula (sejarah: <span id="sbHN">0</span>)</summary><div id="sbHist" style="display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:140px;overflow:auto"></div></details>
- <h3>💬 KOMEN TERBARU <span style="opacity:.5;letter-spacing:0">(klik = isi ID untuk balas)</span></h3>
- <div id="rcList" style="display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto;margin-bottom:6px"><div class="small">Komen terbaru akan muncul di sini — klik untuk pilih.</div></div>
  <h3>🎸 BAND</h3>
  <div id="bandui"></div>
  <h3>☕ REHAT <span style="opacity:.5;letter-spacing:0">(bila tiada lagu)</span></h3>
@@ -143,7 +143,7 @@ const $=id=>document.getElementById(id);
 // stage is centred in the window; the left panel fills everything to its left; right of the stage = space for the TikTok chat widget + settings panel
 function fit(){const pw=360,minL=300;let h=innerHeight,w=h*W/H;const maxW=innerWidth-pw-minL;if(w>maxW){w=Math.max(200,maxW);h=w*H/W;}
  let x=Math.round((innerWidth-w)/2);if(x+w>innerWidth-pw)x=Math.round(innerWidth-pw-w);if(x<minL)x=minL;
- cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='block';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=Math.min(2,devicePixelRatio||1)*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+ cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='flex';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=Math.min(2,devicePixelRatio||1)*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
 addEventListener('resize',fit);
 const SONGS=[
  {k:'sorak-kampung-tergadai',t:'Sorak Kampung Tergadai'},
@@ -421,10 +421,10 @@ function drawEspresso(){const now=clk(),cup=txt('☕','56px system-ui','#fff');
 // ================= REPLY BUBBLE: answer a viewer's comment in the empty space under the LED =================
 const RC={list:[],sel:null,who:'elma',cur:null};
 const RC_WHO=[['elma','Elma'],['padin',"Pa'din"],['ard','Ard'],['mike','Mike'],['nat','Nat'],['darl','DARL']];
-function rcAdd(u,text){if(!text.trim())return;RC.list.unshift({u,text:text.slice(0,120),t:Date.now()});RC.list.length=Math.min(RC.list.length,12);rcRender();}
+function rcAdd(u,text){if(!text.trim())return;RC.list.unshift({u,text:text.slice(0,120),t:Date.now()});RC.list.length=Math.min(RC.list.length,40);rcRender();}
 function rcRender(){const box=$('rcList');if(!box)return;box.innerHTML='';
  if(!RC.list.length){box.innerHTML='<div class="small">Komen terbaru akan muncul di sini — klik untuk pilih.</div>';}
- for(const c of RC.list){const b=document.createElement('button');b.className='btn';b.style.cssText='text-align:left;margin:0;padding:6px 8px;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+ for(const c of RC.list){const b=document.createElement('button');b.className='btn';b.style.cssText='flex-shrink:0;text-align:left;margin:0;padding:6px 8px;font-weight:400;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
   const n=document.createElement('b');n.textContent=(c.u.name||c.u.id)+': ';b.appendChild(n);b.appendChild(document.createTextNode(c.text));b.onclick=()=>{$('rcId').value=c.u.id||c.u.name||'';$('rcTxt').focus();};box.appendChild(b);}
  const dl=$('rcIds');dl.innerHTML='';const seen=new Set();for(const c of RC.list){if(seen.has(c.u.id))continue;seen.add(c.u.id);const o=document.createElement('option');o.value=c.u.id;o.label=c.u.name||'';dl.appendChild(o);}
  const w=$('rcWho');w.innerHTML='';for(const [k,n] of RC_WHO){const b=document.createElement('button');b.className='btn'+(RC.who===k?' y':'');b.style.cssText='margin:0;padding:5px 9px;font-size:12px';b.textContent=n;b.onclick=()=>{RC.who=k;rcRender();};w.appendChild(b);}}
@@ -478,9 +478,9 @@ const SB={hist:[],q:[],seen:[],busy:false,cur:null,force:false,ready:null,last:0
 const sbSave=()=>{try{localStorage.setItem('darlSBq',JSON.stringify(SB.q));}catch(e){}sbRender();};
 function sbMoney(d){const a=Number(d.amount)||0,c=(d.currency||'').toUpperCase();if(c==='MYR'||c==='RM')return 'RM'+(a%1?a.toFixed(2):a);if(c==='IDR')return 'Rp'+a.toLocaleString('id-ID');if(c==='USD')return '$'+a;return (c?c+' ':'')+a;}
 function sbRender(){const n=$('sbN');if(!n)return;n.textContent=SB.q.length;const L=$('sbList');L.innerHTML='';
- for(const d of SB.q){const r=document.createElement('div');r.className='small';r.style.cssText='opacity:1;background:#ffffff10;border-radius:6px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const b=document.createElement('b');b.textContent=d.name+' · '+sbMoney(d)+' ';r.appendChild(b);r.appendChild(document.createTextNode(d.message||''));L.appendChild(r);}
+ for(const d of SB.q){const r=document.createElement('div');r.className='small';r.style.cssText='flex-shrink:0;opacity:1;background:#ffffff10;border-radius:6px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const b=document.createElement('b');b.textContent=d.name+' · '+sbMoney(d)+' ';r.appendChild(b);r.appendChild(document.createTextNode(d.message||''));L.appendChild(r);}
  const H=$('sbHist');H.innerHTML='';$('sbHN').textContent=SB.hist.length;
- for(const d of SB.hist){const b=document.createElement('button');b.className='btn';b.style.cssText='margin:0;text-align:left;padding:5px 8px;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const n=document.createElement('b');n.textContent='🔁 '+d.name+' · '+sbMoney(d)+' ';b.appendChild(n);b.appendChild(document.createTextNode(d.message||''));b.title='Umum semula sekarang';b.onclick=()=>sbReplay(d);H.appendChild(b);}
+ for(const d of SB.hist){const b=document.createElement('button');b.className='btn';b.style.cssText='flex-shrink:0;margin:0;text-align:left;padding:5px 8px;font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const n=document.createElement('b');n.textContent='🔁 '+d.name+' · '+sbMoney(d)+' ';b.appendChild(n);b.appendChild(document.createTextNode(d.message||''));b.title='Umum semula sekarang';b.onclick=()=>sbReplay(d);H.appendChild(b);}
  $('sbStat').textContent=SB.ready===true?'● bersambung':SB.ready===false?'○ belum disetup':'…';$('sbStat').style.color=SB.ready?'#9be564':'#ffb0a0';}
 async function sbPoll(){try{const r=await fetch('/stage/sb',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();SB.ready=!!j.ready;
   let add=0;for(const d of j.items||[]){if(SB.seen.includes(d.id)||SB.q.some(x=>x.id===d.id))continue;SB.seen.push(d.id);if(Date.now()-(d.t||0)>12*3600e3)continue;SB.q.push(d);add++;}
