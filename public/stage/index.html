@@ -106,7 +106,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
    <button class="btn" data-t="follow">➕ Follow</button><button class="btn" data-t="share">↗ Share</button>
   </div>
   <div>
-   <button class="btn" data-t="g1">🌹 Rose (1)</button><button class="btn" data-t="g10">🎁 10 coin</button>
+   <button class="btn" data-t="g1">🌹 Rose (1)</button><button class="btn" data-t="gesp">☕ Espresso (5)</button><button class="btn" data-t="g10">🎁 10 coin</button>
    <button class="btn" data-t="g100">💎 100 coin</button><button class="btn" data-t="g1000">🦁 1000 coin</button><button class="btn" data-t="gapp">👏 Applause (9)</button><button class="btn" data-t="gtulip">🌷 Tulip Box (200)</button><button class="btn" data-t="ghm">💖 Heart Me (1)</button>
    <button class="btn" data-t="crowd">👥 +10 penonton</button>
   </div>
@@ -353,6 +353,21 @@ function yanieRoses(){const live=ROSES.filter(r=>!r.fly&&!r.fade);if(live.length
   steps.push(['walk',px,crewY()],['pose','y_h',1.1,'Cantiknya… 🌹',1],['walk',px,BQ_Y()],['pose','y_put',1.2,'Letak sini ya 🌹',1],['do',()=>{BOUQ+=CRW.yanie.carry||0;CRW.yanie.carry=0;}],['walk',px+(from>0?-60:60),crewY()]);}
  else steps.push(['walk',W/2+(from>0?70:-70)],['pose','a1',1.1,'Cantik… letak sini 🌹'],['do',()=>{BOUQ+=CRW.yanie.carry||0;CRW.yanie.carry=0;}],['pose','a4',1.3,'Siap! 😊']);
  return crewGo('yanie',steps,from);}
+// ---- ESPRESSO (5 coins): Abg Mat brings a cup to the gifter; new gifters are served while he is still on stage ----
+const ESPQ=[],ESPF=[],ESPB=[];
+const ESP_Y=()=>L.yF+44;   // he walks along the front edge of the stage
+function seatPos(u){const c=SEATS.find(c=>c.u===u);if(!c||c._hy==null)return null;return {x:c._bx??c.slot.x,y:POS.crowd+c._hy,r:c._r||36};}
+function espStart(){if(!ESPQ.length||(CRW.abgmat&&CRW.abgmat.st))return;crewGo('abgmat',[['do',espNext]]);}
+function espNext(){const c=CRW.abgmat;if(!c)return;const u=ESPQ.shift();if(!u)return;const p=seatPos(u);const x=Math.max(90,Math.min(W-90,p?p.x:W/2));const first=!c.served;c.served=1;
+ c.script.splice(c.si+1,0,['walk',x,ESP_Y()],['pose','a2',.7,(first?'Espresso untuk ':'Satu lagi untuk ')+u.name.slice(0,12)+' ☕'],['do',()=>espThrow(u)],['pose','a1',.6],['do',espNext]);}
+function espThrow(u){const c=CRW.abgmat;if(!c)return;const [y,s0]=crewYS(c);const p=seatPos(u)||{x:c.x,y:POS.crowd+120,r:36};
+ ESPF.push({u,x0:c.x-40*s0,y0:stageAbs(y-118*s0),t0:clk(),dur:.7});}
+function espStep(){const now=clk();espStart();for(let i=ESPF.length-1;i>=0;i--){const f=ESPF[i];if(now-f.t0>=f.dur){ESPF.splice(i,1);f.u.pop=performance.now();ESPB.push({u:f.u,t0:now});}}
+ for(let i=ESPB.length-1;i>=0;i--)if(now-ESPB[i].t0>8)ESPB.splice(i,1);}
+function drawEspresso(){const now=clk(),cup=txt('☕','56px system-ui','#fff');
+ for(const f of ESPF){const p=seatPos(f.u)||{x:f.x0,y:f.y0+300,r:36};const k=Math.min(1,(now-f.t0)/f.dur);const x=f.x0+(p.x+p.r*.7-f.x0)*k,y=f.y0+(p.y+p.r*.5-f.y0)*k-140*k*(1-k)*4;const s=.7;ctx.drawImage(cup,x-cup.width*s/2,y-cup.height*s/2,cup.width*s,cup.height*s);}
+ for(const b of ESPB){const p=seatPos(b.u);if(!p)continue;const a=Math.min(1,(8-(now-b.t0))/.6);ctx.globalAlpha=a;const s=.55+.04*Math.sin(now*4);ctx.drawImage(cup,p.x+p.r*.75-cup.width*s/2,p.y+p.r*.45-cup.height*s/2,cup.width*s,cup.height*s);
+  ctx.fillStyle='#fff';for(let j=0;j<3;j++){const ph=(now*.8+j/3)%1;ctx.globalAlpha=a*(1-ph)*.6;ctx.beginPath();ctx.arc(p.x+p.r*.75+(j-1)*6+Math.sin(ph*6+j)*3,p.y+p.r*.45-16-ph*26,3+ph*3,0,7);ctx.fill();}ctx.globalAlpha=1;}}
 function drawRosesFlying(){const now=clk(),off=POS.stage+POS.band;for(const r of ROSES){if(!r.fly)continue;const k=Math.min(1,(now-r.t0)/r.dur);
  const x=r.x0+(r.lx-r.x0)*k,y=r.y0+(r.ly+off-r.y0)*k-r.h*4*k*(1-k);drawRose(x,y,r.rot+r.spin*k*r.dur,r.s*(1.15-.15*k),1,false);}}
 function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x-150,ty=stageAbs(e.y+26);
@@ -400,6 +415,7 @@ function hmRing(x,y,r){const t=performance.now()/1000;ctx.save();
  for(let i=0;i<3;i++){const a=t*1.6+i*2.094;dtxt('✦',`${Math.round(r*.32)}px system-ui`,'#fff3b0',x+Math.cos(a)*(r+r*.2),y+Math.sin(a)*(r+r*.2));}
  dtxt('💖',`${Math.round(r*.55)}px system-ui`,'#fff',x+r*.72,y+r*.72);ctx.restore();}
 const GIFTFX={
+ espresso(u,count){u.pop=performance.now();for(let i=0;i<Math.min(5,count||1);i++)ESPQ.push(u);espStart();return 'quiet';},
  rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>{u.pop=performance.now();throwRose(u);},40+i*110);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
@@ -455,7 +471,7 @@ const FAKE=['aina_09','farid.kl','miss_syaz','budak_gitar','kak_long','zack_drum
 function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|0);const user={id:n,name:n};
  if(type==='crowd'){for(let i=0;i<10;i++)fake('join');return;}
  const map={join:{type:'join'},chat:{type:'chat',text:['best gila lagu ni!','DARL 🔥🔥','Elma comel','request Lampu Di Lebuhraya!','drummer power'][Math.random()*5|0]},like:{type:'like',count:15},follow:{type:'follow'},share:{type:'share'},
-  g1:{type:'gift',gift:'Rose',coins:1,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
+  g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Espresso',coins:5,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
  onEvent(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
@@ -764,7 +780,7 @@ function draw(){
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt(h.e||'❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
  ctx.restore();
- drawFans();drawRosesFlying();
+ drawFans();drawRosesFlying();espStep();drawEspresso();
  if(strobeUntil>performance.now()&&(performance.now()/70|0)%2===0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,W,H);}
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
  ctx.save();ctx.translate(0,POS.hud);
