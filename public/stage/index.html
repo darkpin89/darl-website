@@ -17,7 +17,17 @@
 .mrow{display:flex;gap:6px;margin-bottom:6px}.mname{width:58px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;letter-spacing:.04em;color:#fff;text-shadow:0 1px 2px #0008}
 .mbtns{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:5px}.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px}.ab.on{background:#3fae5a;border-color:#3fae5a}
 #ledtxt{width:100%;box-sizing:border-box;padding:6px;border-radius:8px;border:1px solid #ffffff33;background:#00000066;color:#fff;font-size:12px}
-#panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:8;background:#0d0a16f2;border-left:1px solid #ffffff22;padding:14px 16px 30px;overflow:auto;}
+#panel{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:8;background:#0d0a16f2;border-left:1px solid #ffffff22;display:flex;flex-direction:column;overflow:hidden}
+#mixer{flex:none;padding:10px 12px 8px;background:#120d1f;border-bottom:1px solid #ffffff22}
+#mixer .mt{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.16em;color:#ffd23f;font-weight:800;margin-bottom:6px}
+#mixer .ch{display:grid;grid-template-columns:62px 1fr 34px 26px;align-items:center;gap:6px;margin:3px 0;font-size:11px;font-weight:700}
+#mixer .ch input[type=range]{width:100%;margin:0}
+#mixer .vu{grid-column:2/3;height:4px;border-radius:2px;background:#ffffff14;overflow:hidden;margin-top:-2px}
+#mixer .vu i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fae5a,#ffd23f 70%,#ff5a3c)}
+#mixer .mute{border:1px solid #ffffff33;background:#ffffff10;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;padding:2px 0}
+#mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
+#mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
+#pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
 #panel h2{margin:4px 0 10px;font-size:18px;color:#ffd23f;letter-spacing:.08em}
 #panel h3{margin:18px 0 8px;font-size:12px;letter-spacing:.18em;color:#ffffff99}
 .btn{display:inline-block;margin:3px 3px 3px 0;padding:8px 11px;border-radius:9px;border:1px solid #ffffff2a;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
@@ -62,12 +72,16 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 </div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <div id="load">Memuatkan DARL LIVE Stage…</div>
-<div id="panel">
+<div id="panel"><div id="mixer">
+  <div class="mt"><span>🎛️ MIXER</span><span id="mixclip" style="color:#ff5a3c;opacity:0">● PUNCAK</span></div>
+  <div class="ch"><span>🎵 Lagu</span><input type="range" id="vol" min="0" max="100" value="85"><span class="pct" id="p_vol"></span><button class="mute" data-m="song">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_song"></i></div></div>
+  <div class="ch"><span>📻 Latar</span><input type="range" id="bgmvol" min="0" max="100" value="35"><span class="pct" id="p_bgmvol"></span><button class="mute" data-m="bgm">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_bgm"></i></div></div>
+  <div class="ch"><span>📣 Sorakan</span><input type="range" id="sfx" min="0" max="100" value="45"><span class="pct" id="p_sfx"></span><button class="mute" data-m="sfx">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_sfx"></i></div></div>
+  <div class="ch"><span>🔊 Master</span><input type="range" id="mastervol" min="0" max="100" value="100"><span class="pct" id="p_mastervol"></span><button class="mute" data-m="master">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_master"></i></div></div>
+ </div><div id="pscroll">
   <h2>DARL LIVE STAGE</h2>
   <div class="small">Stage sentiasa di tengah tetingkap. Ruang antara stage dan panel ini untuk widget chat TikTok. Dalam LIVE Studio, crop ke kawasan stage sahaja.</div>
-  <h3>📻 MUZIK LATAR (radio lo-fi)</h3>
-  <div class="small">Main bila tiada lagu / band OFF. Senyap perlahan bila lagu bermula.</div>
-  <input type="range" id="bgmvol" min="0" max="100" value="35">
+  <div class="small" style="margin-top:6px">📻 Muzik latar (radio lo-fi) main bila tiada lagu / band OFF, dan senyap perlahan bila lagu bermula.</div>
   <h3>LAGU</h3>
   <div id="songs"></div>
   <button class="btn y" id="dpick" style="display:block;width:100%;margin-top:6px">📂 MUAT FOLDER LAGU (Choreo Maker)</button><input type="file" id="dfile" webkitdirectory multiple style="display:none">
@@ -77,8 +91,6 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 SATU LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
   <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
-  <div class="small" style="margin-top:8px">Volume lagu</div><input type="range" id="vol" min="0" max="100" value="85">
-  <div class="small">Volume sorakan (gift)</div><input type="range" id="sfx" min="0" max="100" value="45">
   <h3>SUSUN ATUR PENTAS</h3>
   <div class="row"><button class="btn" id="lay1">⬛ Pentas 1:1</button><button class="btn" id="lay43">▭ Pentas 4:3</button></div>
   <h3>KEDUDUKAN (naik ↑ / turun ↓)</h3>
@@ -103,7 +115,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <h3>LOG EVENT</h3>
   <div id="log" class="small" style="max-height:160px;overflow:auto"></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
-</div>
+</div></div>
 <script>
 // ================= setup =================
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
@@ -118,15 +130,20 @@ const SONGS=[
  {k:'lampu-di-lebuhraya',t:'Lampu Di Lebuhraya'},
  {k:'liku-menuju-tahta',t:'Liku Menuju Tahta'},
  {k:'biarkan-aku-jadi-kabut',t:'Biarkan Aku Jadi Kabut'}];
-let AC=null;function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();bgmStart();return AC;}
+// ===== mixer: song / bgm / sfx buses -> master, each with a level meter =====
+const MIX={};function mixInit(){if(MIX.master)return;MIX.master=AC.createGain();MIX.master.connect(AC.destination);
+ for(const n of ['song','bgm','sfx','master']){const a=AC.createAnalyser();a.fftSize=512;MIX['an_'+n]=a;}
+ MIX.master.connect(MIX.an_master);for(const n of ['song','bgm','sfx']){const g=AC.createGain();g.connect(MIX.master);g.connect(MIX['an_'+n]);MIX[n]=g;}mixApply();}
+function bus(n){audio();mixInit();return MIX[n];}
+let AC=null;function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==='suspended')AC.resume();bgmStart();return AC;}
 // ===== background music: lo-fi "radio" loop while no song plays; fades out when a song starts =====
 const BGM={buf:null,src:null,gain:null,loading:false,vol:.35};
 try{const v=localStorage.getItem('darlBgmVol');if(v!=null)BGM.vol=+v/100;}catch(e){}
 async function bgmStart(){if(!AC||BGM.src||BGM.loading)return;BGM.loading=true;
  try{if(!BGM.buf){const ab=await fetch('/stage/music/bgm-radio.mp3').then(r=>r.arrayBuffer());BGM.buf=await new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}
-  BGM.gain=AC.createGain();BGM.gain.gain.value=0;BGM.gain.connect(AC.destination);const s=AC.createBufferSource();s.buffer=BGM.buf;s.loop=true;s.connect(BGM.gain);s.start();BGM.src=s;}catch(e){}
+  BGM.gain=AC.createGain();BGM.gain.gain.value=0;BGM.gain.connect(bus('bgm'));const s=AC.createBufferSource();s.buffer=BGM.buf;s.loop=true;s.connect(BGM.gain);s.start();BGM.src=s;}catch(e){}
  BGM.loading=false;bgmTick();}
-function bgmTick(){if(!AC||!BGM.gain)return;const want=(P.playing?0:BGM.vol);const g=BGM.gain.gain;const now=AC.currentTime;
+function bgmTick(){if(!AC||!BGM.gain)return;const want=(P.playing?0:1);const g=BGM.gain.gain;const now=AC.currentTime;
  if(Math.abs((BGM.target??-1)-want)<.001)return;BGM.target=want;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(want,now+(want>0?2.5:1.2));}
 setInterval(bgmTick,250);
 // ================= sprites =================
@@ -169,8 +186,8 @@ async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
  stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
-function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(AC.destination);}
- P.gain.gain.value=$('vol').value/100;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
+function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(bus('song'));}
+ P.gain.gain.value=1;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
 async function playSong(i){await loadSong(i);play();}
@@ -330,7 +347,7 @@ function burst(n){const cols=['#ffd23f','#ff5a3c','#3cb4ff','#9be564','#ff8fd0',
 function fireworks(n){for(let i=0;i<n;i++)setTimeout(()=>{const x=150+Math.random()*(W-300),y=L.sy+40+Math.random()*(SH*.5),c=`hsl(${Math.random()*360|0},90%,65%)`;for(let j=0;j<46;j++){const a=j/46*Math.PI*2,v=4+Math.random()*5;FW.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,life:1.4});}},i*350);}
 function ledShow(text,col,secs,u){led={text,col,until:performance.now()+secs*1000,u};}
 function cheer(level){if(!AC)return;try{const n=AC.sampleRate*1.6,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.4)*(.6+.4*Math.sin(i/800));
- const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=1300;f.Q.value=.6;g.gain.value=level*$('sfx').value/100*.6;s.connect(f).connect(g).connect(AC.destination);s.start();}catch(e){}}
+ const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=1300;f.Q.value=.6;g.gain.value=level*.6;s.connect(f).connect(g).connect(bus('sfx'));s.start();}catch(e){}}
 // ================= drawing =================
 let BGC=null;
 function stageBG(){if(BGC)return BGC;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -725,7 +742,7 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
 function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;
-$('vol').oninput=()=>{if(P.gain)P.gain.gain.value=$('vol').value/100;};
+
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
 if(!$('wsurl').value)$('wsurl').value='ws://localhost:21213/';
@@ -736,7 +753,20 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(e.code==='KeyF'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
  const g={Digit1:'g1',Digit2:'g10',Digit3:'g100',Digit4:'g1000'}[e.code];if(g){audio();fake(g);}});
 document.addEventListener('pointerdown',()=>audio(),{once:true});document.addEventListener('keydown',()=>audio(),{once:true});
-$('bgmvol').value=Math.round(BGM.vol*100);$('bgmvol').oninput=()=>{BGM.vol=$('bgmvol').value/100;try{localStorage.setItem('darlBgmVol',$('bgmvol').value);}catch(e){}BGM.target=null;bgmTick();};
+// mixer UI: sliders + mute, saved; meters
+const MUTE={song:false,bgm:false,sfx:false,master:false};const MCH={song:'vol',bgm:'bgmvol',sfx:'sfx',master:'mastervol'};
+try{const sv=JSON.parse(localStorage.getItem('darlMixer')||'null');if(sv){for(const n in MCH)if(sv[n]!=null)$(MCH[n]).value=sv[n];Object.assign(MUTE,sv.mute||{});}else if(localStorage.getItem('darlBgmVol')!=null)$('bgmvol').value=localStorage.getItem('darlBgmVol');}catch(e){}
+function mixSave(){try{const o={mute:MUTE};for(const n in MCH)o[n]=+$(MCH[n]).value;localStorage.setItem('darlMixer',JSON.stringify(o));}catch(e){}}
+function mixApply(){for(const n in MCH){$('p_'+MCH[n]).textContent=$(MCH[n]).value;const b=document.querySelector(`.mute[data-m="${n}"]`);b.classList.toggle('on',MUTE[n]);
+  if(MIX[n]&&AC){const v=MUTE[n]?0:(+$(MCH[n]).value/100);MIX[n].gain.setTargetAtTime(v,AC.currentTime,.03);}}}
+for(const n in MCH){$(MCH[n]).oninput=()=>{mixApply();mixSave();};}
+document.querySelectorAll('#mixer .mute').forEach(b=>b.onclick=()=>{MUTE[b.dataset.m]=!MUTE[b.dataset.m];mixApply();mixSave();});
+mixApply();
+const VUBUF=new Float32Array(512);let clipT=0;
+(function vu(){requestAnimationFrame(vu);if(!MIX.master)return;for(const n of ['song','bgm','sfx','master']){const a=MIX['an_'+n];a.getFloatTimeDomainData(VUBUF);let pk=0;for(let i=0;i<VUBUF.length;i++){const v=Math.abs(VUBUF[i]);if(v>pk)pk=v;}
+  const el=$('vu_'+n);const lvl=Math.min(1,pk);el.style.width=(lvl*100).toFixed(0)+'%';if(n==='master'&&pk>.98)clipT=performance.now();}
+ $('mixclip').style.opacity=performance.now()-clipT<800?1:0;})();
+
 const POSL=[['hud','Tajuk lagu'],['stage','Pentas (semua)'],['band','Chibi band sahaja'],['crowd','Crowd penonton']];
 function posUI(){const d=$('posui');d.innerHTML='';for(const [k,lab] of POSL){const w=document.createElement('div');w.style.margin='6px 0';
   w.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small" style="opacity:1">${lab}</span><span class="row" style="gap:4px"><button class="btn" data-k="${k}" data-d="-10" style="padding:3px 9px">↑</button><b id="pv_${k}" style="min-width:42px;text-align:center;font-size:12px">${POS[k]}</b><button class="btn" data-k="${k}" data-d="10" style="padding:3px 9px">↓</button></span></div><input type="range" min="-500" max="500" step="2" value="${POS[k]}" data-r="${k}">`;d.appendChild(w);}
