@@ -212,7 +212,7 @@ function idle(dt){const now=clk();IDLE.k+=dt;const per=1.15;
 function step(dt){
  for(const k in ST){const s=ST[k];s.bob*=Math.pow(.02,dt);s.sq*=Math.pow(.004,dt);}
  stepShow(dt);crewStep(dt);fanStep(dt);
- if(!P.playing&&!P.ended){idle(dt);return;}
+ if(!P.playing&&!P.ended&&!(P.buf&&P.off>=P.buf.duration-.06)){idle(dt);return;}   // (song that just finished still runs the end-of-song logic)
  const C=P.C;if(!C)return;const t=songT(),t0=P.lastT;P.lastT=t;const I=Iat(t);
  if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,99,9);
    burst(120);cheer(1);ledShow('TERIMA KASIH! 🎉','#ffd23f',4);}
@@ -319,7 +319,7 @@ function fanPalette(u){const P=[['#f2f2f2','#7fa7d6'],['#f4a7c3','#2a2a33'],['#5
 function seatPos(u){if(u._vt&&performance.now()-u._vt<400)return {x:u._vx,y:POS.crowd+u._vy+(u._vr||50)*2+40};const c=CROWD.find(c=>c.u===u);
  if(c&&c._hy!=null)return {x:c.slot.x,y:POS.crowd+c._hy+c._r+70*c.slot.s};return {x:540,y:H-120};}
 function stageAbs(yLocal){return POS.stage+POS.band+yLocal;}
-function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x+150,ty=stageAbs(e.y+26);
+function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x-150,ty=stageAbs(e.y+26);
  const f={u,kind,x:sp.x,y:sp.y,path:[[sp.x,stageAbs(SH)+40],[tx,stageAbs(SH)-30],[tx,ty]],st:'walk',t:0,ph:0,dir:Math.sign(tx-sp.x)||1,home:sp,act:null};
  u._onstage=true;FANS.push(f);}
 function fanStep(dt){for(let i=FANS.length-1;i>=0;i--){const f=FANS[i];f.t+=dt;
@@ -351,8 +351,8 @@ function giveTulip(u){const first=!FL.elma;if(FL.elma>0)FL.stand++;else FL.elma=
 // after the song (or ~10 s when no song) Tina comes, takes the flowers from Elma and puts them on an amp
 function tinaCollect(){const n=FL.elma+FL.stand;if(!n)return;if(CRW.tina&&CRW.tina.st){setTimeout(tinaCollect,3000);return;}
  const side=FL.amp[0]<=FL.amp[1]?0:1,a=ampTop(side),e=BAND.find(b=>b.k==='elma');
- if(!crewGo('tina',[['walk',e.x+130],['pose','a1',.6,'Elma, bagi bunga tu 😊'],['say','elma','Nah, tolong simpan 🌷'],['do',()=>{if(memIn('elma'))setF('elma','fl_give',1.4,4);}],['pose','f1',1],
-   ['do',()=>{CRW.tina.carry=n;FL.elma=0;FL.stand=0;}],['pose','f2',1.2,'Cantiknya 🌷'],['walk',a.x+(side?-40:40)],['pose','f7',1.1,'Letak sini ya ✨'],['do',()=>{FL.amp[side]+=n;CRW.tina.carry=0;}],['pose','f8',1.2]],side?1:-1))setTimeout(tinaCollect,3000);}
+ if(!crewGo('tina',[['walk',e.x-135],['do',()=>{CRW.tina.face=1;}],['pose','a1',.6,'Elma, bagi bunga tu 😊'],['say','elma','Nah, tolong simpan 🌷'],['do',()=>{if(memIn('elma'))setF('elma','fl_give',1.4,4);}],['pose','f1',1],
+   ['do',()=>{CRW.tina.carry=n;FL.elma=0;FL.stand=0;}],['pose','f2',1.2,'Cantiknya 🌷'],['walk',a.x+(side?-40:40)],['do',()=>{CRW.tina.face=side?1:-1;}],['pose','f7',1.1,'Letak sini ya ✨'],['do',()=>{FL.amp[side]+=n;CRW.tina.carry=0;}],['pose','f8',1.2]],side?1:-1))setTimeout(tinaCollect,3000);}
 // ================= HEART ME = daily check-in: special avatar border for the day =================
 const HM_DAY=new Date().toISOString().slice(0,10);let HM={};try{const o=JSON.parse(localStorage.getItem('darlHeartMe')||'{}');if(o.d===HM_DAY)HM=o.u||{};}catch(e){}
 function isHM(u){return u&&HM[u.id];}
@@ -560,7 +560,7 @@ function crewStep(dt){for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;c
   case 'do':st[1]();next();break;
   case 'exit':{c.ph+=dt*6.5;c.frame=['w1','w2','w3','w2'][Math.floor(c.ph)%4];c.dir=c.exitDir;c.x+=c.dir*sp;if(c.x<-180||c.x>W+180)CRW[k]=null;break;}}}}
 function drawCrewOne(k){const y=crewY(),s0=crewS();const c=CRW[k];if(!c||!c.st)return;const cf=(c.carry&&k==='tina'&&META.crew.tina.f4&&c.frame[0]==='w')?'f4':c.frame;const meta=META.crew[k][cf],img=cimg(k,cf);if(!meta||!img.complete||!img.naturalWidth)return;
- const walking=c.frame[0]==='w',d=walking?c.dir:1;const bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
+ const walking=c.frame[0]==='w',d=walking?c.dir:(c.face||1);const bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
  ctx.translate(c.x,y-bob);ctx.scale(d*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
  if(c.carry&&!META.crew.tina.f4)drawTulip(c.x+d*30*s0,y-95*s0-bob,s0*.8);}
