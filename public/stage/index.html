@@ -502,7 +502,7 @@ async function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true
  sbBrowserVoice(parts,end);}
 function sbBrowserVoice(parts,end){try{speechSynthesis.cancel();const v=sbVoice();let i=0;const nx=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';u.volume=sbVol();u.onend=()=>setTimeout(nx,150);u.onerror=()=>setTimeout(nx,150);speechSynthesis.speak(u);};nx();}catch(e){end();}}
 function sbAnnounce(){const d=SB.q.shift();sbSave();if(!d){SB.force=false;return;}SB.busy=true;
- const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message?'Mesej dari '+d.name+'. '+d.message:'');
+ const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message||'');
  SB.cur={d,amt,t0:clk(),speaking:true};burst(90);cheer(.8);for(const c of CROWD)c.jump=1;if(memIn('elma'))setF('elma','heart',3,4);if(memIn('padin'))setF('padin','point',2,3);
  crewGo('leychi',[['walk',W/2-210],['pose','a1',1.4,'Ada sokongan masuk! ✨'],['pose','a2',2.6,'Terima kasih '+d.name+'! 🙏'],['pose','a3',2,'Beri tepukan! 👏'],['pose','a4',1.2]]);
  setTimeout(()=>sbSpeak(line,()=>setTimeout(()=>{SB.cur.speaking=false;setTimeout(()=>{SB.cur=null;SB.busy=false;SB.next=clk()+1.2;if(!SB.q.length)SB.force=false;},1500);},Math.max(0,(7-(clk()-SB.cur.t0))*1000))),900);}   // card stays at least ~7s
