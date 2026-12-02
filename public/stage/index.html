@@ -191,7 +191,7 @@ function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
 async function playSong(i){await loadSong(i);play();}
-function nextSong(){playSong((P.i+1)%SONGS.length);}
+function nextSong(){playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
 function ppUI(){$('pp').textContent=P.playing?'⏸ HENTI':'▶ MAIN';}
 // ================= choreography → frames =================
 const ZONE=['low','mid','hi'],NZ=['L','C','R'];
@@ -214,9 +214,11 @@ function step(dt){
  stepShow(dt);crewStep(dt);fanStep(dt);
  if(!P.playing&&!P.ended&&!(P.buf&&P.off>=P.buf.duration-.06)){idle(dt);return;}   // (song that just finished still runs the end-of-song logic)
  const C=P.C;if(!C)return;const t=songT(),t0=P.lastT;P.lastT=t;const I=Iat(t);
- if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,99,9);
+ if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,4.5,9);
    burst(120);cheer(1);ledShow('TERIMA KASIH! 🎉','#ffd23f',4);}
-  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading){P.ended=false;nextSong();}return;}
+  if(performance.now()-P.endT>5000)idle(dt);   // after the bow, back to idle (also while the next song loads)
+  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading){P.ended=false;nextSong();}
+  return;}
  if(t<t0-.2)P.ptr={};
  const bi=C.beats.findIndex(b=>b>t),beatN=bi<0?C.beats.length:bi-1,inBar=((beatN-C.down)%4+4)%4,bar=Math.floor((beatN-C.down)/4);
  if(I>.8)ACT.hiSince+=dt;else ACT.hiSince=0;
