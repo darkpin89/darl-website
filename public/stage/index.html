@@ -320,6 +320,7 @@ function seatPos(u){if(u._vt&&performance.now()-u._vt<400)return {x:u._vx,y:POS.
  if(c&&c._hy!=null)return {x:c.slot.x,y:POS.crowd+c._hy+c._r+70*c.slot.s};return {x:540,y:H-120};}
 function stageAbs(yLocal){return POS.stage+POS.band+yLocal;}
 // ================= ROSE (1 coin): viewer throws a rose that lands anywhere on the stage floor =================
+const popK=u=>{if(!u||!u.pop)return 1;const a=(performance.now()-u.pop)/550;return a<1?1+.32*Math.sin(a*Math.PI):1;};
 const ROSES=[],ROSE_MAX=80;let ROSE_IMG=null;
 function roseImg(){return ROSE_IMG||(ROSE_IMG=txt('🌹','64px system-ui','#fff'));}
 function throwRose(u){const c=SEATS.find(c=>c.u===u);const x0=c?(c._bx??c.slot.x):80+Math.random()*(W-160),y0=POS.crowd+(c&&c._hy!=null?c._hy:120);
@@ -327,10 +328,28 @@ function throwRose(u){const c=SEATS.find(c=>c.u===u);const x0=c?(c._bx??c.slot.x
  ROSES.push({x0,y0,lx,ly,t0:clk(),dur:.85+Math.random()*.35,h:180+Math.random()*160,spin:(Math.random()<.5?-1:1)*(6+Math.random()*6),rot:Math.random()*6.28,
   land:(Math.random()-.5)*2.4,s:.42+Math.random()*.14,fly:true,fade:0});
  const alive=ROSES.filter(r=>!r.fade);if(alive.length>ROSE_MAX)for(const r of alive.slice(0,alive.length-ROSE_MAX))r.fade=clk();}
-function roseStep(){const now=clk();for(let i=ROSES.length-1;i>=0;i--){const r=ROSES[i];if(r.fly&&now-r.t0>=r.dur)r.fly=false;if(r.fade&&now-r.fade>.6)ROSES.splice(i,1);}}
+function roseStep(){const now=clk();for(let i=ROSES.length-1;i>=0;i--){const r=ROSES[i];if(r.pick&&now-r.pick.t0>.35){ROSES.splice(i,1);continue;}if(r.fly&&now-r.t0>=r.dur)r.fly=false;if(r.fade&&now-r.fade>.6)ROSES.splice(i,1);}}
 function drawRose(x,y,rot,s,a,flat){const im=roseImg(),w=im.width*s,h=im.height*s;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);if(flat)ctx.scale(1,.72);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();}
-function drawRosesFloor(){const now=clk();for(const r of ROSES){if(r.fly)continue;const a=r.fade?Math.max(0,1-(now-r.fade)/.6):1;
+function drawRosesFloor(){const now=clk();for(const r of ROSES){if(r.fly)continue;
+ if(r.pick){const k=Math.min(1,(now-r.pick.t0)/.35),c=CRW.yanie;const hx=c?c.x+(c.dir||1)*28*crewS():r.lx,hy=crewY()-90*crewS();drawRose(r.lx+(hx-r.lx)*k,r.ly+(hy-r.ly)*k-60*k*(1-k),r.land*(1-k),r.s*(1-.3*k),1,false);continue;}const a=r.fade?Math.max(0,1-(now-r.fade)/.6):1;
  ctx.globalAlpha=.25*a;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(r.lx,r.ly+6,18*r.s*2,5,0,0,7);ctx.fill();ctx.globalAlpha=1;drawRose(r.lx,r.ly,r.land,r.s,a,true);}}
+// ---- Yanie collects the roses (no mop sweeping) and leaves a bouquet under the LED ----
+let BOUQ=0;   // roses in the bouquet under the LED
+function rosePick(x){let n=0;const now=clk();for(const r of ROSES)if(!r.fly&&!r.fade&&!r.pick&&Math.abs(r.lx-x)<125){r.pick={t0:now+Math.random()*.25};n++;}if(n&&CRW.yanie)CRW.yanie.carry=(CRW.yanie.carry||0)+n;return n;}
+function roseBunch(x,y,n,s){   // a round bunch of roses with a little wrap; size grows with the count
+ const k=Math.min(1,.35+Math.log2(1+n)/7),R0=34*s*k,cnt=Math.min(22,4+Math.round(n/3));
+ ctx.save();ctx.fillStyle='#2f7a3a';ctx.beginPath();ctx.moveTo(x-R0*.35,y);ctx.lineTo(x+R0*.35,y);ctx.lineTo(x+R0*.12,y+R0*1.1);ctx.lineTo(x-R0*.12,y+R0*1.1);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#f3e6d0';ctx.beginPath();ctx.moveTo(x-R0*1.05,y-R0*.2);ctx.lineTo(x+R0*1.05,y-R0*.2);ctx.lineTo(x+R0*.3,y+R0*.9);ctx.lineTo(x-R0*.3,y+R0*.9);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#d94a6a';ctx.fillRect(x-R0*.36,y+R0*.42,R0*.72,R0*.14);
+ for(let i=0;i<cnt;i++){const a=i*2.399,rr=Math.sqrt(i/cnt)*R0*.95;drawRose(x+Math.cos(a)*rr,y-R0*.45+Math.sin(a)*rr*.7,Math.sin(i)*.4,.36*s*k+.06,1,false);}
+ ctx.restore();}
+function drawBouquet(){if(!BOUQ)return;const x=W/2,y=L.yB-6,s=1.25;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+52,52,10,0,0,7);ctx.fill();roseBunch(x,y,BOUQ,s);
+ const lab=txt('🌹 '+BOUQ,'bold 22px system-ui','#fff','#000a',4);ctx.drawImage(lab,x-lab.width/2,y+56);}
+function yanieRoses(){const live=ROSES.filter(r=>!r.fly&&!r.fade);if(live.length<3)return false;
+ const from=Math.random()<.5?-1:1,xs=[];for(let x=150;x<=W-150;x+=195)xs.push(x);if(from>0)xs.reverse();
+ const steps=[];let first=true;for(const x of xs){if(!live.some(r=>Math.abs(r.lx-x)<125))continue;steps.push(['walk',x],['do',()=>rosePick(x)],['pose','a1',.8,first?'Kutip bunga dulu 🌹':null]);first=false;}
+ steps.push(['walk',W/2+(from>0?70:-70)],['pose','a1',1.1,'Cantik… letak sini 🌹'],['do',()=>{BOUQ+=CRW.yanie.carry||0;CRW.yanie.carry=0;}],['pose','a4',1.3,'Siap! 😊']);
+ return crewGo('yanie',steps,from);}
 function drawRosesFlying(){const now=clk(),off=POS.stage+POS.band;for(const r of ROSES){if(!r.fly)continue;const k=Math.min(1,(now-r.t0)/r.dur);
  const x=r.x0+(r.lx-r.x0)*k,y=r.y0+(r.ly+off-r.y0)*k-r.h*4*k*(1-k);drawRose(x,y,r.rot+r.spin*k*r.dur,r.s*(1.15-.15*k),1,false);}}
 function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x-150,ty=stageAbs(e.y+26);
@@ -378,7 +397,7 @@ function hmRing(x,y,r){const t=performance.now()/1000;ctx.save();
  for(let i=0;i<3;i++){const a=t*1.6+i*2.094;dtxt('✦',`${Math.round(r*.32)}px system-ui`,'#fff3b0',x+Math.cos(a)*(r+r*.2),y+Math.sin(a)*(r+r*.2));}
  dtxt('💖',`${Math.round(r*.55)}px system-ui`,'#fff',x+r*.72,y+r*.72);ctx.restore();}
 const GIFTFX={
- rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>throwRose(u),40+i*110);return 'quiet';},
+ rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>{u.pop=performance.now();throwRose(u);},40+i*110);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
   if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
@@ -578,7 +597,8 @@ function drawCrewOne(k){const y=crewY(),s0=crewS();const c=CRW[k];if(!c||!c.st)r
  const walking=c.frame[0]==='w',d=walking?c.dir:(c.face||1);const bob=walking?Math.abs(Math.sin(c.ph*Math.PI/2))*4:0;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
  ctx.translate(c.x,y-bob);ctx.scale(d*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
- if(c.carry&&!META.crew.tina.f4)drawTulip(c.x+d*30*s0,y-95*s0-bob,s0*.8);}
+ if(c.carry&&!META.crew.tina.f4)drawTulip(c.x+d*30*s0,y-95*s0-bob,s0*.8);
+ if(k==='yanie'&&c.carry)roseBunch(c.x+d*34*s0,y-112*s0-bob,c.carry,s0*.8);}
 // draw band + crew back-to-front by their floor position (members can step into the crew row and back)
 function drawStage(I,pulse){const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
  for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([crewY(),()=>drawCrewOne(k)]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
@@ -604,7 +624,7 @@ const KRU={
   const mx=memX(who);meet(who,mx,[['pose','idle',5.8],['pose','r6',1.6]],1.2);
   crewGo('abgmat',[['walk',x],['pose','a1',1.2,'Teh tarik siap! ☕'],['pose','a3',2.2,'Tarik… tarik… 🫖'],['pose','a2',1.6],['say',who,rnd(['Terima kasih Abg Mat! 😋','Sedapnya! 👍','Kurang manis ke ni? 😂'])],['do',react(who,'thumb')],['pose','a4',1.4,'Jemput minum! 😄']]);},
  tiara(){const x=memX('elma')+135;meet('elma',515,[['pose','idle',5.2],['pose','wwave',1.2]],1.4);crewGo('tiara',[['walk',x],['pose','a1',1],['pose','a2',1.8,'Touch up sikit… 💄'],['pose','a3',1.6],['say','elma','Cantik tak? 😊'],['pose','a4',1.4,'Perfect! ✨']]);},
- yanie(){const a=180+Math.random()*120,b=W-a;crewGo('yanie',[['walk',a],['pose','a1',.8,'Lantai licin, jaga-jaga! 🧹'],['pose','a2',.5],['pose','a3',.5],['walk',540],['pose','a2',.5],['pose','a3',.5],['walk',b],['pose','a2',.5],['pose','a3',.5],['pose','a4',1.4,'Siap! 😮‍💨']],-1);},
+ yanie(){if(yanieRoses())return;const a=180+Math.random()*120,b=W-a;crewGo('yanie',[['walk',a],['pose','a1',.8,'Lantai licin, jaga-jaga! 🧹'],['pose','a2',.5],['pose','a3',.5],['walk',540],['pose','a2',.5],['pose','a3',.5],['walk',b],['pose','a2',.5],['pose','a3',.5],['pose','a4',1.4,'Siap! 😮‍💨']],-1);},
  keon(){crewGo('keon',[['walk',420],['pose','a1',1],['pose','a2',2,'Check… check… 1, 2 🎧'],['pose','a3',2,'Monitor ok…'],['pose','a4',1.4,'Bunyi power! 👌']]);},
  tina(){crewGo('tina',[['walk',380],['pose','a1',1.6,'Setlist… 📋'],['pose','a3',1.8,'Standby semua!'],['pose','a2',1.6,'5 minit lagi! ✋'],['pose','a4',1.2]]);},
  sha(){const who=rnd(['ard','padin','elma']);const x=memX(who)+(memX(who)<540?150:-150);
@@ -676,7 +696,7 @@ function drawVIP(t,I,G,Lk){const now=performance.now(),y0=SH+8;
  ctx.fillStyle='rgba(255,210,63,.35)';ctx.fillRect(40,y0+204,W-80,2);
  ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd23f';ctx.fillText('🎁 TOP GIFT',270,y0+18);ctx.fillStyle='#ff8fd0';ctx.fillText('❤️ TOP LIKE',810,y0+18);
  const MED=['🥇','🥈','🥉'],RING=['#ffd23f','#d9d9e6','#d49a6a'];
- const put=(u,i,x,isG)=>{const bb=P.playing?Math.abs(Math.sin((t/(P.beat||.5))*Math.PI+i))*5*(.35+I):Math.abs(Math.sin(clk()*1.6+i))*2.5;const r=i===0?54:46,hy=y0+92-bb-(i===0?4:0);
+ const put=(u,i,x,isG)=>{const bb=P.playing?Math.abs(Math.sin((t/(P.beat||.5))*Math.PI+i))*5*(.35+I):Math.abs(Math.sin(clk()*1.6+i))*2.5;const r=(i===0?54:46)*popK(u),hy=y0+92-bb-(i===0?4:0);
   u._vx=x;u._vy=hy-r;u._vt=now;u._vr=r;if(u._onstage)return;
   ctx.fillStyle=isG?'rgba(255,210,63,.22)':'rgba(255,95,174,.22)';ctx.beginPath();ctx.arc(x,hy,r+12,0,7);ctx.fill();
   ctx.drawImage(avatar(u),x-r,hy-r,r*2,r*2);
@@ -697,7 +717,7 @@ function drawCrowd2(t,I){const now=performance.now();const {G,Lk}=topLists();con
  for(const c of byY){const s=c.slot;const bb=P.playing?Math.abs(Math.sin((t/(P.beat||.5))*Math.PI+s.ph))*7*(.35+I):Math.abs(Math.sin(clk()*1.6+s.ph))*3;const jy=c.jump?-6:0;const y=s.y-bb+jy;
   const body=['#0e0818','#130a1f','#0b0613','#170c24'][(s.ph*10|0)%4];ctx.fillStyle=body;c._body=body;
   ctx.beginPath();ctx.ellipse(s.x,y+14*s.s,54*s.s,42*s.s,0,Math.PI,0);ctx.fill();ctx.fillRect(s.x-54*s.s,y+14*s.s,108*s.s,90*s.s);
-  const bg=bigOf(c.u),r=36*s.s*bg,hy=y-40*s.s-(bg-1)*30*s.s;c._hy=hy;c._r=r;c._y=y;
+  const bg=bigOf(c.u),r=36*s.s*bg*popK(c.u),hy=y-40*s.s-(bg-1)*30*s.s;c._hy=hy;c._r=r;c._y=y;
   if(c.u&&(c.hand>0||I>.75&&c.jump)){ctx.strokeStyle=body;ctx.lineWidth=12*s.s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s.x+30*s.s,y);ctx.lineTo(s.x+46*s.s,hy-48*s.s);ctx.stroke();c.hand=Math.max(0,c.hand-.004);}
   if(!c.u){ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.fill();}}
  for(const c of order){if(!c.u)continue;const s=c.slot,hy=c._hy,r=c._r,bg=bigOf(c.u);
@@ -728,7 +748,7 @@ function draw(){
   const ly=L.lampY,sp=Math.sin(sw)*SH*.55;const g=ctx.createLinearGradient(lx,ly,lx+sp*.9,SH);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx-8,ly);ctx.lineTo(lx+8,ly);ctx.lineTo(lx+sp+100,SH);ctx.lineTo(lx+sp-100,SH);ctx.closePath();ctx.fill();
   ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.fill();}
  ctx.restore();
- ctx.save();ctx.translate(0,POS.band);roseStep();drawRosesFloor();drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
+ ctx.save();ctx.translate(0,POS.band);roseStep();drawBouquet();drawRosesFloor();drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
