@@ -92,6 +92,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="ch"><span>🎵 Lagu</span><input type="range" id="vol" min="0" max="100" value="85"><span class="pct" id="p_vol"></span><button class="mute" data-m="song">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_song"></i></div></div>
   <div class="ch"><span>📻 Latar</span><input type="range" id="bgmvol" min="0" max="100" value="35"><span class="pct" id="p_bgmvol"></span><button class="mute" data-m="bgm">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_bgm"></i></div></div>
   <div class="ch"><span>📣 Sorakan</span><input type="range" id="sfx" min="0" max="100" value="45"><span class="pct" id="p_sfx"></span><button class="mute" data-m="sfx">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_sfx"></i></div></div>
+  <div class="ch"><span>🗣️ Suara MC</span><input type="range" id="voicevol" min="0" max="150" value="100"><span class="pct" id="p_voicevol"></span><button class="mute" data-m="voice">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_voice"></i></div></div>
   <div class="ch"><span>🔊 Master</span><input type="range" id="mastervol" min="0" max="100" value="100"><span class="pct" id="p_mastervol"></span><button class="mute" data-m="master">M</button></div><div class="ch" style="margin:0"><span></span><div class="vu"><i id="vu_master"></i></div></div>
  </div><div id="pscroll">
   <h2>DARL LIVE STAGE</h2>
@@ -150,8 +151,8 @@ const SONGS=[
  {k:'biarkan-aku-jadi-kabut',t:'Biarkan Aku Jadi Kabut'}];
 // ===== mixer: song / bgm / sfx buses -> master, each with a level meter =====
 const MIX={};function mixInit(){if(MIX.master)return;MIX.master=AC.createGain();MIX.master.connect(AC.destination);
- for(const n of ['song','bgm','sfx','master']){const a=AC.createAnalyser();a.fftSize=512;MIX['an_'+n]=a;}
- MIX.master.connect(MIX.an_master);for(const n of ['song','bgm','sfx']){const g=AC.createGain();g.connect(MIX.master);g.connect(MIX['an_'+n]);MIX[n]=g;}mixApply();loadCheer();}
+ for(const n of ['song','bgm','sfx','voice','master']){const a=AC.createAnalyser();a.fftSize=512;MIX['an_'+n]=a;}
+ MIX.master.connect(MIX.an_master);for(const n of ['song','bgm','sfx','voice']){const g=AC.createGain();g.connect(MIX.master);g.connect(MIX['an_'+n]);MIX[n]=g;}mixApply();loadCheer();}
 function bus(n){audio();mixInit();return MIX[n];}
 let AC=null;function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==='suspended')AC.resume();bgmStart();return AC;}
 // ===== background music: lo-fi "radio" loop while no song plays; fades out when a song starts =====
@@ -487,6 +488,7 @@ function sbVoice(){const vs=speechSynthesis.getVoices();const pick=f=>vs.filter(
  return pick(v=>/^ms/i.test(v.lang))||pick(v=>/^id/i.test(v.lang))||pick(v=>/malay|indonesia/i.test(v.name))||null;}
 // speak in short chunks (Chrome's Google voices stop on long utterances / emoji); keep refs so callbacks fire
 const SB_UTT=[];
+const sbVol=()=>MUTE.voice||MUTE.master?0:Math.min(1,(+$('voicevol').value/100)*(+$('mastervol').value/100));
 function sbChunks(text){const clean=text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
  return clean.split(/(?<=[.!?…])\s+/).flatMap(p=>p.length<=180?[p]:p.match(/.{1,180}(\s|$)/g)).map(p=>p.trim()).filter(Boolean);}
 // voice = real audio (Google voice, like SociaBuzz alerts) played through the SFX bus so it is in the stream mix;
@@ -494,11 +496,11 @@ function sbChunks(text){const clean=text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\
 async function sbSpeak(text,done){let fin=false;const end=()=>{if(!fin){fin=true;done();}};const parts=sbChunks(text);
  setTimeout(end,Math.min(60000,6000+text.length*120));
  try{const ac=audio();const bufs=await Promise.all(parts.map(async p=>{const r=await fetch('/stage/tts?tl=ms&q='+encodeURIComponent(p),{cache:'force-cache'});if(!r.ok)throw new Error('tts '+r.status);return ac.decodeAudioData(await r.arrayBuffer());}));
-  let t=ac.currentTime+.05;for(const b of bufs){const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.6;s.buffer=b;s.connect(g).connect(bus('sfx'));s.start(t);t+=b.duration+.12;}
+  let t=ac.currentTime+.05;for(const b of bufs){const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1.6;s.buffer=b;s.connect(g).connect(bus('voice'));s.start(t);t+=b.duration+.12;}
   setTimeout(end,(t-ac.currentTime)*1000+200);return;}catch(e){console.warn('server TTS failed, fallback',e);}
- try{let i=0;const nx=()=>{if(i>=parts.length){end();return;}const a=new Audio();a.referrerPolicy='no-referrer';a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ms&q='+encodeURIComponent(parts[i++]);a.onended=()=>setTimeout(nx,120);a.onerror=()=>{if(i===1)sbBrowserVoice(parts,end);else setTimeout(nx,120);};a.play().catch(()=>{});};nx();return;}catch(e){}
+ try{let i=0;const nx=()=>{if(i>=parts.length){end();return;}const a=new Audio();a.referrerPolicy='no-referrer';a.volume=sbVol();a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ms&q='+encodeURIComponent(parts[i++]);a.onended=()=>setTimeout(nx,120);a.onerror=()=>{if(i===1)sbBrowserVoice(parts,end);else setTimeout(nx,120);};a.play().catch(()=>{});};nx();return;}catch(e){}
  sbBrowserVoice(parts,end);}
-function sbBrowserVoice(parts,end){try{speechSynthesis.cancel();const v=sbVoice();let i=0;const nx=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';u.onend=()=>setTimeout(nx,150);u.onerror=()=>setTimeout(nx,150);speechSynthesis.speak(u);};nx();}catch(e){end();}}
+function sbBrowserVoice(parts,end){try{speechSynthesis.cancel();const v=sbVoice();let i=0;const nx=()=>{if(i>=parts.length){end();return;}const u=new SpeechSynthesisUtterance(parts[i++]);SB_UTT.push(u);if(v){u.voice=v;u.lang=v.lang;}else u.lang='ms-MY';u.volume=sbVol();u.onend=()=>setTimeout(nx,150);u.onerror=()=>setTimeout(nx,150);speechSynthesis.speak(u);};nx();}catch(e){end();}}
 function sbAnnounce(){const d=SB.q.shift();sbSave();if(!d){SB.force=false;return;}SB.busy=true;
  const amt=sbMoney(d),line='Terima kasih '+d.name+' atas sokongan '+amt.replace('RM','RM ').replace('Rp','Rp ')+'. '+(d.message?'Mesej dari '+d.name+'. '+d.message:'');
  SB.cur={d,amt,t0:clk(),speaking:true};burst(90);cheer(.8);for(const c of CROWD)c.jump=1;if(memIn('elma'))setF('elma','heart',3,4);if(memIn('padin'))setF('padin','point',2,3);
@@ -1074,7 +1076,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
  const g={Digit1:'g1',Digit2:'g10',Digit3:'g100',Digit4:'g1000'}[e.code];if(g){audio();fake(g);}});
 document.addEventListener('pointerdown',()=>audio(),{once:true});document.addEventListener('keydown',()=>audio(),{once:true});
 // mixer UI: sliders + mute, saved; meters
-const MUTE={song:false,bgm:false,sfx:false,master:false};const MCH={song:'vol',bgm:'bgmvol',sfx:'sfx',master:'mastervol'};
+const MUTE={song:false,bgm:false,sfx:false,voice:false,master:false};const MCH={song:'vol',bgm:'bgmvol',sfx:'sfx',voice:'voicevol',master:'mastervol'};
 try{const sv=JSON.parse(localStorage.getItem('darlMixer')||'null');if(sv){for(const n in MCH)if(sv[n]!=null)$(MCH[n]).value=sv[n];Object.assign(MUTE,sv.mute||{});}else if(localStorage.getItem('darlBgmVol')!=null)$('bgmvol').value=localStorage.getItem('darlBgmVol');}catch(e){}
 function mixSave(){try{const o={mute:MUTE};for(const n in MCH)o[n]=+$(MCH[n]).value;localStorage.setItem('darlMixer',JSON.stringify(o));}catch(e){}}
 function mixApply(){for(const n in MCH){$('p_'+MCH[n]).textContent=$(MCH[n]).value;const b=document.querySelector(`.mute[data-m="${n}"]`);b.classList.toggle('on',MUTE[n]);
@@ -1083,7 +1085,7 @@ for(const n in MCH){$(MCH[n]).oninput=()=>{mixApply();mixSave();};}
 document.querySelectorAll('#mixer .mute').forEach(b=>b.onclick=()=>{MUTE[b.dataset.m]=!MUTE[b.dataset.m];mixApply();mixSave();});
 mixApply();
 const VUBUF=new Float32Array(512);let clipT=0;
-(function vu(){requestAnimationFrame(vu);if(!MIX.master)return;for(const n of ['song','bgm','sfx','master']){const a=MIX['an_'+n];a.getFloatTimeDomainData(VUBUF);let pk=0;for(let i=0;i<VUBUF.length;i++){const v=Math.abs(VUBUF[i]);if(v>pk)pk=v;}
+(function vu(){requestAnimationFrame(vu);if(!MIX.master)return;for(const n of ['song','bgm','sfx','voice','master']){const a=MIX['an_'+n];a.getFloatTimeDomainData(VUBUF);let pk=0;for(let i=0;i<VUBUF.length;i++){const v=Math.abs(VUBUF[i]);if(v>pk)pk=v;}
   const el=$('vu_'+n);const lvl=Math.min(1,pk);el.style.width=(lvl*100).toFixed(0)+'%';if(n==='master'&&pk>.98)clipT=performance.now();}
  $('mixclip').style.opacity=performance.now()-clipT<800?1:0;})();
 
