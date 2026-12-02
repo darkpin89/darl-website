@@ -12,11 +12,20 @@ const ok = (body: string, status = 200) => new Response(body, { status, headers:
 export async function POST(req: Request) {
   const want = process.env.SOCIABUZZ_TOKEN || "";
   if (!want) return ok("SOCIABUZZ_TOKEN not set", 503);
-  let body: Record<string, unknown> = {};
-  try { body = await req.json(); } catch { return ok("bad json", 400); }
-  const got = req.headers.get("sb-webhook-token") || req.headers.get("x-webhook-token") || String(body.token || "");
-  if (!got || !same(got, want)) return ok("unauthorized", 401);
   if (!redisReady()) return ok("storage not connected", 503);
+  // accept JSON or form bodies
+  const raw = await req.text();
+  let body: Record<string, unknown> = {};
+  try { body = JSON.parse(raw); } catch { try { body = Object.fromEntries(new URLSearchParams(raw)); } catch {} }
+  // token: sb-webhook-token header, or any header / body field whose value equals the token
+  const hdrs: [string, string][] = []; req.headers.forEach((v, k) => hdrs.push([k, v]));
+  const cand = [req.headers.get("sb-webhook-token") || "", ...hdrs.map(([, v]) => v.replace(/^Bearer\s+/i, "")), ...Object.values(body).map((v) => String(v ?? ""))];
+  const authed = cand.some((v) => v && same(v.trim(), want));
+  // keep the last request for debugging (header names + body keys only, no values of secrets)
+  try {
+    await redis("SET", `${SB_QUEUE}:last`, JSON.stringify({ t: Date.now(), authed, headers: hdrs.map(([k]) => k), keys: Object.keys(body), supporter: body.supporter ?? null, ctype: req.headers.get("content-type") }), "EX", 86400);
+  } catch {}
+  if (!authed) return ok("unauthorized", 401);
   const str = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const item = {
     id: str(body.id, 80) || String(Date.now()),
