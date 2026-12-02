@@ -512,7 +512,7 @@ function drawSB(){const C0=SB.cur;if(!C0)return;const d=C0.d,age=clk()-C0.t0,k=M
  ctx.save();ctx.globalAlpha=1-out;const sc=.7+.3*(1-Math.pow(1-k,3));ctx.translate(W/2,y+h/2);ctx.scale(sc,sc);ctx.translate(-W/2,-(y+h/2));
  ctx.shadowColor='#ffd23faa';ctx.shadowBlur=30;const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#3a1f6b');g.addColorStop(1,'#1a0d33');ctx.fillStyle=g;rr(x,y,w,h,24);ctx.fill();ctx.shadowBlur=0;
  ctx.lineWidth=4;ctx.strokeStyle='#ffd23f';rr(x,y,w,h,24);ctx.stroke();ctx.textAlign='center';ctx.textBaseline='top';
- ctx.font='800 20px system-ui';ctx.fillStyle='#ffd23f';ctx.fillText('💸 SOKONGAN SOCIABUZZ',W/2,y+16);
+ ctx.font='800 20px system-ui';ctx.fillStyle='#ffd23f';ctx.fillText('💛 TERIMA KASIH ATAS SOKONGAN',W/2,y+16);
  ctx.font='900 44px system-ui';ctx.fillStyle='#fff';ctx.fillText(d.name.slice(0,22),W/2,y+44);
  ctx.font=tF;ctx.fillStyle='#9be564';ctx.fillText(C0.amt,W/2,y+98);
  ctx.font=mF;ctx.fillStyle='#ffe9c4';let yy=y+142;for(const l of ml){ctx.fillText(l,W/2,yy);yy+=34;}
