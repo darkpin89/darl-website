@@ -677,17 +677,19 @@ function drawVIP(t,I,G,Lk){const now=performance.now(),y0=SH+8;
 function drawCrowd(t,I){const HID=[];for(const c of CROWD)if(c.u&&c.u._onstage){HID.push([c,c.u]);c._sx=c.slot.x;c.u=null;}try{drawCrowd2(t,I);}finally{for(const [c,u] of HID)c.u=u;}}
 function drawCrowd2(t,I){const now=performance.now();const {G,Lk}=topLists();const VIPU=new Set([...G,...Lk]);
  const order=SEATS.filter(c=>!VIPU.has(c.u)).slice().sort((a,b)=>(a.u?a.u.coins:-1)-(b.u?b.u.coins:-1)).concat(CROWD.filter(c=>c.slot.deco));
- for(const c of order){const s=c.slot;const bb=P.playing?Math.abs(Math.sin((t/(P.beat||.5))*Math.PI+s.ph))*7*(.35+I):Math.abs(Math.sin(clk()*1.6+s.ph))*3;const jy=c.jump?-6:0;const y=s.y-bb+jy;
-  const body=['#0e0818','#130a1f','#0b0613','#170c24'][(s.ph*10|0)%4];ctx.fillStyle=body;
+ // pass 1: bodies back-to-front (by seat y) so a body never covers a head; pass 2: heads/names on top (bigger gifter drawn last)
+ const byY=order.slice().sort((a,b)=>a.slot.y-b.slot.y);
+ for(const c of byY){const s=c.slot;const bb=P.playing?Math.abs(Math.sin((t/(P.beat||.5))*Math.PI+s.ph))*7*(.35+I):Math.abs(Math.sin(clk()*1.6+s.ph))*3;const jy=c.jump?-6:0;const y=s.y-bb+jy;
+  const body=['#0e0818','#130a1f','#0b0613','#170c24'][(s.ph*10|0)%4];ctx.fillStyle=body;c._body=body;
   ctx.beginPath();ctx.ellipse(s.x,y+14*s.s,54*s.s,42*s.s,0,Math.PI,0);ctx.fill();ctx.fillRect(s.x-54*s.s,y+14*s.s,108*s.s,90*s.s);
   const bg=bigOf(c.u),r=36*s.s*bg,hy=y-40*s.s-(bg-1)*30*s.s;c._hy=hy;c._r=r;c._y=y;
   if(c.u&&(c.hand>0||I>.75&&c.jump)){ctx.strokeStyle=body;ctx.lineWidth=12*s.s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s.x+30*s.s,y);ctx.lineTo(s.x+46*s.s,hy-48*s.s);ctx.stroke();c.hand=Math.max(0,c.hand-.004);}
-  ctx.save();ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.closePath();
-  if(c.u){ctx.drawImage(avatar(c.u),s.x-r,hy-r,r*2,r*2);
+  if(!c.u){ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.fill();}}
+ for(const c of order){if(!c.u)continue;const s=c.slot,hy=c._hy,r=c._r,bg=bigOf(c.u);
+  ctx.save();ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.closePath();ctx.fillStyle=c._body;ctx.fill();ctx.clip();ctx.drawImage(avatar(c.u),s.x-r,hy-r,r*2,r*2);
    ctx.restore();ctx.lineWidth=3;ctx.strokeStyle=c.u.vip?'#ffd23f':'#ffffff55';ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.stroke();if(isHM(c.u))hmRing(s.x,hy,r);
    if(c.u.vip)dtxt('👑',`${Math.round(22*s.s*bg)}px system-ui`,'#fff',s.x,hy-r-10*s.s);
    dtxt(c.u.name.slice(0,12),`bold ${Math.round(17*s.s*Math.min(1.3,bg))}px system-ui`,'#fff',s.x,hy+r+20*s.s,'#000a',4);}
-  else{ctx.fillStyle=body;ctx.fill();ctx.restore();}}
  drawVIP(t,I,G,Lk);
  for(const c of SEATS){const s=c.slot,hy=c._hy,r=c._r;if(hy==null)continue;
   if(c.bubble&&c.bubble.until>now){ctx.save();ctx.font='bold 22px system-ui';const tw=Math.min(420,ctx.measureText(c.bubble.text).width+28);const sx0=VIPU.has(c.u)?c._bx:s.x;let bx=Math.max(10,Math.min(W-tw-10,sx0-tw/2)),by=hy-r-(VIPU.has(c.u)?58:70);
