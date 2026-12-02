@@ -106,7 +106,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
    <button class="btn" data-t="follow">➕ Follow</button><button class="btn" data-t="share">↗ Share</button>
   </div>
   <div>
-   <button class="btn" data-t="g1">🌹 Rose (1)</button><button class="btn" data-t="gesp">☕ Espresso (5)</button><button class="btn" data-t="g10">🎁 10 coin</button>
+   <button class="btn" data-t="g1">🌹 Rose (1)</button><button class="btn" data-t="gesp">☕ Espresso (5)</button><button class="btn" data-t="gfh">🫶 Finger Heart (5)</button><button class="btn" data-t="g10">🎁 10 coin</button>
    <button class="btn" data-t="g100">💎 100 coin</button><button class="btn" data-t="g1000">🦁 1000 coin</button><button class="btn" data-t="gapp">👏 Applause (9)</button><button class="btn" data-t="gtulip">🌷 Tulip Box (200)</button><button class="btn" data-t="ghm">💖 Heart Me (1)</button>
    <button class="btn" data-t="crowd">👥 +10 penonton</button>
   </div>
@@ -441,6 +441,8 @@ function hmRing(x,y,r){const t=performance.now()/1000;ctx.save();
 const GIFTFX={
  espresso(u,count){u.pop=performance.now();for(let i=0;i<Math.min(5,count||1);i++)ESPQ.push(u);espStart();return 'quiet';},
  rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>{u.pop=performance.now();throwRose(u);},40+i*110);return 'quiet';},
+ fingerheart(u,count){u.pop=performance.now();const on=memIn;   // Finger Heart (5): band sends a heart back
+  if(on('elma'))setF('elma','heart',1.6,3);if(on('nat'))setF('nat','heart',1.4,2);emoRain('🫶',Math.min(30,8+(count||1)*4),true);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
   if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
@@ -495,7 +497,7 @@ const FAKE=['aina_09','farid.kl','miss_syaz','budak_gitar','kak_long','zack_drum
 function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|0);const user={id:n,name:n};
  if(type==='crowd'){for(let i=0;i<10;i++)fake('join');return;}
  const map={join:{type:'join'},chat:{type:'chat',text:['best gila lagu ni!','DARL 🔥🔥','Elma comel','request Lampu Di Lebuhraya!','drummer power'][Math.random()*5|0]},like:{type:'like',count:15},follow:{type:'follow'},share:{type:'share'},
-  g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Espresso',coins:5,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
+  g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Espresso',coins:5,count:1},gfh:{type:'gift',gift:'Finger Heart',coins:5,count:1},gapp:{type:'gift',gift:'Applause',coins:9,count:1},gtulip:{type:'gift',gift:'Tulip Box',coins:200,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
  onEvent(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
