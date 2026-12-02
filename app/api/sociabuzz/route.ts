@@ -38,11 +38,12 @@ export async function POST(req: Request) {
   };
   // ignore retries of the same support
   // test notifications reuse one id: give each its own so every test shows up
-  if (item.test) item.id = `${item.id}-${item.t}`;
-  else {
-    const fresh = await redis("SET", `${SB_QUEUE}:seen:${item.id}`, "1", "NX", "EX", 86400);
-    if (fresh !== "OK") return ok("OK");
-  }
+  // retries of the same delivery share id + created_at; a new Test Notification gets a new created_at (or we tag it)
+  const created = str(body.created_at, 40);
+  const key = `${item.id}|${created}`;
+  const fresh = await redis("SET", `${SB_QUEUE}:seen:${key}`, "1", "NX", "EX", 600);
+  if (fresh !== "OK") return ok("OK");
+  item.id = `${item.id}-${created || item.t}`;
   await redis("RPUSH", SB_QUEUE, JSON.stringify(item));
   await redis("LTRIM", SB_QUEUE, -100, -1);
   await redis("EXPIRE", SB_QUEUE, 7 * 86400);
