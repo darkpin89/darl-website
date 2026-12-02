@@ -295,7 +295,7 @@ function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance
   likeTotal+=ev.count||1;if(likeTotal>=likeNext){likeNext+=100;setF('nat','wave',1.4,3);}}
  else if(ev.type==='follow'){const c=seat(u,true);c.hand=1;setF('elma','point',1.6,3);toast(u,'➕ follow DARL!','#3cb4ff');}
  else if(ev.type==='share'){seat(u);setF('ard','thumb',1.5,3);toast(u,'↗ kongsi live ini!','#9be564');}
- else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet')GQ.push({u,ev,coins,fx});}
+ else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet'||coins>=10)GQ.push({u,ev,coins,fx:!!fx});}   // gift card for every gift of 10+ coins
 }
 let likeTotal=0,likeNext=100;
 // ===== interactive gifts: specific TikTok gifts trigger their own scene (name matched, case-insensitive) =====
