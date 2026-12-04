@@ -548,7 +548,7 @@ function elMouth(){if(!EL.talking||!MIX.an_elma||!memIn('elma'))return;const a=M
  const pool=v<.015?['m0','mM']:v<.05?['mE','mI','mF','mU']:v<.11?['mA','mE','mO']:['mA','mO'];const f=pool[Math.random()*pool.length|0];setF('elma',f,.2,5);}
 function camPt(x,y){const z=CAM.z;const hw=W/2/z,hh=SH/2/z;const cx=Math.max(hw,Math.min(W-hw,CAM.x)),cy=Math.max(hh,Math.min(SH-hh,CAM.y));return [W/2+(x-cx)*z,SH/2+(y-cy)*z];}
 function drawElmaBubble(){const live=EL.talking||(EL.end&&clk()<EL.end)||(EL.bubbleUntil&&clk()<EL.bubbleUntil);if(!live||!EL.text||!memIn('elma'))return;
- const m=BAND.find(b=>b.k==='elma'),[x0,yH]=camPt(memX('elma'),stageAbs(m.y-262*m.s));const F='700 26px system-ui';const lines=wrapLines(EL.text,F,420,4);ctx.font=F;
+ const m=BAND.find(b=>b.k==='elma'),[x0,yc]=camPt(memX('elma'),POS.band+memY(m)-268*m.s),yH=POS.stage+yc;const F='700 26px system-ui';const lines=wrapLines(EL.text,F,420,4);ctx.font=F;
  const w=Math.min(470,Math.max(...lines.map(l=>ctx.measureText(l).width))+36),h=lines.length*33+26;const x=Math.max(20,Math.min(W-20-w,x0-w/2)),y=Math.max(8,yH-h-26);
  const k=Math.min(1,(clk()-EL.t0)/.25);ctx.save();ctx.globalAlpha=k;ctx.fillStyle='#fff';ctx.shadowColor='#0008';ctx.shadowBlur=14;rr(x,y,w,h,18);ctx.fill();ctx.shadowBlur=0;
  ctx.beginPath();ctx.moveTo(x0-14,y+h-1);ctx.lineTo(x0+14,y+h-1);ctx.lineTo(x0,y+h+22);ctx.closePath();ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ff9ed0';rr(x,y,w,h,18);ctx.stroke();
