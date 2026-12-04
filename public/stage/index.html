@@ -48,6 +48,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div style="font-size:12px;letter-spacing:.15em;color:#ff9ed0;margin-bottom:6px">🎤 ELMA CAKAP <span id="elStat" style="opacity:.6;letter-spacing:0"></span></div>
  <textarea id="elTxt" maxlength="300" rows="2" placeholder="Taip apa Elma nak cakap… (Enter = cakap)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #ff9ed055;background:#00000088;color:#fff;font-size:14px;resize:none;font-family:system-ui"></textarea>
  <div class="row" style="margin:5px 0 10px;gap:5px"><button class="btn" id="elGo" style="flex:1;margin:0;background:#ff9ed0;color:#2a0d1f;font-weight:800">🗣️ Cakap</button><button class="btn" id="elStop" style="margin:0">■ Stop</button></div>
+ <div class="row" style="margin:-4px 0 10px;gap:5px"><button class="btn" id="elDlg" style="flex:1;margin:0;font-size:12px"></button><button class="btn" id="elCam" style="flex:1;margin:0;font-size:12px"></button></div>
  <div style="font-size:12px;letter-spacing:.15em;color:#ffd23f;margin-bottom:6px">💬 BALAS KOMEN</div>
  <textarea id="rcTxt" maxlength="90" rows="3" placeholder="Taip balasan… (Enter = hantar, Shift+Enter = baris baru)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #ffffff33;background:#00000088;color:#fff;font-size:14px;resize:none;font-family:system-ui"></textarea>
  <div style="display:flex;gap:4px;margin-top:5px;align-items:center"><div id="rcEmoQ" style="display:flex;gap:2px;flex:1;overflow:hidden"></div><button class="btn" id="rcEmoBtn" style="margin:0;padding:4px 8px;font-size:15px" title="Emoji">😊 ▾</button></div>
@@ -527,7 +528,7 @@ function drawSB(){const C0=SB.cur;if(!C0)return;const d=C0.d,age=clk()-C0.t0,k=M
  ctx.font=mF;ctx.fillStyle='#ffe9c4';let yy=y+142;for(const l of ml){ctx.fillText(l,W/2,yy);yy+=34;}
  ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 // ================= ELMA CAKAP: typed text -> Elma's own voice (ElevenLabs) with mouth sync + bubble =================
-const EL={talking:false,src:null,text:'',t0:0,end:0,lvl:0,vis:'m0',vt:0,busy:false};
+const EL={dlg:true,cam:false,talking:false,src:null,text:'',t0:0,end:0,lvl:0,vis:'m0',vt:0,busy:false};
 const ELBUF=new Float32Array(512);
 async function elSpeak(){const t=$('elTxt').value.trim();if(!t||EL.busy)return;EL.busy=true;$('elStat').textContent='… menjana suara';
  const say=t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
@@ -538,8 +539,12 @@ async function elSpeak(){const t=$('elTxt').value.trim();if(!t||EL.busy)return;E
   elStop();$('elTxt').value='';EL.text=t;EL.t0=clk();
   if(buf){const s=ac.createBufferSource();s.buffer=buf;s.connect(bus('elma'));EL.src=s;EL.talking=true;mixApply();s.onended=()=>{if(EL.src===s)elDone();};s.start();EL.end=clk()+buf.duration;}
   else EL.end=clk()+Math.min(10,2.5+t.length*.07);
-  if(memIn('elma'))closeUp('elma',Math.max(3,EL.end-clk()+.8));
+  if(memIn('elma')&&!EL.cam)closeUp('elma',Math.max(3,EL.end-clk()+.8));
  }catch(e){console.warn(e);$('elStat').textContent='(gagal)';}EL.busy=false;}
+try{const o=JSON.parse(localStorage.getItem('darlElma')||'{}');if(o.dlg!=null)EL.dlg=o.dlg;if(o.cam!=null)EL.cam=o.cam;}catch(e){}
+function elUI(){const d=$('elDlg'),c=$('elCam');if(!d)return;d.textContent=EL.dlg?'💬 Dialog: ON':'💬 Dialog: OFF';d.classList.toggle('y',EL.dlg);
+ c.textContent=EL.cam?'🎥 Close-up Elma: ON':'🎥 Close-up Elma: OFF (auto)';c.classList.toggle('y',EL.cam);try{localStorage.setItem('darlElma',JSON.stringify({dlg:EL.dlg,cam:EL.cam}));}catch(e){}}
+function elCamTick(){if(EL.cam&&memIn('elma'))closeUp('elma',.6);}
 function elDone(){EL.talking=false;EL.src=null;mixApply();EL.bubbleUntil=clk()+1.6;}
 function elStop(){if(EL.src){try{EL.src.onended=null;EL.src.stop();}catch(e){}}EL.src=null;if(EL.talking){EL.talking=false;mixApply();}EL.end=0;}
 // mouth: pick a viseme from the live loudness of her voice
@@ -547,7 +552,7 @@ function elMouth(){if(!EL.talking||!MIX.an_elma||!memIn('elma'))return;const a=M
  EL.lvl=EL.lvl*.5+r*.5;const now=clk();if(now-EL.vt<.075)return;EL.vt=now;const v=EL.lvl;
  const pool=v<.015?['m0','mM']:v<.05?['mE','mI','mF','mU']:v<.11?['mA','mE','mO']:['mA','mO'];const f=pool[Math.random()*pool.length|0];setF('elma',f,.2,5);}
 function camPt(x,y){const z=CAM.z;const hw=W/2/z,hh=SH/2/z;const cx=Math.max(hw,Math.min(W-hw,CAM.x)),cy=Math.max(hh,Math.min(SH-hh,CAM.y));return [W/2+(x-cx)*z,SH/2+(y-cy)*z];}
-function drawElmaBubble(){const live=EL.talking||(EL.end&&clk()<EL.end)||(EL.bubbleUntil&&clk()<EL.bubbleUntil);if(!live||!EL.text||!memIn('elma'))return;
+function drawElmaBubble(){if(!EL.dlg)return;const live=EL.talking||(EL.end&&clk()<EL.end)||(EL.bubbleUntil&&clk()<EL.bubbleUntil);if(!live||!EL.text||!memIn('elma'))return;
  const m=BAND.find(b=>b.k==='elma'),[x0,yc]=camPt(memX('elma'),POS.band+memY(m)-268*m.s),yH=POS.stage+yc;const F='700 26px system-ui';const lines=wrapLines(EL.text,F,420,4);ctx.font=F;
  const w=Math.min(470,Math.max(...lines.map(l=>ctx.measureText(l).width))+36),h=lines.length*33+26;const x=Math.max(20,Math.min(W-20-w,x0-w/2)),y=Math.max(8,yH-h-26);
  const k=Math.min(1,(clk()-EL.t0)/.25);ctx.save();ctx.globalAlpha=k;ctx.fillStyle='#fff';ctx.shadowColor='#0008';ctx.shadowBlur=14;rr(x,y,w,h,18);ctx.fill();ctx.shadowBlur=0;
@@ -968,7 +973,7 @@ function draw(){
  drawCrowd(t,I);
  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx;h.y+=h.vy;h.life-=1/60;if(h.life<=0){hearts.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,h.life);const hs=30+h.r*20,hc=txt(h.e||'❤️','48px system-ui','#fff');ctx.drawImage(hc,h.x-hs*.75,h.y-hs*.75,hs*1.5,hs*1.5*hc.height/hc.width);ctx.globalAlpha=1;}
  ctx.restore();
- drawFans();drawRosesFlying();espStep();drawAM();drawEspresso();drawReply();sbTick();drawSB();elMouth();drawElmaBubble();
+ drawFans();drawRosesFlying();espStep();drawAM();drawEspresso();drawReply();sbTick();drawSB();elMouth();elCamTick();drawElmaBubble();
  if(strobeUntil>performance.now()&&(performance.now()/70|0)%2===0){ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(0,0,W,H);}
  if(flashA>0){ctx.fillStyle=`rgba(255,240,220,${flashA*.3})`;ctx.fillRect(0,0,W,H);flashA=Math.max(0,flashA-.05);}
  ctx.save();ctx.translate(0,POS.hud);
@@ -1099,7 +1104,7 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
 function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;
-$('rcGo').onclick=rcSend;$('elGo').onclick=elSpeak;$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
+$('rcGo').onclick=rcSend;$('elGo').onclick=elSpeak;$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
 
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
