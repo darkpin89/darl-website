@@ -16,7 +16,6 @@ export async function POST(req: Request) {
     const sf = new FormData();
     sf.append("file", new Blob([audio], { type }), `pad.${type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm"}`);
     sf.append("model_id", process.env.ELMA_STT_MODEL_ID || "scribe_v2");
-    sf.append("language_code", "msa");
     let t = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": key }, body: sf });
     if (!t.ok && !process.env.ELMA_STT_MODEL_ID) { sf.set("model_id", "scribe_v1"); t = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": key }, body: sf }); }
     if (!t.ok) return new Response("elevenlabs stt " + t.status + " " + (await t.text()).slice(0, 300), { status: 502 });
