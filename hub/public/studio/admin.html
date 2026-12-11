@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Admin · Langkahsuka Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0909;color:#e9e1d6;font-family:system-ui,-apple-system,sans-serif;padding:16px 12px 60px}
+.wrap{max-width:900px;margin:0 auto}h1{font-size:24px;color:#f3e6d0;margin:4px 0 14px}h2{font-size:17px;color:#f3e6d0;margin:22px 0 10px}
+a{color:#f08fa1}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st{background:#141111;border:1px solid #2e2626;border-radius:14px;padding:12px}.st h3{margin:0 0 8px;font-size:13px;color:#a39a90;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.st div{font-size:14px;margin:3px 0}.st b{color:#f3e6d0}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid #2e2626;background:#ffffff08;color:#fff;font-size:16px}
+.u{background:#141111;border:1px solid #2e2626;border-radius:14px;padding:12px;margin-bottom:10px}
+.u .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.u .n{font-weight:700;color:#f3e6d0}.u .m{font-size:13px;color:#a39a90}
+.u .b{font-weight:800;color:#f08fa1;font-size:17px}.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{padding:9px 12px;border-radius:10px;border:1px solid #2e2626;background:#ffffff0d;color:#e9e1d6;font-size:14px;font-weight:700}
+.j{font-size:13px;border-top:1px solid #2e2626;padding:8px 0}.j span{color:#a39a90}
+.note{background:#f3e6d00f;border:1px solid #f3e6d055;border-radius:12px;padding:10px;font-size:14px;margin-bottom:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Admin Studio · <a href="/studio">← Studio</a></h1>
+<div id="err" class="note" style="display:none"></div>
+<div class="grid" id="stats"></div>
+<div class="note" id="owed" style="margin-top:10px"></div>
+<h2>Pengguna</h2>
+<input id="q" placeholder="Cari emel atau nama…" oninput="clearTimeout(window.t);window.t=setTimeout(load,350)">
+<div id="users" style="margin-top:10px"></div>
+<h2>Video terkini</h2>
+<div id="recent"></div>
+</div>
+<script>
+const $=(id)=>document.getElementById(id);const rm=(s)=>"RM"+(s/100).toFixed(2);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RATE=4.5; // anggaran USD→RM
+async function load(){
+  const r=await (await fetch("/studio/api/admin?q="+encodeURIComponent($("q").value))).json();
+  if(r.error){$("err").textContent=r.error+" (log masuk di /studio dengan emel admin)";$("err").style.display="block";return;}
+  const box=(t,s)=>`<div class="st"><h3>${t}</h3><div>Top up masuk: <b>${rm(s.topup_sen)}</b></div><div>Video siap: <b>${s.videos}</b></div><div>Jualan video: <b>${rm(s.revenue_sen)}</b></div><div>Kos fal.ai: <b>US$${s.fal_usd.toFixed(2)}</b> (≈${rm(s.fal_usd*RATE*100)})</div><div>Untung anggaran: <b>${rm(s.revenue_sen-s.fal_usd*RATE*100)}</b></div></div>`;
+  $("stats").innerHTML=box("24 jam",r.today)+box("7 hari",r.week)+box("30 hari",r.month);
+  $("owed").innerHTML=`${r.user_count} pengguna · Baki kredit belum diguna (milik pengguna): <b>${rm(r.owed_sen)}</b>. Pastikan baki fal.ai anda cukup untuk jumlah ini.`;
+  $("users").innerHTML=r.users.map(u=>`<div class="u"><div class="top"><div><div class="n">${esc(u.name)}${u.disabled?" · <span style='color:#ff9a8a'>DIGANTUNG</span>":""}</div><div class="m">${esc(u.email)} · ${esc(u.phone)} · daftar ${new Date(u.created_at).toLocaleDateString("ms-MY")}</div><div class="m">${u.videos} video · bayar ${rm(u.paid_sen)}</div></div><div class="b">${rm(u.balance_sen)}</div></div>
+  <div class="btns"><button onclick="credit(${u.id})">+ / − Kredit</button><button onclick="reset(${u.id})">Set semula kata laluan</button><button onclick="act(${u.id},'${u.disabled?"enable":"disable"}')">${u.disabled?"Aktifkan":"Gantung"}</button></div></div>`).join("")||"<div class='m'>Tiada.</div>";
+  $("recent").innerHTML=r.recent.map(j=>`<div class="j">${esc(j.prompt).slice(0,140)}<br><span>${esc(j.email)} · ${j.mode} · ${j.resolution} · ${j.duration}s · ${rm(j.cost_sen)} · ${j.state} · ${new Date(j.created_at).toLocaleString("ms-MY")}</span>${j.video_url?` · <a href="${esc(j.video_url)}" target="_blank">lihat</a>`:""}</div>`).join("");
+}
+async function post(b){const r=await (await fetch("/studio/api/admin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)})).json();if(r.error)alert(r.error);return r;}
+async function credit(id){const v=prompt("Berapa RM? (contoh 10 untuk tambah, -5 untuk tolak)");if(!v)return;const note=prompt("Nota (pilihan)")||"";await post({action:"credit",user_id:id,rm:Number(v),note});load();}
+async function reset(id){if(!confirm("Set semula kata laluan pengguna ini?"))return;const r=await post({action:"reset",user_id:id});if(r.temp)prompt("Kata laluan sementara (salin & beri kepada pengguna):",r.temp);}
+async function act(id,a){if(!confirm(a==="disable"?"Gantung akaun ini?":"Aktifkan semula akaun ini?"))return;await post({action:a,user_id:id});load();}
+load();
+</script></body></html>

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Langkahsuka Studio · Video AI</title>
+<meta name="description" content="Buat video AI dari teks, gambar dan rujukan. Bayar ikut guna, top up dengan FPX.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Italiana&family=DM+Sans:wght@400;500;700;800&display=swap");
+*{box-sizing:border-box}
+:root{--bg:#0a0909;--panel:#141111;--line:#2e2626;--cream:#f3e6d0;--text:#e9e1d6;--muted:#a39a90;--pink:#f08fa1}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a1a1d,var(--bg) 60%);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
+.wrap{max-width:780px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 14px;flex-wrap:wrap}
+.logo{font-family:Italiana,serif;font-size:30px;color:var(--cream);text-decoration:none;letter-spacing:.02em}
+.logo small{font-family:"DM Sans";font-size:12px;letter-spacing:.2em;color:var(--pink);margin-left:6px;vertical-align:middle}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bal{padding:9px 14px;border-radius:999px;background:#f08fa11f;border:1px solid #f08fa166;color:var(--cream);font-weight:800;font-size:15px}
+.btn{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#1a0b0e}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+h1{font-family:Italiana,serif;color:var(--cream);font-weight:400;font-size:38px;margin:10px 0 6px;line-height:1.1}
+h2{font-size:18px;margin:4px 0 12px;color:var(--cream)}
+.sub{color:var(--muted);font-size:15px;margin:0 0 18px;line-height:1.5}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:12px 6px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:15px;font-weight:700;font-family:inherit}
+.tabs button.on{background:var(--cream);color:#1a0b0e;border-color:var(--cream)}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px;color:var(--cream)}
+input[type=text],input[type=email],input[type=password],input[type=tel],textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--text);font-size:16px;font-family:inherit}
+select{background:#1d1717}
+textarea{min-height:120px;resize:vertical}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{position:relative;border:1px dashed #ffffff40;border-radius:14px;min-height:130px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--muted);overflow:hidden;cursor:pointer}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick .x,.ref .x{position:absolute;top:5px;right:5px;z-index:2;background:#000b;border:0;color:#fff;border-radius:50%;width:28px;height:28px;font-size:14px}
+.pick .st{position:absolute;bottom:6px;left:0;right:0;z-index:2;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.go{margin-top:16px;width:100%;padding:16px;border:0;border-radius:14px;font-size:18px;font-weight:800;background:var(--pink);color:#1a0b0e;font-family:inherit}
+.go:disabled{opacity:.5}
+.cost{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+.msg{margin-top:10px;color:#ff9a8a;font-weight:700;font-size:15px}
+.ok{color:#9fe3b0}
+.tip{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:12px;font-weight:500;color:var(--text)}
+.chk input{width:20px;height:20px}
+.job{border-top:1px solid var(--line);padding:14px 0}
+.job:first-child{border-top:0}
+.job .p{font-size:14px;margin-bottom:6px;word-break:break-word}
+.job .meta{font-size:12px;color:var(--muted);margin-bottom:8px}
+.job video{width:100%;border-radius:12px;background:#000}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btns button,.btns a{flex:1;min-width:110px;text-align:center;padding:11px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;text-decoration:none;font-family:inherit}
+.wait{display:flex;align-items:center;gap:10px;font-size:15px}
+.spin{width:22px;height:22px;border:3px solid #ffffff22;border-top-color:var(--pink);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.err{color:#ff9a8a;font-size:14px}
+.refadd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.refadd button{padding:13px 6px;border-radius:12px;border:1px dashed #ffffff40;background:#ffffff08;color:var(--text);font-size:15px;font-weight:700;font-family:inherit}
+.reflist{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ref{position:relative;width:104px;border-radius:12px;overflow:hidden;background:#ffffff0d;border:1px solid var(--line)}
+.ref .th{width:104px;height:78px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0006}
+.ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:13px;font-family:inherit}
+.ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+.mention{position:relative}
+.pop{position:absolute;left:8px;right:8px;top:100%;z-index:5;background:#1d1717;border:1px solid var(--pink);border-radius:12px;padding:6px;display:none;flex-wrap:wrap;gap:6px}
+.pop button{padding:8px 12px;border-radius:999px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:14px}
+.pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.pk button{padding:18px 8px;border-radius:14px;border:1px solid var(--line);background:#ffffff08;color:var(--cream);font-size:22px;font-weight:800;font-family:inherit}
+.pk button small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+.modal .card{width:min(440px,100%);margin:0}
+.banner{border-color:#f3e6d077;background:#f3e6d00f}
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.prices div{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.prices b{display:block;color:var(--cream);font-size:18px}
+.prices span{font-size:12px;color:var(--muted)}
+footer{text-align:center;font-size:13px;color:var(--muted);margin-top:30px}
+footer a{color:var(--muted)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/">Langkahsuka<small>STUDIO</small></a>
+    <div class="bar hide" id="bar">
+      <span class="bal" id="bal">RM0.00</span>
+      <button class="btn pink" onclick="openTopup()">+ Top up</button>
+      <a class="btn hide" id="adminLink" href="/studio/admin">Admin</a>
+      <button class="btn" onclick="openAccount()">Akaun</button>
+    </div>
+  </header>
+
+  <!-- Not logged in -->
+  <div id="guest" class="hide">
+    <h1>Buat video AI dengan teks, gambar &amp; rujukan.</h1>
+    <p class="sub">Dikuasakan oleh HappyWan (Alibaba). Tiada langganan bulanan. Top up dengan FPX dan bayar ikut video yang anda buat sahaja.</p>
+    <div class="prices" id="priceBox"></div>
+    <div class="card">
+      <div class="tabs">
+        <button id="aL" class="on" onclick="authTab('login')">Log masuk</button>
+        <button id="aR" onclick="authTab('register')">Daftar</button>
+      </div>
+      <div id="regOnly" class="hide">
+        <label>Nama</label><input type="text" id="rName" autocomplete="name">
+        <label>No. telefon</label><input type="tel" id="rPhone" placeholder="0123456789" autocomplete="tel">
+      </div>
+      <label>Emel</label><input type="email" id="aEmail" autocomplete="email">
+      <label>Kata laluan</label><input type="password" id="aPw" autocomplete="current-password">
+      <label class="chk hide" id="agreeRow"><input type="checkbox" id="agree"> Saya setuju dengan <a href="/studio/terma" target="_blank" style="color:var(--pink)">Terma &amp; Syarat</a></label>
+      <button class="go" id="aGo" onclick="doAuth()">Log masuk</button>
+      <div class="msg" id="aMsg"></div>
+      <div class="tip">Lupa kata laluan? Hubungi admin Langkahsuka untuk set semula.</div>
+    </div>
+  </div>
+
+  <!-- Setup notice -->
+  <div class="card banner hide" id="setup"></div>
+
+  <!-- Logged in -->
+  <div id="app" class="hide">
+    <div class="card banner hide" id="flash"></div>
+    <div class="card">
+      <div class="tabs">
+        <button id="tT" class="on" onclick="setMode('t2v')">✍️ Teks</button>
+        <button id="tI" onclick="setMode('i2v')">🖼️ Gambar</button>
+        <button id="tR" onclick="setMode('ref')">🎭 Rujukan</button>
+      </div>
+
+      <div id="picsBox" class="hide">
+        <div class="pics">
+          <div><label>Gambar awal</label>
+            <div class="pick" id="pk1" onclick="pickClick(event,1)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f1" class="hide" onchange="loadPic(1,this)"></div></div>
+          <div><label>Gambar akhir (pilihan)</label>
+            <div class="pick" id="pk2" onclick="pickClick(event,2)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f2" class="hide" onchange="loadPic(2,this)"></div></div>
+        </div>
+        <div class="tip">Cukup satu gambar awal. Gambar akhir hanya jika mahu video berakhir pada gambar itu.</div>
+      </div>
+
+      <div id="refBox" class="hide">
+        <label>Rujukan (gambar, video, audio)</label>
+        <div class="refadd">
+          <button onclick="$('rfI').click()">🖼️ + Gambar</button>
+          <button onclick="$('rfV').click()">🎞️ + Video</button>
+          <button onclick="$('rfA').click()">🎵 + Audio</button>
+        </div>
+        <input type="file" id="rfI" accept="image/*" multiple class="hide" onchange="addRefs('image',this)">
+        <input type="file" id="rfV" accept="video/mp4,video/quicktime" multiple class="hide" onchange="addRefs('video',this)">
+        <input type="file" id="rfA" accept="audio/*" multiple class="hide" onchange="addRefs('audio',this)">
+        <div class="reflist" id="reflist"></div>
+        <div class="tip">Ketik label (contoh @Image1) atau taip @ dalam kotak di bawah untuk kunci rujukan. Contoh: "@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1". Video (MP4/MOV) &amp; audio: 2–45 saat, jumlah maksimum 45 saat. Saat video rujukan turut dikira dalam harga.</div>
+      </div>
+
+      <label for="prompt">Apa yang berlaku dalam video?</label>
+      <div class="mention">
+        <textarea id="prompt" oninput="atCheck()"></textarea>
+        <div class="pop" id="pop"></div>
+      </div>
+      <div class="tip">Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
+
+      <div class="row3">
+        <div><label>Kualiti</label><select id="res" onchange="cost()"><option value="480p">480p</option><option value="720p" selected>720p</option><option value="1080p">1080p</option></select></div>
+        <div><label>Bentuk</label><select id="ar"><option value="adaptive">Auto</option><option value="9:16">9:16 TikTok</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="21:9">21:9</option></select></div>
+        <div><label>Panjang</label><select id="dur" onchange="cost()"><option value="3">3 saat</option><option value="5" selected>5 saat</option><option value="8">8 saat</option><option value="10">10 saat</option><option value="15">15 saat</option><option value="20">20 saat</option><option value="30">30 saat</option><option value="45">45 saat</option></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="audio" checked> Dengan bunyi / audio</label>
+      <button class="go" id="go" onclick="start()">🎬 Buat Video</button>
+      <div class="cost" id="cost"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Video saya</h2>
+      <div id="list"></div>
+      <div class="tip">Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
+    </div>
+  </div>
+
+  <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a></footer>
+</div>
+
+<!-- Top-up -->
+<div class="modal" id="mTop" onclick="if(event.target===this)this.style.display='none'">
+  <div class="card">
+    <h2>Top up kredit</h2>
+    <div class="tip" id="topNote">Bayar dengan FPX (online banking). Kredit masuk sebaik sahaja bayaran berjaya.</div>
+    <div class="pk" id="pkBox"></div>
+    <div class="msg" id="tMsg"></div>
+    <button class="btn" style="width:100%" onclick="$('mTop').style.display='none'">Tutup</button>
+  </div>
+</div>
+
+<!-- Account -->
+<div class="modal" id="mAcc" onclick="if(event.target===this)this.style.display='none'">
+  <div class="card">
+    <h2>Akaun</h2>
+    <div class="tip" id="accInfo"></div>
+    <label>Tukar kata laluan</label>
+    <input type="password" id="pOld" placeholder="Kata laluan lama" autocomplete="current-password">
+    <input type="password" id="pNew" placeholder="Kata laluan baru (8+ aksara)" style="margin-top:8px" autocomplete="new-password">
+    <button class="btn" style="width:100%;margin-top:8px" onclick="changePw()">Simpan kata laluan</button>
+    <div class="msg" id="pMsg"></div>
+    <button class="btn" style="width:100%;margin-top:14px" onclick="logout()">Log keluar</button>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="$('mAcc').style.display='none'">Tutup</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id, on = true) => $(id).classList.toggle("hide", !on);
+const rm = (sen) => "RM" + (sen / 100).toFixed(2);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let ME = null, CFG = null, JOBS = [], mode = "t2v", authMode = "login";
+const pics = { 1: null, 2: null };
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let j = {};
+  try { j = await r.json(); } catch { throw new Error("Ralat sambungan. Cuba lagi."); }
+  if (r.status === 401 && ME) { location.reload(); }
+  return j;
+}
+const post = (url, body) => api(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+async function load() {
+  const r = await api("/studio/api/me");
+  CFG = r.config; ME = r.user; JOBS = r.jobs || [];
+  if (CFG) {
+    $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${rm(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
+    $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p})">RM${p}<small>≈ ${Math.floor(p * 100 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
+  }
+  const setup = [];
+  if (r.setup === "db") setup.push("Pangkalan data belum disambung.");
+  if (CFG && !CFG.gen) setup.push("Penjanaan video belum diaktifkan.");
+  $("setup").innerHTML = setup.length ? "⚠️ Studio sedang disediakan: " + setup.join(" ") : "";
+  show("setup", setup.length > 0);
+  if (CFG && CFG.sandbox) $("topNote").innerHTML = "⚠️ MOD UJIAN: bayaran di ToyyibPay sandbox, tiada wang sebenar.";
+  show("guest", !ME); show("app", !!ME); show("bar", !!ME);
+  if (ME) {
+    $("bal").textContent = rm(ME.balance_sen);
+    show("adminLink", ME.admin);
+    $("accInfo").textContent = `${ME.name} · ${ME.email}`;
+    renderJobs(); cost();
+    JOBS.filter((j) => j.state === "queue" || j.state === "running" || j.state === "charging").forEach((j) => poll(j.id));
+  }
+  const q = new URLSearchParams(location.search).get("topup");
+  if (q && ME) {
+    $("flash").innerHTML = q === "ok" ? "✅ Top up berjaya. Baki anda sudah dikemas kini." : "Bayaran belum berjaya atau dibatalkan. Jika wang sudah ditolak, ia akan masuk dalam beberapa minit. Muat semula halaman ini.";
+    show("flash"); history.replaceState(null, "", "/studio");
+  }
+}
+
+// ---------- auth ----------
+function authTab(m) {
+  authMode = m;
+  $("aL").classList.toggle("on", m === "login"); $("aR").classList.toggle("on", m === "register");
+  show("regOnly", m === "register"); show("agreeRow", m === "register");
+  $("aGo").textContent = m === "login" ? "Log masuk" : "Daftar akaun";
+  $("aPw").autocomplete = m === "login" ? "current-password" : "new-password";
+  $("aMsg").textContent = "";
+}
+async function doAuth() {
+  $("aGo").disabled = true; $("aMsg").textContent = "";
+  try {
+    const r = await post("/studio/api/auth", { action: authMode, email: $("aEmail").value, password: $("aPw").value,
+      name: $("rName").value, phone: $("rPhone").value, agree: $("agree").checked });
+    if (r.error) throw new Error(r.error);
+    await load();
+  } catch (e) { $("aMsg").textContent = e.message; }
+  $("aGo").disabled = false;
+}
+async function logout() { await post("/studio/api/auth", { action: "logout" }); location.href = "/studio"; }
+function openAccount() { $("pMsg").textContent = ""; $("mAcc").style.display = "flex"; }
+async function changePw() {
+  const r = await post("/studio/api/auth", { action: "password", old: $("pOld").value, password: $("pNew").value });
+  $("pMsg").className = r.error ? "msg" : "msg ok";
+  $("pMsg").textContent = r.error || "Kata laluan ditukar.";
+  if (!r.error) { $("pOld").value = ""; $("pNew").value = ""; }
+}
+
+// ---------- top up ----------
+function openTopup() {
+  $("tMsg").textContent = CFG && !CFG.pay ? "Top up belum dibuka lagi. Cuba sebentar lagi." : "";
+  $("mTop").style.display = "flex";
+}
+async function topup(amount) {
+  $("tMsg").textContent = "Membuka ToyyibPay…";
+  const r = await post("/studio/api/topup", { amount });
+  if (r.error) { $("tMsg").textContent = r.error; return; }
+  location.href = r.url;
+}
+
+// ---------- form ----------
+function setMode(m) {
+  mode = m;
+  $("tT").classList.toggle("on", m === "t2v"); $("tI").classList.toggle("on", m === "i2v"); $("tR").classList.toggle("on", m === "ref");
+  show("picsBox", m === "i2v"); show("refBox", m === "ref"); $("pop").style.display = "none";
+  $("prompt").placeholder = m === "ref"
+    ? "Contoh: @Image1 menyanyi di atas pentas seperti dalam @Video1, ikut rentak lagu @Audio1, lampu ungu, kamera zoom perlahan."
+    : m === "i2v" ? "Contoh: Orang dalam gambar tersenyum dan melambai, rambut ditiup angin, kamera bergerak perlahan ke kiri."
+    : "Contoh: Seorang penyanyi rock berambut panjang menyanyi di atas pentas, lampu ungu berkelip, kamera zoom masuk perlahan, penonton bersorak.";
+  cost();
+}
+function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
+function priceNow() { return Math.ceil(CFG.prices[$("res").value] * (Number($("dur").value) + Math.ceil(refVideoSecs()))); }
+function cost() {
+  if (!CFG || !ME) return;
+  const p = priceNow(), v = refVideoSecs();
+  $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${rm(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
+    (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "");
+}
+
+function pickClick(e, n) { if (!e.target.classList.contains("x")) $("f" + n).click(); }
+function shrinkImage(file, max = 2048) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => b ? ok(new File([b], "image.jpg", { type: "image/jpeg" })) : bad(new Error("Gambar gagal")), "image/jpeg", 0.9);
+    };
+    img.onerror = () => bad(new Error("Gambar tidak dapat dibuka"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function uploadFile(file) {
+  const r = await post("/studio/api/upload", { content_type: file.type, file_name: file.name });
+  if (r.error) throw new Error(r.error);
+  const put = await fetch(r.upload_url, { method: "PUT", body: file, headers: { "content-type": file.type } });
+  if (!put.ok) throw new Error("Muat naik gagal (" + put.status + ")");
+  return r.file_url;
+}
+async function loadPic(n, input) {
+  const f = input.files && input.files[0]; input.value = "";
+  if (!f) return;
+  const box = $("pk" + n);
+  box.querySelectorAll("img,.x,.st").forEach((el) => el.remove());
+  pics[n] = { url: null };
+  const me = pics[n];
+  try {
+    const file = await shrinkImage(f);
+    box.insertAdjacentHTML("afterbegin", `<img src="${URL.createObjectURL(file)}"><button class="x" onclick="clearPic(${n})">✕</button><div class="st">⏳ memuat naik…</div>`);
+    me.url = await uploadFile(file);
+    if (pics[n] === me) box.querySelector(".st").textContent = "✓";
+  } catch (e) {
+    if (pics[n] === me) { pics[n] = null; box.querySelectorAll(".st").forEach((x) => x.textContent = "✕ " + e.message); }
+  }
+}
+function clearPic(n) { pics[n] = null; $("pk" + n).querySelectorAll("img,.x,.st").forEach((el) => el.remove()); }
+
+// ---------- references ----------
+const refs = []; const KIND = { image: "Image", video: "Video", audio: "Audio" }; let refSeq = 0;
+function renumber() { const c = { image: 0, video: 0, audio: 0 }; refs.forEach((r) => { r.n = ++c[r.kind]; }); }
+const tagOf = (r) => "@" + KIND[r.kind] + r.n;
+function renderRefs() {
+  renumber();
+  $("reflist").innerHTML = refs.map((r) => {
+    const th = r.kind === "image" && r.thumb ? `<img class="th" src="${r.thumb}">`
+      : r.kind === "video" && r.thumb ? `<video class="th" src="${r.thumb}" muted playsinline preload="metadata"></video>`
+      : `<div class="th">${r.kind === "audio" ? "🎵" : r.kind === "video" ? "🎞️" : "🖼️"}</div>`;
+    const st = r.error ? `<div class="st" style="color:#ff9a8a">✕ ${esc(r.error)}</div>` : !r.url ? `<div class="st">⏳ memuat naik…</div>` : r.dur ? `<div class="st">${r.dur.toFixed(1)}s</div>` : "";
+    return `<div class="ref">${th}${st}<button class="x" onclick="removeRef(${r.key})">✕</button><button class="tag" onclick="insertTag('${tagOf(r)}')">${tagOf(r)}</button></div>`;
+  }).join("");
+  cost();
+}
+function removeRef(key) {
+  const i = refs.findIndex((r) => r.key === key); if (i < 0) return;
+  const old = refs.map(tagOf); refs.splice(i, 1); renumber();
+  const map = {}; let j = 0;
+  old.forEach((t, k) => { map[t.toLowerCase()] = k === i ? "" : tagOf(refs[j++]); });
+  $("prompt").value = $("prompt").value.replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, b) => { const k = ("@" + a + b).toLowerCase(); return k in map ? map[k] : m; });
+  renderRefs();
+}
+function insertTag(tag) {
+  const t = $("prompt"); const p = t.selectionStart ?? t.value.length;
+  let before = t.value.slice(0, p); const after = t.value.slice(p);
+  if (before.endsWith("@")) before = before.slice(0, -1);
+  const pad = before && !/\s$/.test(before) ? " " : "";
+  t.value = before + pad + tag + " " + after.replace(/^\s/, "");
+  const pos = (before + pad + tag + " ").length; t.focus(); t.setSelectionRange(pos, pos);
+  $("pop").style.display = "none";
+}
+function atCheck() {
+  const t = $("prompt"); const p = t.selectionStart;
+  const on = mode === "ref" && refs.length && t.value[p - 1] === "@";
+  $("pop").innerHTML = refs.map((r) => `<button onmousedown="event.preventDefault()" onclick="insertTag('${tagOf(r)}')">${tagOf(r)}</button>`).join("");
+  $("pop").style.display = on ? "flex" : "none";
+}
+const toModelPrompt = (p) => p.replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, b) => a[0].toUpperCase() + a.slice(1).toLowerCase() + " " + b);
+function mediaDuration(file, kind) {
+  return new Promise((ok) => {
+    const el = document.createElement(kind === "video" ? "video" : "audio"); el.preload = "metadata";
+    el.onloadedmetadata = () => { ok(isFinite(el.duration) ? el.duration : 0); URL.revokeObjectURL(el.src); };
+    el.onerror = () => ok(0); el.src = URL.createObjectURL(file);
+  });
+}
+async function toWav(file) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+  const rate = 44100, len = Math.ceil(buf.duration * rate);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const w = (o, s) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + data.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, "data"); out.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  ctx.close && ctx.close();
+  return new File([out], file.name.replace(/\.[^.]+$/, "") + ".wav", { type: "audio/wav" });
+}
+async function addRefs(kind, input) {
+  const files = [...(input.files || [])]; input.value = "";
+  const limit = { image: 50, video: 10, audio: 10 }[kind];
+  for (const f of files) {
+    if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = `Maksimum ${limit}.`; break; }
+    const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null };
+    refs.push(r); renderRefs();
+    (async () => {
+      try {
+        let file = f;
+        if (kind === "image") { file = await shrinkImage(f); r.thumb = URL.createObjectURL(file); }
+        if (kind === "video") {
+          if (!/^video\/(mp4|quicktime)$/.test(f.type)) throw new Error("MP4/MOV sahaja");
+          if (f.size > 90 * 1024 * 1024) throw new Error("> 90MB");
+          r.thumb = URL.createObjectURL(f);
+        }
+        if (kind !== "image") {
+          r.dur = await mediaDuration(f, kind);
+          if (r.dur && (r.dur < 2 || r.dur > 45.5)) throw new Error(r.dur < 2 ? "< 2 saat" : "> 45 saat");
+        }
+        if (kind === "audio" && !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type)) { renderRefs(); file = await toWav(f); }
+        if (kind === "audio" && file.size > 15 * 1024 * 1024) throw new Error("> 15MB");
+        renderRefs();
+        r.url = await uploadFile(file);
+      } catch (e) { r.error = (e && e.message) || "gagal"; }
+      if (refs.includes(r)) renderRefs();
+    })();
+  }
+}
+
+// ---------- generate ----------
+async function start() {
+  $("msg").textContent = "";
+  const prompt = $("prompt").value.trim();
+  if (!prompt) return ($("msg").textContent = "Tulis dulu apa yang anda mahu dalam video.");
+  const body = { mode, prompt, resolution: $("res").value, aspect_ratio: $("ar").value, duration: Number($("dur").value), audio: $("audio").checked };
+  if (mode === "i2v") {
+    if ([pics[1], pics[2]].some((p) => p && !p.url)) return ($("msg").textContent = "Tunggu sebentar, gambar masih dimuat naik…");
+    body.start_image = pics[1] && pics[1].url; body.end_image = pics[2] && pics[2].url;
+    if (!body.start_image && !body.end_image) return ($("msg").textContent = "Pilih sekurang-kurangnya satu gambar.");
+  }
+  if (mode === "ref") {
+    if (!refs.length) return ($("msg").textContent = "Tambah sekurang-kurangnya satu rujukan.");
+    if (refs.some((r) => !r.url && !r.error)) return ($("msg").textContent = "Tunggu sebentar, rujukan masih dimuat naik…");
+    if (refs.some((r) => r.error)) return ($("msg").textContent = "Buang rujukan yang gagal (merah) dahulu.");
+    for (const k of ["video", "audio"]) {
+      const tot = refs.filter((r) => r.kind === k).reduce((a, r) => a + (r.dur || 0), 0);
+      if (tot > 45.5) return ($("msg").textContent = `Jumlah ${k} rujukan ${Math.round(tot)} saat. Maksimum 45 saat.`);
+    }
+    body.model_prompt = toModelPrompt(prompt);
+    body.images = refs.filter((r) => r.kind === "image").map((r) => r.url);
+    body.videos = refs.filter((r) => r.kind === "video").map((r) => r.url);
+    body.audios = refs.filter((r) => r.kind === "audio").map((r) => r.url);
+  }
+  if (priceNow() > ME.balance_sen) { $("msg").textContent = "Baki tidak cukup. Sila top up."; openTopup(); return; }
+  $("go").disabled = true; $("go").textContent = "Menghantar…";
+  try {
+    const r = await post("/studio/api/generate", body);
+    if (r.error) { if (r.need_topup) openTopup(); throw new Error(r.error); }
+    ME.balance_sen = r.balance_sen; $("bal").textContent = rm(ME.balance_sen);
+    JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString() });
+    renderJobs(); cost(); poll(r.id);
+  } catch (e) { $("msg").textContent = e.message; }
+  $("go").disabled = false; $("go").textContent = "🎬 Buat Video";
+}
+
+const polling = new Set();
+async function poll(id) {
+  if (polling.has(id)) return; polling.add(id);
+  let wait = 4000;
+  while (true) {
+    await new Promise((ok) => setTimeout(ok, wait)); wait = Math.min(15000, wait + 1000);
+    const j = JOBS.find((x) => x.id === id); if (!j) break;
+    try {
+      const r = await api("/studio/api/job?id=" + id);
+      if (!r.state) continue;
+      const changed = r.state !== j.state || r.url !== j.video_url;
+      j.state = r.state; j.position = r.position; if (r.url) j.video_url = r.url; if (r.error) j.error = r.error; if (r.refunded) j.refunded = true;
+      if (changed) renderJobs();
+      if (r.state === "error" && r.credited) { const m = await api("/studio/api/me"); if (m.user) { ME.balance_sen = m.user.balance_sen; $("bal").textContent = rm(ME.balance_sen); cost(); } }
+      if (r.state === "done" || r.state === "error") break;
+    } catch {}
+  }
+  polling.delete(id);
+}
+
+function renderJobs() {
+  if (!JOBS.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang siap akan muncul di sini.</div>`; return; }
+  $("list").innerHTML = JOBS.map((a) => {
+    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${rm(a.cost_sen)} · ${new Date(a.created_at).toLocaleString("ms-MY")}`;
+    let body;
+    if (a.state === "done") {
+      body = `<video src="${esc(a.video_url)}" controls playsinline preload="metadata"></video>
+        <div class="btns"><button id="sv-${a.id}" onclick="saveVideo(${a.id})">💾 Simpan</button><a href="${esc(a.video_url)}" target="_blank">↗ Buka</a><button onclick="reuse(${a.id})">↺ Guna semula</button></div>`;
+    } else if (a.state === "error") {
+      body = `<div class="err">Gagal: ${esc(a.error)}${a.refunded ? " · kredit dipulangkan" : ""}</div><div class="btns"><button onclick="reuse(${a.id})">↺ Cuba lagi</button></div>`;
+    } else {
+      const t = a.state === "queue" ? `Dalam giliran${a.position != null ? " (no. " + (a.position + 1) + ")" : ""}…` : "Sedang dibuat… (biasanya 1–5 minit)";
+      body = `<div class="wait"><div class="spin"></div>${t}</div><div class="tip">Boleh tutup halaman ini. Video akan muncul bila anda kembali.</div>`;
+    }
+    return `<div class="job"><div class="p">${esc(a.prompt)}</div><div class="meta">${meta}</div>${body}</div>`;
+  }).join("");
+}
+async function saveVideo(id) {
+  const j = JOBS.find((x) => x.id === id); if (!j || !j.video_url) return;
+  const btn = $("sv-" + id);
+  try {
+    btn.textContent = "Memuat turun…";
+    const blob = await (await fetch(j.video_url)).blob();
+    const file = new File([blob], `langkahsuka-${id}.mp4`, { type: "video/mp4" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  } catch (e) { if (e && e.name !== "AbortError") window.open(j.video_url, "_blank"); }
+  btn.textContent = "💾 Simpan";
+}
+function reuse(id) { const j = JOBS.find((x) => x.id === id); if (j) { $("prompt").value = j.prompt; window.scrollTo({ top: 0, behavior: "smooth" }); } }
+
+$("aPw").addEventListener("keydown", (e) => { if (e.key === "Enter") doAuth(); });
+setMode("t2v");
+load().catch((e) => { $("setup").textContent = e.message; show("setup"); });
+</script>
+</body>
+</html>
