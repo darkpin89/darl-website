@@ -54,6 +54,10 @@ h2{font-size:18px;margin:6px 0 10px}
   <div class="top"><h1>STUDIO VIDEO AI</h1><a href="/stage/logout">Keluar</a></div>
   <p class="sub">Model HappyWan (Alibaba) melalui fal.ai. Untuk kegunaan peribadi.</p>
 
+  <div class="card" id="nokey" style="display:none;border-color:#ffd23f;background:#ffd23f1a">
+    <b>⚠️ Studio belum aktif.</b> Kunci fal.ai (FAL_KEY) belum dimasukkan dalam Vercel. Halaman ini boleh dilihat, tetapi video belum boleh dibuat sehingga kunci ditambah dan laman di-Redeploy.
+  </div>
+
   <div class="card">
     <div class="tabs">
       <button id="tT" class="on" onclick="setMode('t2v')">✍️ Teks → Video</button>
@@ -305,6 +309,7 @@ function render() {
 }
 
 cost(); render();
+api("/stage/video?check=1").then((r) => { if (!r.ready) $("nokey").style.display = "block"; }).catch(() => {});
 jobs().filter((a) => a.state !== "done" && a.state !== "error").forEach((a) => poll(a.id));
 </script>
 </body>

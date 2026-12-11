@@ -17,7 +17,7 @@ const json = (data: unknown, status = 200) =>
 
 function key() {
   const k = process.env.FAL_KEY;
-  if (!k) throw new Error("FAL_KEY belum ditetapkan dalam Vercel.");
+  if (!k) throw new Error("Kunci fal.ai belum dimasukkan lagi. Tambah FAL_KEY dalam Vercel, kemudian Redeploy.");
   return k;
 }
 
@@ -71,6 +71,7 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   try {
     const u = new URL(req.url);
+    if (u.searchParams.has("check")) return json({ ready: !!process.env.FAL_KEY });
     const s = u.searchParams.get("s") || "";
     const rr = u.searchParams.get("r") || "";
     // Only ever send the key to fal's own queue host.
