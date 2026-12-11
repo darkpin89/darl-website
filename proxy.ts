@@ -36,20 +36,22 @@ export async function proxy(req: NextRequest) {
       const form = await req.formData();
       const tried = String(form.get("password") || "");
       if (tried && same(tokenFor(tried), good)) {
-        const r = NextResponse.redirect(new URL("/stage", req.url), 303);
+        const next = String(form.get("next") || "");
+        const r = NextResponse.redirect(new URL(next === "/stage/studio" ? next : "/stage", req.url), 303);
         r.cookies.set({ name: COOKIE, value: good, httpOnly: true, secure: true, sameSite: "lax", path: "/stage", maxAge: 60 * 60 * 24 * 180 });
         return r;
       }
       await new Promise((r) => setTimeout(r, 900)); // slow down guessing
-      return NextResponse.redirect(new URL("/stage/login?e=1", req.url), 303);
+      const n = String(form.get("next") || "") === "/stage/studio" ? "&n=studio" : "";
+      return NextResponse.redirect(new URL("/stage/login?e=1" + n, req.url), 303);
     }
     const err = req.nextUrl.searchParams.get("e") ? `<div class="err">Kata laluan salah.</div>` : "";
     return page(`<h1>DARL LIVE STAGE</h1><p>Kawasan peribadi. Masukkan kata laluan.</p>
-<form method="post" action="/stage/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
+<form method="post" action="/stage/login">${req.nextUrl.searchParams.get("n") === "studio" ? `<input type="hidden" name="next" value="/stage/studio">` : ""}<input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
   }
 
   const c = req.cookies.get(COOKIE)?.value || "";
-  if (!same(c, good)) return NextResponse.redirect(new URL("/stage/login", req.url));
+  if (!same(c, good)) return NextResponse.redirect(new URL(path.startsWith("/stage/studio") ? "/stage/login?n=studio" : "/stage/login", req.url));
   const r = NextResponse.next();
   r.headers.set("cache-control", "private, no-store");
   r.headers.set("x-robots-tag", "noindex, nofollow");
