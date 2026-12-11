@@ -45,6 +45,19 @@ h2{font-size:18px;margin:6px 0 10px}
 .spin{width:22px;height:22px;border:3px solid #ffffff33;border-top-color:#ffd23f;border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .err{color:#ff8a7a;font-size:14px}
+.tabs button{padding:12px 6px;font-size:15px}
+.refadd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.refadd button{padding:14px 6px;border-radius:12px;border:2px dashed #ffffff44;background:#ffffff0c;color:#fff;font-size:15px;font-weight:700}
+.reflist{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ref{position:relative;width:104px;border-radius:12px;overflow:hidden;background:#ffffff14;border:1px solid #ffffff2a}
+.ref .th{width:104px;height:78px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0006}
+.ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:#ffd23f;color:#2a1300;font-weight:800;font-size:13px}
+.ref .x{position:absolute;top:4px;right:4px;background:#000a;border:0;color:#fff;border-radius:50%;width:26px;height:26px;font-size:14px}
+.ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+.mention{position:relative}
+.pop{position:absolute;left:8px;right:8px;top:100%;z-index:5;background:#2a1650;border:2px solid #ffd23f;border-radius:12px;padding:6px;display:none;flex-wrap:wrap;gap:6px}
+.pop button,.chips button{padding:8px 12px;border-radius:999px;border:0;background:#ffd23f;color:#2a1300;font-weight:800;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
 .top{display:flex;justify-content:space-between;align-items:center}
 .top a{color:#fff;opacity:.6;font-size:13px}
 </style>
@@ -62,6 +75,7 @@ h2{font-size:18px;margin:6px 0 10px}
     <div class="tabs">
       <button id="tT" class="on" onclick="setMode('t2v')">✍️ Teks → Video</button>
       <button id="tI" onclick="setMode('i2v')">🖼️ Gambar → Video</button>
+      <button id="tR" onclick="setMode('ref')">🎭 Rujukan</button>
     </div>
 
     <div id="picsBox" style="display:none">
@@ -84,8 +98,25 @@ h2{font-size:18px;margin:6px 0 10px}
       <div class="tip">Cukup satu gambar awal. Gambar akhir hanya jika mahu video berakhir pada gambar itu.</div>
     </div>
 
+    <div id="refBox" style="display:none">
+      <label>Rujukan (gambar, video, audio)</label>
+      <div class="refadd">
+        <button onclick="$('rfI').click()">🖼️ + Gambar</button>
+        <button onclick="$('rfV').click()">🎞️ + Video</button>
+        <button onclick="$('rfA').click()">🎵 + Audio</button>
+      </div>
+      <input type="file" id="rfI" accept="image/*" multiple style="display:none" onchange="addRefs('image',this)">
+      <input type="file" id="rfV" accept="video/*" multiple style="display:none" onchange="addRefs('video',this)">
+      <input type="file" id="rfA" accept="audio/*" multiple style="display:none" onchange="addRefs('audio',this)">
+      <div class="reflist" id="reflist"></div>
+      <div class="tip">Ketik label kuning (contoh @Image1) untuk masukkan ke dalam ayat, atau taip @ dalam kotak di bawah. Contoh: "@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1". Video &amp; audio: 2–45 saat (jumlah maksimum 45 saat). Audio mesti mp3/wav, fail lain ditukar automatik.</div>
+    </div>
+
     <label for="prompt">Apa yang berlaku dalam video?</label>
-    <textarea id="prompt" placeholder="Contoh: Seorang penyanyi rock berambut panjang menyanyi di atas pentas, lampu ungu berkelip, kamera perlahan-lahan zoom masuk, penonton bersorak."></textarea>
+    <div class="mention">
+    <textarea id="prompt" placeholder="Contoh: Seorang penyanyi rock berambut panjang menyanyi di atas pentas, lampu ungu berkelip, kamera perlahan-lahan zoom masuk, penonton bersorak." oninput="atCheck()"></textarea>
+    <div class="pop" id="pop"></div>
+    </div>
     <div class="tip">Tip: Bahasa Inggeris biasanya beri hasil lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
 
     <div class="row3">
@@ -147,15 +178,21 @@ function setMode(m) {
   mode = m;
   $("tT").classList.toggle("on", m === "t2v");
   $("tI").classList.toggle("on", m === "i2v");
+  $("tR").classList.toggle("on", m === "ref");
   $("picsBox").style.display = m === "i2v" ? "block" : "none";
-  $("prompt").placeholder = m === "i2v"
+  $("refBox").style.display = m === "ref" ? "block" : "none";
+  $("pop").style.display = "none";
+  $("prompt").placeholder = m === "ref"
+    ? "Contoh: @Image1 menyanyi di atas pentas seperti dalam @Video1, ikut rentak lagu @Audio1, lampu ungu, kamera zoom perlahan."
+    : m === "i2v"
     ? "Contoh: Orang dalam gambar tersenyum dan melambai, rambut ditiup angin, kamera bergerak perlahan ke kiri."
     : "Contoh: Seorang penyanyi rock berambut panjang menyanyi di atas pentas, lampu ungu berkelip, kamera perlahan-lahan zoom masuk, penonton bersorak.";
 }
 
 function cost() {
-  const c = PRICE[$("res").value] * Number($("dur").value);
-  $("cost").textContent = `Anggaran kos: US$${c.toFixed(2)} (≈ RM${(c * 4.5).toFixed(2)}) setiap video`;
+  const vsec = mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + (r.dur || 0), 0) : 0;
+  const c = PRICE[$("res").value] * (Number($("dur").value) + vsec);
+  $("cost").textContent = `Anggaran kos: US$${c.toFixed(2)} (≈ RM${(c * 4.5).toFixed(2)}) setiap video` + (vsec ? ` (termasuk ${Math.round(vsec)}s video rujukan)` : "");
 }
 
 function pickClick(e, n) {
@@ -210,6 +247,15 @@ async function start() {
   const prompt = $("prompt").value.trim();
   if (!prompt) return alertMsg("Tulis dulu apa yang anda mahu dalam video.");
   if (mode === "i2v" && !pics[1] && !pics[2]) return alertMsg("Pilih sekurang-kurangnya satu gambar.");
+  if (mode === "ref") {
+    if (!refs.length) return alertMsg("Tambah sekurang-kurangnya satu rujukan.");
+    if (refs.some((r) => !r.url && !r.error)) return alertMsg("Tunggu sebentar, rujukan masih dimuat naik…");
+    if (refs.some((r) => r.error)) return alertMsg("Buang rujukan yang gagal (merah) dahulu.");
+    for (const k of ["video", "audio"]) {
+      const tot = refs.filter((r) => r.kind === k).reduce((a, r) => a + (r.dur || 0), 0);
+      if (tot > 45.5) return alertMsg(`Jumlah ${k} rujukan ${Math.round(tot)} saat. Maksimum 45 saat.`);
+    }
+  }
   $("go").disabled = true; $("go").textContent = "Menghantar…";
   try {
     const body = {
@@ -218,6 +264,12 @@ async function start() {
       duration: Number($("dur").value), audio: $("audio").checked,
       start_image: mode === "i2v" ? pics[1] : null, end_image: mode === "i2v" ? pics[2] : null,
     };
+    if (mode === "ref") {
+      body.prompt = toModelPrompt(prompt);
+      body.images = refs.filter((r) => r.kind === "image").map((r) => r.url);
+      body.videos = refs.filter((r) => r.kind === "video").map((r) => r.url);
+      body.audios = refs.filter((r) => r.kind === "audio").map((r) => r.url);
+    }
     const r = await api("/stage/video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (r.error) throw new Error(r.error);
     const j = jobs();
@@ -227,6 +279,138 @@ async function start() {
     alertMsg(e.message);
   } finally {
     $("go").disabled = false; $("go").textContent = "🎬 Buat Video";
+  }
+}
+
+// ---------- Reference mode ----------
+const refs = []; // {key, kind, n, url, dur, thumb, error}
+const KIND = { image: "Image", video: "Video", audio: "Audio" };
+let refSeq = 0;
+function renumber() {
+  const c = { image: 0, video: 0, audio: 0 };
+  refs.forEach((r) => { r.n = ++c[r.kind]; });
+}
+const tagOf = (r) => "@" + KIND[r.kind] + r.n;
+function renderRefs() {
+  renumber();
+  $("reflist").innerHTML = refs.map((r) => {
+    const th = r.kind === "image" && r.thumb ? `<img class="th" src="${r.thumb}">`
+      : r.kind === "video" && r.thumb ? `<video class="th" src="${r.thumb}" muted playsinline preload="metadata"></video>`
+      : `<div class="th">${r.kind === "audio" ? "🎵" : r.kind === "video" ? "🎞️" : "🖼️"}</div>`;
+    const st = r.error ? `<div class="st" style="color:#ff8a7a">✕ ${esc(r.error)}</div>` : !r.url ? `<div class="st">⏳ memuat naik…</div>` : r.dur ? `<div class="st">${r.dur.toFixed(1)}s</div>` : "";
+    return `<div class="ref">${th}${st}<button class="x" onclick="removeRef(${r.key})">✕</button><button class="tag" onclick="insertTag('${tagOf(r)}')">${tagOf(r)}</button></div>`;
+  }).join("");
+  cost();
+}
+function removeRef(key) {
+  const i = refs.findIndex((r) => r.key === key);
+  if (i < 0) return;
+  const old = refs.map(tagOf);
+  refs.splice(i, 1); renumber();
+  // keep the prompt's @tags pointing at the same files after renumbering
+  const map = {}; let j = 0;
+  old.forEach((t, k) => { if (k !== i) map[t.toLowerCase()] = tagOf(refs[j++]); else map[t.toLowerCase()] = ""; });
+  $("prompt").value = $("prompt").value.replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, b) => { const k = ("@" + a + b).toLowerCase(); return k in map ? map[k] : m; });
+  renderRefs();
+}
+function insertTag(tag) {
+  const t = $("prompt"); const p = t.selectionStart ?? t.value.length;
+  let before = t.value.slice(0, p); const after = t.value.slice(p);
+  if (before.endsWith("@")) before = before.slice(0, -1);
+  const pad = before && !/\s$/.test(before) ? " " : "";
+  t.value = before + pad + tag + " " + after.replace(/^\s/, "");
+  const pos = (before + pad + tag + " ").length;
+  t.focus(); t.setSelectionRange(pos, pos);
+  $("pop").style.display = "none";
+}
+function atCheck() {
+  const t = $("prompt"); const p = t.selectionStart;
+  const show = mode === "ref" && refs.length && t.value[p - 1] === "@";
+  $("pop").innerHTML = refs.map((r) => `<button onmousedown="event.preventDefault()" onclick="insertTag('${tagOf(r)}')">${tagOf(r)}</button>`).join("");
+  $("pop").style.display = show ? "flex" : "none";
+}
+function toModelPrompt(p) {
+  return p.replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, b) => a[0].toUpperCase() + a.slice(1).toLowerCase() + " " + b);
+}
+function mediaDuration(file, kind) {
+  return new Promise((ok) => {
+    const el = document.createElement(kind === "video" ? "video" : "audio");
+    el.preload = "metadata";
+    el.onloadedmetadata = () => { ok(isFinite(el.duration) ? el.duration : 0); URL.revokeObjectURL(el.src); };
+    el.onerror = () => ok(0);
+    el.src = URL.createObjectURL(file);
+  });
+}
+// Turn any audio (e.g. iPhone m4a) into a WAV file, because the model only takes mp3/wav.
+async function toWav(file) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+  const rate = 44100, len = Math.ceil(buf.duration * rate);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const w = (o, str) => [...str].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + data.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, "data"); out.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  ctx.close && ctx.close();
+  return new File([out], file.name.replace(/\.[^.]+$/, "") + ".wav", { type: "audio/wav" });
+}
+function shrinkImage(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 2048 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => b ? ok(new File([b], "image.jpg", { type: "image/jpeg" })) : bad(new Error("gambar")), "image/jpeg", 0.9);
+    };
+    img.onerror = () => bad(new Error("Gambar tidak dapat dibuka"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function uploadFile(file) {
+  const r = await api("/stage/video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "upload", content_type: file.type, file_name: file.name }) });
+  if (r.error) throw new Error(r.error);
+  const put = await fetch(r.upload_url, { method: "PUT", body: file, headers: { "content-type": file.type } });
+  if (!put.ok) throw new Error("Muat naik gagal (" + put.status + ")");
+  return r.file_url;
+}
+async function addRefs(kind, input) {
+  const files = [...(input.files || [])]; input.value = "";
+  const limit = { image: 50, video: 10, audio: 10 }[kind];
+  for (const f of files) {
+    if (refs.filter((r) => r.kind === kind).length >= limit) { alertMsg(`Maksimum ${limit} ${kind}.`); break; }
+    const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null };
+    refs.push(r); renderRefs();
+    (async () => {
+      try {
+        let file = f;
+        if (kind === "image") { file = await shrinkImage(f); r.thumb = URL.createObjectURL(file); }
+        if (kind === "video") {
+          if (f.size > 90 * 1024 * 1024) throw new Error("> 90MB");
+          r.thumb = URL.createObjectURL(f);
+        }
+        if (kind !== "image") {
+          r.dur = await mediaDuration(f, kind);
+          if (r.dur && (r.dur < 2 || r.dur > 45.5)) throw new Error(r.dur < 2 ? "< 2 saat" : "> 45 saat");
+        }
+        if (kind === "audio" && !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type)) {
+          renderRefs(); file = await toWav(f);
+        }
+        if (kind === "audio" && file.size > 15 * 1024 * 1024) throw new Error("> 15MB");
+        renderRefs();
+        r.url = await uploadFile(file);
+      } catch (e) {
+        r.error = (e && e.message) || "gagal";
+      }
+      if (refs.includes(r)) renderRefs();
+    })();
   }
 }
 
@@ -288,7 +472,7 @@ function render() {
   const j = jobs();
   if (!j.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang siap akan muncul di sini.</div>`; return; }
   $("list").innerHTML = j.map((a) => {
-    const meta = `${a.mode === "i2v" ? "Gambar→Video" : "Teks→Video"} · ${a.res} · ${a.dur}s · ${new Date(a.t).toLocaleString("ms-MY")}`;
+    const meta = `${a.mode === "i2v" ? "Gambar→Video" : a.mode === "ref" ? "Rujukan→Video" : "Teks→Video"} · ${a.res} · ${a.dur}s · ${new Date(a.t).toLocaleString("ms-MY")}`;
     let body;
     if (a.state === "done") {
       body = `<video src="${esc(a.url)}" controls playsinline preload="metadata"></video>

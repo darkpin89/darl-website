@@ -7,7 +7,9 @@ export const maxDuration = 30;
 const MODELS = {
   t2v: "alibaba/happy-wan/text-to-video",
   i2v: "alibaba/happy-wan/image-to-video",
+  ref: "alibaba/happy-wan/reference-to-video",
 } as const;
+const REST = process.env.FAL_REST_BASE || "https://rest.fal.ai/"; // override only for local testing
 const RES = ["480p", "720p", "1080p"];
 const AR = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"];
 const QUEUE = process.env.FAL_QUEUE_BASE || "https://queue.fal.run/"; // override only for local testing
@@ -36,13 +38,26 @@ function errText(body: any) {
   return JSON.stringify(d).slice(0, 300);
 }
 
+const isFalUrl = (s: unknown) => typeof s === "string" && /^https:\/\/[^\s]+$/.test(s) && s.length < 2000;
+const urls = (v: unknown, max: number) => (Array.isArray(v) ? v.filter(isFalUrl).slice(0, max) : []) as string[];
+
 const isImage = (s: unknown) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < 3_500_000;
 
 // Start a new video.
 export async function POST(req: Request) {
   try {
     const b = await req.json();
-    const mode = b.mode === "i2v" ? "i2v" : "t2v";
+    // Upload step: get a one-time upload link from fal storage, so big files (video/audio)
+    // go straight from the iPad to fal without passing through Vercel (4.5 MB limit).
+    if (b.action === "upload") {
+      const ct = String(b.content_type || "");
+      if (!/^(image|video|audio)\/[\w.+-]+$/.test(ct)) return json({ error: "Jenis fail tidak disokong." }, 400);
+      const name = String(b.file_name || "file").replace(/[^\w.-]/g, "_").slice(0, 80);
+      const r = await fal(REST + "storage/upload/initiate?storage_type=fal-cdn-v3", { method: "POST", body: JSON.stringify({ content_type: ct, file_name: name }) });
+      if (!r.ok || !r.body?.upload_url) return json({ error: `Muat naik gagal (${r.status}): ${errText(r.body)}` }, 502);
+      return json({ upload_url: r.body.upload_url, file_url: r.body.file_url });
+    }
+    const mode = b.mode === "i2v" ? "i2v" : b.mode === "ref" ? "ref" : "t2v";
     const prompt = String(b.prompt || "").trim().slice(0, 4000);
     if (!prompt) return json({ error: "Tulis apa yang anda mahu dalam video." }, 400);
     const input: Record<string, unknown> = {
@@ -56,6 +71,13 @@ export async function POST(req: Request) {
       if (!isImage(b.start_image) && !isImage(b.end_image)) return json({ error: "Pilih sekurang-kurangnya satu gambar." }, 400);
       if (isImage(b.start_image)) input.start_image_url = b.start_image;
       if (isImage(b.end_image)) input.end_image_url = b.end_image;
+    }
+    if (mode === "ref") {
+      const im = urls(b.images, 50), vi = urls(b.videos, 10), au = urls(b.audios, 10);
+      if (!im.length && !vi.length && !au.length) return json({ error: "Tambah sekurang-kurangnya satu rujukan." }, 400);
+      if (im.length) input.reference_image_urls = im;
+      if (vi.length) input.reference_video_urls = vi;
+      if (au.length) input.reference_audio_urls = au;
     }
     const r = await fal(QUEUE + MODELS[mode], { method: "POST", body: JSON.stringify(input) });
     if (!r.ok) return json({ error: `fal.ai menolak (${r.status}): ${errText(r.body)}` }, 502);
