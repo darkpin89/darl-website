@@ -158,7 +158,7 @@ async function remove(id) {
 }
 function reuse(id) {
   const j = ITEMS.find((x) => x.id === id); if (!j) return;
-  try { sessionStorage.setItem("studio_reuse", j.prompt); } catch {}
+  try { sessionStorage.setItem("studio_reuse", JSON.stringify({ mode: j.mode, prompt: j.prompt, resolution: j.resolution, duration: j.duration, inputs: j.inputs })); } catch {}
   location.href = "/studio";
 }
 function mediaDuration(file, kind) {

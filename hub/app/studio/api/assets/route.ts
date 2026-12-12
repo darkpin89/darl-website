@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     const s = await db();
     let rows;
     if (tab === "video") {
-      rows = await s`select id, mode, prompt, resolution, duration, cost_sen, video_url as url, kept, created_at
+      rows = await s`select id, mode, prompt, resolution, duration, cost_sen, video_url as url, kept, created_at, inputs
         from studio_jobs
         where user_id = ${u.id} and state = 'done' and video_url is not null and not hidden and id < ${before}
           and (${q} = '' or prompt ilike ${like})

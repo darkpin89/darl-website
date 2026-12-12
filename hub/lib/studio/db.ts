@@ -73,6 +73,7 @@ export async function db() {
       await s`alter table studio_jobs add column if not exists kept boolean not null default false`;
       await s`alter table studio_jobs add column if not exists fal_url text`;
       await s`alter table studio_jobs add column if not exists hidden boolean not null default false`;
+      await s`alter table studio_jobs add column if not exists inputs jsonb`;
       await s`create table if not exists studio_files (
         id serial primary key,
         user_id integer not null references studio_users(id),
