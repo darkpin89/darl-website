@@ -26,7 +26,7 @@ export const ASPECTS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
 
 // billedSeconds = output seconds + reference video seconds (fal bills both).
 // Rounded up to whole credits.
-export const priceSen = (res: string, billedSeconds: number) =>
-  Math.ceil((SEN_PER_SEC[res] * billedSeconds) / SEN_PER_CREDIT) * SEN_PER_CREDIT;
-export const falUsd = (res: string, billedSeconds: number) => FAL_USD_PER_SEC[res] * billedSeconds;
+// senPerSec comes from the chosen model's resolution (lib/studio/models.ts).
+export const priceSen = (senPerSec: number, billedSeconds: number) =>
+  Math.ceil((senPerSec * billedSeconds) / SEN_PER_CREDIT) * SEN_PER_CREDIT;
 export const MAX_ACTIVE_JOBS = 3;
