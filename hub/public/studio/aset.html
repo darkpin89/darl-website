@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aset · Langkahsuka Studio</title>
+<meta name="robots" content="noindex">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Italiana&family=DM+Sans:wght@400;500;700;800&display=swap");
+*{box-sizing:border-box}
+:root{--bg:#0a0909;--panel:#141111;--line:#2e2626;--cream:#f3e6d0;--text:#e9e1d6;--muted:#a39a90;--pink:#f08fa1}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a1a1d,var(--bg) 60%);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 14px;flex-wrap:wrap}
+.logo{font-family:Italiana,serif;font-size:30px;color:var(--cream);text-decoration:none;letter-spacing:.02em}
+.logo small{font-family:"DM Sans";font-size:12px;letter-spacing:.2em;color:var(--pink);margin-left:6px;vertical-align:middle}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bal{padding:9px 14px;border-radius:999px;background:#f08fa11f;border:1px solid #f08fa166;color:var(--cream);font-weight:800;font-size:15px}
+.btn{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.on{background:var(--cream);color:#1a0b0e;border-color:var(--cream)}
+h1{font-family:Italiana,serif;color:var(--cream);font-weight:400;font-size:38px;margin:10px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.search{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:16px;font-family:inherit;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.a{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column}
+.a video{width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#000}
+.a .p{font-size:13px;margin:8px 2px 4px;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.a .p.open{-webkit-line-clamp:unset}
+.a .meta{font-size:11px;color:var(--muted);margin:0 2px 8px}
+.btns{display:flex;gap:6px;margin-top:auto}
+.btns button,.btns a{flex:1;text-align:center;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:13px;font-weight:700;text-decoration:none;font-family:inherit;cursor:pointer}
+.tip{font-size:13px;color:var(--muted);margin:14px 0}
+.more{display:block;margin:18px auto;padding:12px 28px}
+footer{text-align:center;font-size:13px;color:var(--muted);margin-top:30px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/studio">Langkahsuka<small>STUDIO</small></a>
+    <div class="bar">
+      <span class="bal" id="bal">…</span>
+      <a class="btn on" href="/studio/aset">Aset</a>
+      <a class="btn" href="/studio">← Studio</a>
+    </div>
+  </header>
+
+  <h1>Aset saya</h1>
+  <p class="sub" id="count">Semua video yang anda buat.</p>
+  <input class="search" id="q" type="search" placeholder="🔍 Cari video ikut prompt… (contoh: pentas, kucing, hujan)" autocomplete="off">
+  <div class="grid" id="grid"></div>
+  <div class="tip" id="empty" style="display:none"></div>
+  <button class="btn more" id="more" style="display:none" onclick="load(true)">Muat lagi</button>
+  <div class="tip">Simpan video penting ke peranti anda. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
+
+  <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© Langkahsuka Studio</footer>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
+let ITEMS = [], seq = 0;
+
+async function load(more = false) {
+  const my = ++seq;
+  const q = $("q").value.trim();
+  const before = more && ITEMS.length ? ITEMS[ITEMS.length - 1].id : "";
+  const r = await (await fetch(`/studio/api/assets?q=${encodeURIComponent(q)}&before=${before}`)).json();
+  if (my !== seq) return; // a newer search started
+  if (r.error) { location.href = "/studio"; return; }
+  $("bal").textContent = kr(r.balance_sen);
+  $("count").textContent = `${r.total} video yang anda buat.`;
+  ITEMS = more ? ITEMS.concat(r.items) : r.items;
+  render();
+  $("more").style.display = r.more ? "block" : "none";
+  $("empty").style.display = ITEMS.length ? "none" : "block";
+  $("empty").textContent = q ? `Tiada video yang sepadan dengan "${q}".` : "Belum ada video. Buat video pertama anda di Studio.";
+}
+function render() {
+  $("grid").innerHTML = ITEMS.map((a) => {
+    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString("ms-MY")}`;
+    return `<div class="a"><video src="${esc(a.video_url)}#t=0.1" controls playsinline preload="metadata"></video>
+      <div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${meta}</div>
+      <div class="btns"><button id="sv-${a.id}" onclick="saveVideo(${a.id})">💾 Simpan</button><a href="${esc(a.video_url)}" target="_blank">↗ Buka</a><button onclick="reuse(${a.id})">↺ Guna</button></div></div>`;
+  }).join("");
+}
+async function saveVideo(id) {
+  const j = ITEMS.find((x) => x.id === id); if (!j) return;
+  const btn = $("sv-" + id);
+  try {
+    btn.textContent = "…";
+    const blob = await (await fetch(j.video_url)).blob();
+    const file = new File([blob], `langkahsuka-${id}.mp4`, { type: "video/mp4" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  } catch (e) { if (e && e.name !== "AbortError") window.open(j.video_url, "_blank"); }
+  btn.textContent = "💾 Simpan";
+}
+function reuse(id) {
+  const j = ITEMS.find((x) => x.id === id); if (!j) return;
+  try { sessionStorage.setItem("studio_reuse", j.prompt); } catch {}
+  location.href = "/studio";
+}
+let t; $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(), 300); });
+load();
+</script>
+</body>
+</html>

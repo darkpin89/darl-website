@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     if (!u) return json({ user: null, config });
     const s = await db();
     const jobs = await s`select id, mode, prompt, resolution, duration, cost_sen, state, video_url, error, refunded, created_at
-      from studio_jobs where user_id = ${u.id} order by id desc limit 60`;
+      from studio_jobs where user_id = ${u.id} order by id desc limit 12`;
     if (u.is_admin) (config as any).fal_usd = FAL_USD_PER_SEC; // cost price, shown to admins only
     return json({
       user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin, has_phone: !!u.phone },
