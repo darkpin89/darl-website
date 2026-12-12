@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ms">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/studio/i18n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aset · Langkahsuka Studio</title>
 <meta name="robots" content="noindex">
@@ -113,13 +113,13 @@ function render() {
     let media, info, extra = "";
     if (TAB === "video") {
       media = `<video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video>`;
-      info = `<div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString("ms-MY")}</div>`;
+      info = `<div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString((window.LOC || "ms-MY"))}</div>`;
       extra = `<button onclick="reuse(${a.id})">↺ Guna</button>`;
     } else {
       media = TAB === "image" ? `<img src="${esc(a.url)}" loading="lazy">`
         : TAB === "refvideo" ? `<video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video>`
         : `<div class="au">🎵</div><audio src="${esc(a.url)}" controls preload="none"></audio>`;
-      info = `<div class="p">${esc(a.name || "fail")}</div><div class="meta">${a.dur ? Number(a.dur).toFixed(1) + "s · " : ""}${a.size ? (a.size / 1048576).toFixed(1) + " MB · " : ""}${new Date(a.created_at).toLocaleDateString("ms-MY")}</div>`;
+      info = `<div class="p">${esc(a.name || "fail")}</div><div class="meta">${a.dur ? Number(a.dur).toFixed(1) + "s · " : ""}${a.size ? (a.size / 1048576).toFixed(1) + " MB · " : ""}${new Date(a.created_at).toLocaleDateString((window.LOC || "ms-MY"))}</div>`;
     }
     return `<div class="a">${media}${info}<div class="btns"><button id="sv-${a.id}" onclick="saveFile(${a.id})">💾 Simpan</button><a href="${esc(a.url)}" target="_blank">↗ Buka</a>${extra}<button class="del" title="Padam" onclick="remove(${a.id})">🗑</button></div></div>`;
   }).join("");

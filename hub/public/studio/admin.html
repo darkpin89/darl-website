@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ms">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8"><script src="/studio/i18n.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Admin · Langkahsuka Studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a0909;color:#e9e1d6;font-family:system-ui,-apple-system,sans-serif;padding:16px 12px 60px}
@@ -40,9 +40,9 @@ async function load(){
   const box=(t,s)=>`<div class="st"><h3>${t}</h3><div>Top up masuk: <b>${rm(s.topup_sen)}</b></div><div>Video siap: <b>${s.videos}</b></div><div>Jualan video: <b>${rm(s.revenue_sen)}</b></div><div>Kos fal.ai: <b>US$${s.fal_usd.toFixed(2)}</b> (≈${rm(s.fal_usd*RATE*100)})</div><div>Untung anggaran: <b>${rm(s.revenue_sen-s.fal_usd*RATE*100)}</b></div></div>`;
   $("stats").innerHTML=box("24 jam",r.today)+box("7 hari",r.week)+box("30 hari",r.month);
   $("owed").innerHTML=`${r.user_count} pengguna · Baki kredit belum diguna (milik pengguna): <b>${kr(r.owed_sen)}</b> (≈${rm(r.owed_sen)}). Pastikan baki fal.ai anda cukup untuk jumlah ini.`;
-  $("users").innerHTML=r.users.map(u=>`<div class="u"><div class="top"><div><div class="n">${esc(u.name)}${u.disabled?" · <span style='color:#ff9a8a'>DIGANTUNG</span>":""}</div><div class="m">${esc(u.email)} · ${esc(u.phone)} · daftar ${new Date(u.created_at).toLocaleDateString("ms-MY")}</div><div class="m">${u.videos} video · bayar ${rm(u.paid_sen)}</div></div><div class="b">${kr(u.balance_sen)}</div></div>
+  $("users").innerHTML=r.users.map(u=>`<div class="u"><div class="top"><div><div class="n">${esc(u.name)}${u.disabled?" · <span style='color:#ff9a8a'>DIGANTUNG</span>":""}</div><div class="m">${esc(u.email)} · ${esc(u.phone)} · daftar ${new Date(u.created_at).toLocaleDateString((window.LOC || "ms-MY"))}</div><div class="m">${u.videos} video · bayar ${rm(u.paid_sen)}</div></div><div class="b">${kr(u.balance_sen)}</div></div>
   <div class="btns"><button onclick="credit(${u.id})">+ / − Kredit</button><button onclick="reset(${u.id})">Set semula kata laluan</button><button onclick="act(${u.id},'${u.disabled?"enable":"disable"}')">${u.disabled?"Aktifkan":"Gantung"}</button></div></div>`).join("")||"<div class='m'>Tiada.</div>";
-  $("recent").innerHTML=r.recent.map(j=>`<div class="j">${esc(j.prompt).slice(0,140)}<br><span>${esc(j.email)} · ${j.mode} · ${j.resolution} · ${j.duration}s · ${kr(j.cost_sen)} · ${j.state} · ${new Date(j.created_at).toLocaleString("ms-MY")}</span>${j.video_url?` · <a href="${esc(j.video_url)}" target="_blank">lihat</a>`:""}</div>`).join("");
+  $("recent").innerHTML=r.recent.map(j=>`<div class="j">${esc(j.prompt).slice(0,140)}<br><span>${esc(j.email)} · ${j.mode} · ${j.resolution} · ${j.duration}s · ${kr(j.cost_sen)} · ${j.state} · ${new Date(j.created_at).toLocaleString((window.LOC || "ms-MY"))}</span>${j.video_url?` · <a href="${esc(j.video_url)}" target="_blank">lihat</a>`:""}</div>`).join("");
 }
 async function post(b){const r=await (await fetch("/studio/api/admin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)})).json();if(r.error)alert(r.error);return r;}
 async function credit(id){const v=prompt("Berapa kredit? (contoh 100 untuk tambah, -50 untuk tolak). 10 kredit = RM1");if(!v)return;const note=prompt("Nota (pilihan)")||"";await post({action:"credit",user_id:id,credits:Number(v),note});load();}

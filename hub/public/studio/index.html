@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ms">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script src="/studio/i18n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Langkahsuka Studio · Video AI</title>
 <meta name="description" content="Buat video AI dari teks, gambar dan rujukan. Bayar ikut guna, top up dengan FPX.">
@@ -342,7 +342,7 @@ function setupGoogle() {
       if (r.error) { $("aMsg").textContent = r.error; return; }
       await load();
     } });
-    google.accounts.id.renderButton($("gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: Math.min(360, $("gbtn").clientWidth || 320) });
+    google.accounts.id.renderButton($("gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: window.LANG === "ms" ? "ms" : "en", width: Math.min(360, $("gbtn").clientWidth || 320) });
     show("gWrap");
   };
   const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = go;
@@ -707,7 +707,7 @@ function renderJobs() {
   const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, 2)).sort((a, b) => b.id - a.id);
   if (!shown.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.</div>`; return; }
   $("list").innerHTML = shown.map((a) => {
-    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString("ms-MY")}`;
+    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString((window.LOC || "ms-MY"))}`;
     let body;
     if (a.state === "done") {
       body = `<video src="${esc(a.video_url)}" controls playsinline preload="metadata"></video>
