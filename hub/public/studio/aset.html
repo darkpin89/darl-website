@@ -30,7 +30,19 @@ h1{font-family:Italiana,serif;color:var(--cream);font-weight:400;font-size:38px;
 .btns{display:flex;gap:6px;margin-top:auto}
 .btns button,.btns a{flex:1;text-align:center;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:13px;font-weight:700;text-decoration:none;font-family:inherit;cursor:pointer}
 .tip{font-size:13px;color:var(--muted);margin:14px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.tabs button.on{background:var(--cream);color:#1a0b0e;border-color:var(--cream)}
+.tabs button small{opacity:.7;margin-left:4px}
+.row{display:flex;gap:8px;margin-bottom:16px}
+.row .search{margin:0;flex:1}
+.up{padding:0 18px;border-radius:14px;border:1px solid var(--pink);background:var(--pink);color:#1a0b0e;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.a img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#000}
+.a .au{display:flex;align-items:center;justify-content:center;font-size:40px;aspect-ratio:2/1;border-radius:10px;background:#000}
+.a audio{width:100%;margin-top:6px}
+.btns .del{flex:0 0 44px;color:#ff9a8a}
 .more{display:block;margin:18px auto;padding:12px 28px}
+.hide{display:none!important}
 footer{text-align:center;font-size:13px;color:var(--muted);margin-top:30px}
 footer a{color:var(--muted)}
 </style>
@@ -47,12 +59,18 @@ footer a{color:var(--muted)}
   </header>
 
   <h1>Aset saya</h1>
-  <p class="sub" id="count">Semua video yang anda buat.</p>
-  <input class="search" id="q" type="search" placeholder="🔍 Cari video ikut prompt… (contoh: pentas, kucing, hujan)" autocomplete="off">
+  <p class="sub" id="count">Video yang anda buat dan fail rujukan yang anda muat naik, tersimpan dalam akaun anda.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="row">
+    <input class="search" id="q" type="search" placeholder="🔍 Cari…" autocomplete="off">
+    <button class="up hide" id="upBtn" onclick="$('upF').click()">+ Muat naik</button>
+    <input type="file" id="upF" class="hide" multiple onchange="uploadMany(this)">
+  </div>
+  <div class="tip" id="upMsg" style="margin-top:-6px"></div>
   <div class="grid" id="grid"></div>
   <div class="tip" id="empty" style="display:none"></div>
   <button class="btn more" id="more" style="display:none" onclick="load(true)">Muat lagi</button>
-  <div class="tip">Simpan video penting ke peranti anda. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
+  <div class="tip" id="note"></div>
 
   <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© Langkahsuka Studio</footer>
 </div>
@@ -60,47 +78,119 @@ footer a{color:var(--muted)}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
-let ITEMS = [], seq = 0;
+const TABS = { video: "🎬 Video saya", image: "🖼️ Gambar", refvideo: "🎞️ Video rujukan", audio: "🎵 Audio" };
+const ACCEPT = { image: "image/jpeg,image/png,image/webp", refvideo: "video/mp4,video/quicktime", audio: "audio/mpeg,audio/mp3,audio/wav,audio/x-wav" };
+let TAB = new URLSearchParams(location.search).get("tab") || "video"; if (!TABS[TAB]) TAB = "video";
+let ITEMS = [], seq = 0, COUNTS = {};
 
+function renderTabs() {
+  $("tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === TAB ? "on" : ""}" onclick="setTab('${k}')">${v}<small>${COUNTS[k] ?? ""}</small></button>`).join("");
+}
+function setTab(t) { TAB = t; $("q").value = ""; history.replaceState(null, "", "/studio/aset" + (t === "video" ? "" : "?tab=" + t)); load(); }
 async function load(more = false) {
   const my = ++seq;
   const q = $("q").value.trim();
   const before = more && ITEMS.length ? ITEMS[ITEMS.length - 1].id : "";
-  const r = await (await fetch(`/studio/api/assets?q=${encodeURIComponent(q)}&before=${before}`)).json();
+  $("q").placeholder = TAB === "video" ? "🔍 Cari video ikut prompt… (contoh: pentas, kucing, hujan)" : "🔍 Cari ikut nama fail…";
+  $("upBtn").classList.toggle("hide", TAB === "video");
+  $("upF").accept = ACCEPT[TAB] || "";
+  if (!more) renderTabs();
+  const r = await (await fetch(`/studio/api/assets?tab=${TAB}&q=${encodeURIComponent(q)}&before=${before}`)).json();
   if (my !== seq) return; // a newer search started
   if (r.error) { location.href = "/studio"; return; }
+  COUNTS = r.counts || {}; renderTabs();
   $("bal").textContent = kr(r.balance_sen);
-  $("count").textContent = `${r.total} video yang anda buat.`;
+  $("note").textContent = r.storage ? "Semua fail disimpan secara kekal dalam akaun anda sehingga anda padam." : "Simpan video penting ke peranti anda. Pautan video mungkin tamat tempoh selepas beberapa hari.";
   ITEMS = more ? ITEMS.concat(r.items) : r.items;
   render();
   $("more").style.display = r.more ? "block" : "none";
   $("empty").style.display = ITEMS.length ? "none" : "block";
-  $("empty").textContent = q ? `Tiada video yang sepadan dengan "${q}".` : "Belum ada video. Buat video pertama anda di Studio.";
+  $("empty").textContent = q ? `Tiada yang sepadan dengan "${q}".` : TAB === "video" ? "Belum ada video. Buat video pertama anda di Studio." : "Belum ada fail. Fail yang anda muat naik di Studio (mod Gambar & Rujukan) akan disimpan di sini, atau tekan + Muat naik.";
+  if (TAB === "video" && r.storage) keepOld();
 }
 function render() {
   $("grid").innerHTML = ITEMS.map((a) => {
-    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString("ms-MY")}`;
-    return `<div class="a"><video src="${esc(a.video_url)}#t=0.1" controls playsinline preload="metadata"></video>
-      <div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${meta}</div>
-      <div class="btns"><button id="sv-${a.id}" onclick="saveVideo(${a.id})">💾 Simpan</button><a href="${esc(a.video_url)}" target="_blank">↗ Buka</a><button onclick="reuse(${a.id})">↺ Guna</button></div></div>`;
+    let media, info, extra = "";
+    if (TAB === "video") {
+      media = `<video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video>`;
+      info = `<div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString("ms-MY")}</div>`;
+      extra = `<button onclick="reuse(${a.id})">↺ Guna</button>`;
+    } else {
+      media = TAB === "image" ? `<img src="${esc(a.url)}" loading="lazy">`
+        : TAB === "refvideo" ? `<video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video>`
+        : `<div class="au">🎵</div><audio src="${esc(a.url)}" controls preload="none"></audio>`;
+      info = `<div class="p">${esc(a.name || "fail")}</div><div class="meta">${a.dur ? Number(a.dur).toFixed(1) + "s · " : ""}${a.size ? (a.size / 1048576).toFixed(1) + " MB · " : ""}${new Date(a.created_at).toLocaleDateString("ms-MY")}</div>`;
+    }
+    return `<div class="a">${media}${info}<div class="btns"><button id="sv-${a.id}" onclick="saveFile(${a.id})">💾 Simpan</button><a href="${esc(a.url)}" target="_blank">↗ Buka</a>${extra}<button class="del" title="Padam" onclick="remove(${a.id})">🗑</button></div></div>`;
   }).join("");
 }
-async function saveVideo(id) {
+// Older videos made before permanent storage: copy them in, one at a time.
+let keeping = false;
+async function keepOld() {
+  if (keeping) return; keeping = true;
+  for (const a of ITEMS.filter((x) => !x.kept)) {
+    if (TAB !== "video") break;
+    try {
+      const r = await (await fetch("/studio/api/assets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "keep", id: a.id }) })).json();
+      a.kept = true; if (r.url && r.url !== a.url) { a.url = r.url; render(); }
+    } catch {}
+  }
+  keeping = false;
+}
+async function saveFile(id) {
   const j = ITEMS.find((x) => x.id === id); if (!j) return;
   const btn = $("sv-" + id);
+  const ext = (j.url.split("?")[0].match(/\.(\w+)$/) || [, TAB === "image" ? "jpg" : TAB === "audio" ? "mp3" : "mp4"])[1];
   try {
     btn.textContent = "…";
-    const blob = await (await fetch(j.video_url)).blob();
-    const file = new File([blob], `langkahsuka-${id}.mp4`, { type: "video/mp4" });
+    const blob = await (await fetch(j.url)).blob();
+    const file = new File([blob], `langkahsuka-${TAB}-${id}.${ext}`, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-  } catch (e) { if (e && e.name !== "AbortError") window.open(j.video_url, "_blank"); }
+  } catch (e) { if (e && e.name !== "AbortError") window.open(j.url, "_blank"); }
   btn.textContent = "💾 Simpan";
+}
+async function remove(id) {
+  if (!confirm(TAB === "video" ? "Padam video ini dari Aset? Tindakan ini tidak boleh dibatalkan." : "Padam fail ini dari Aset? Tindakan ini tidak boleh dibatalkan.")) return;
+  const r = await (await fetch("/studio/api/assets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", type: TAB === "video" ? "video" : "file", id }) })).json();
+  if (r.error) return alert(r.error);
+  ITEMS = ITEMS.filter((x) => x.id !== id); COUNTS[TAB] = Math.max(0, (COUNTS[TAB] || 1) - 1); renderTabs(); render();
 }
 function reuse(id) {
   const j = ITEMS.find((x) => x.id === id); if (!j) return;
   try { sessionStorage.setItem("studio_reuse", j.prompt); } catch {}
   location.href = "/studio";
+}
+function mediaDuration(file, kind) {
+  return new Promise((ok) => {
+    const el = document.createElement(kind); el.preload = "metadata";
+    el.onloadedmetadata = () => { ok(isFinite(el.duration) ? el.duration : 0); URL.revokeObjectURL(el.src); };
+    el.onerror = () => ok(0); el.src = URL.createObjectURL(file);
+  });
+}
+async function uploadMany(input) {
+  const files = [...(input.files || [])]; input.value = "";
+  const tab = TAB, kind = tab === "image" ? "image" : tab === "audio" ? "audio" : "video";
+  let done = 0, failed = 0;
+  for (const f of files) {
+    $("upMsg").textContent = `⏳ Memuat naik ${done + failed + 1}/${files.length}: ${f.name}`;
+    try {
+      if (kind === "video" && f.size > 90 * 1024 * 1024) throw new Error("> 90MB");
+      if (kind === "audio" && f.size > 15 * 1024 * 1024) throw new Error("> 15MB");
+      if (kind === "image" && f.size > 20 * 1024 * 1024) throw new Error("> 20MB");
+      const dur = kind === "image" ? 0 : await mediaDuration(f, kind);
+      const post = async (u, b) => (await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json();
+      const r = await post("/studio/api/upload", { content_type: f.type, file_name: f.name });
+      if (r.error) throw new Error(r.error);
+      const put = await fetch(r.upload_url, { method: "PUT", body: f, headers: { "content-type": f.type } });
+      if (!put.ok) throw new Error("gagal " + put.status);
+      const k = await post("/studio/api/assets", { action: "save", url: r.file_url, kind, name: f.name, mime: f.type, dur });
+      if (k.error || !k.id) throw new Error(k.error || "storan belum aktif");
+      done++;
+    } catch (e) { failed++; $("upMsg").textContent = `✕ ${f.name}: ${e.message}`; await new Promise((ok) => setTimeout(ok, 1500)); }
+  }
+  $("upMsg").textContent = `✓ ${done} fail dimuat naik${failed ? `, ${failed} gagal` : ""}.`;
+  if (TAB === tab) load();
 }
 let t; $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(), 300); });
 load();

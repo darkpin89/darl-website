@@ -70,6 +70,22 @@ export async function db() {
       )`;
       await s`alter table studio_users add column if not exists google_sub text unique`;
       await s`alter table studio_topups add column if not exists credit_sen integer`;
+      await s`alter table studio_jobs add column if not exists kept boolean not null default false`;
+      await s`alter table studio_jobs add column if not exists fal_url text`;
+      await s`alter table studio_jobs add column if not exists hidden boolean not null default false`;
+      await s`create table if not exists studio_files (
+        id serial primary key,
+        user_id integer not null references studio_users(id),
+        kind text not null,
+        url text not null,
+        name text not null default '',
+        mime text not null default '',
+        size bigint not null default 0,
+        dur real not null default 0,
+        deleted boolean not null default false,
+        created_at timestamptz not null default now()
+      )`;
+      await s`create index if not exists studio_files_user on studio_files(user_id, kind, id desc)`;
       await s`create index if not exists studio_jobs_user on studio_jobs(user_id, id desc)`;
       await s`create index if not exists studio_ledger_user on studio_ledger(user_id, id desc)`;
     })().catch((e) => {
