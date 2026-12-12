@@ -63,8 +63,16 @@ textarea{min-height:120px;resize:vertical}
 .ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:13px;font-family:inherit}
 .ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
 .mention{position:relative}
-.pop{position:absolute;left:8px;right:8px;top:100%;z-index:5;background:#1d1717;border:1px solid var(--pink);border-radius:12px;padding:6px;display:none;flex-wrap:wrap;gap:6px}
-.pop button{padding:8px 12px;border-radius:999px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:14px}
+.pop{position:absolute;left:8px;right:8px;top:100%;z-index:5;background:#1d1919;border:1px solid var(--line);border-radius:16px;padding:8px;display:none;flex-direction:column;gap:2px;max-height:320px;overflow:auto;box-shadow:0 12px 30px #000a}
+.pop .pt{display:flex;gap:4px;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;overflow-x:auto}
+.pop .pt button{padding:6px 10px;border:0;background:none;color:var(--muted);font-weight:700;font-size:14px;font-family:inherit;border-bottom:2px solid transparent;white-space:nowrap}
+.pop .pt button.on{color:var(--cream);border-bottom-color:var(--cream)}
+.pop .row{display:flex;align-items:center;gap:10px;padding:7px 8px;border:0;border-radius:10px;background:none;color:var(--text);font-size:14px;font-family:inherit;text-align:left;cursor:pointer}
+.pop .row:hover,.pop .row:focus{background:#ffffff12}
+.pop .row .t{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#000;flex:0 0 34px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.pop .row b{color:var(--cream)}
+.pop .row span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop .add{border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px;padding-top:10px;font-weight:800}
 .pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .pk button{padding:18px 8px;border-radius:14px;border:1px solid var(--line);background:#ffffff08;color:var(--cream);font-size:22px;font-weight:800;font-family:inherit}
 .pk button small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
@@ -460,12 +468,27 @@ function insertTag(tag) {
   const pos = (before + pad + tag + " ").length; t.focus(); t.setSelectionRange(pos, pos);
   $("pop").style.display = "none";
 }
+// Typing @ opens a list of the current references with small thumbnails (like Higgsfield), plus "Tambah".
+let popTab = "all";
 function atCheck() {
   const t = $("prompt"); const p = t.selectionStart;
-  const on = mode === "ref" && refs.length && t.value[p - 1] === "@";
-  $("pop").innerHTML = refs.map((r) => `<button onmousedown="event.preventDefault()" onclick="insertTag('${tagOf(r)}')">${tagOf(r)}</button>`).join("");
+  const on = mode === "ref" && t.value[p - 1] === "@";
+  if (on) renderPop();
   $("pop").style.display = on ? "flex" : "none";
 }
+function renderPop() {
+  const tabs = { all: "Semua", image: "Gambar", video: "Video", audio: "Audio" };
+  const list = refs.filter((r) => popTab === "all" || r.kind === popTab);
+  const thumb = (r) => r.kind === "image" && r.thumb ? `<img class="t" src="${esc(r.thumb)}">`
+    : r.kind === "video" && r.thumb ? `<video class="t" src="${esc(r.thumb)}#t=0.1" muted playsinline preload="metadata"></video>`
+    : `<div class="t">${r.kind === "audio" ? "🎵" : r.kind === "video" ? "🎞️" : "🖼️"}</div>`;
+  const md = `onmousedown="event.preventDefault()"`;
+  $("pop").innerHTML = `<div class="pt">${Object.entries(tabs).map(([k, v]) => `<button ${md} class="${k === popTab ? "on" : ""}" onclick="popTab='${k}';renderPop()">${v}</button>`).join("")}</div>` +
+    (list.length ? list.map((r) => `<button class="row" ${md} onclick="insertTag('${tagOf(r)}')">${thumb(r)}<b>${tagOf(r)}</b><span>${esc(r.name || "")}</span></button>`).join("")
+      : `<div class="tip" style="padding:6px 8px;margin:0">Belum ada rujukan${popTab === "all" ? "" : " jenis ini"}.</div>`) +
+    `<button class="row add" ${md} onclick="$('pop').style.display='none';$('prompt').value=$('prompt').value.replace(/@$/,'');openAset({ref:true})"><div class="t">＋</div>Tambah rujukan</button>`;
+}
+document.addEventListener("click", (e) => { if (e.target.isConnected && !e.target.closest(".mention")) $("pop").style.display = "none"; });
 const toModelPrompt = (p) => p.replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, b) => a[0].toUpperCase() + a.slice(1).toLowerCase() + " " + b);
 function mediaDuration(file, kind) {
   return new Promise((ok) => {
@@ -496,7 +519,7 @@ async function addRefFiles(kind, files) {
   const limit = { image: 50, video: 10, audio: 10 }[kind];
   for (const f of files) {
     if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = `Maksimum ${limit}.`; break; }
-    const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null };
+    const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null, name: f.name };
     refs.push(r); renderRefs();
     (async () => {
       try {
@@ -578,7 +601,7 @@ function pickAset(i) {
   const limit = { image: 50, video: 10, audio: 10 }[kind];
   if (refs.filter((r) => r.kind === kind).length >= limit) { $("aTip").textContent = `Maksimum ${limit}.`; return; }
   if (kind !== "image" && dur && (dur < 2 || dur > 45.5)) { $("aTip").textContent = "Fail ini " + dur.toFixed(1) + " saat. Mesti 2–45 saat."; return; }
-  refs.push({ key: ++refSeq, kind, url: a.url, dur, thumb: kind === "audio" ? null : a.url, error: null });
+  refs.push({ key: ++refSeq, kind, url: a.url, dur, thumb: kind === "audio" ? null : a.url, error: null, name: a.name || a.prompt || "" });
   renderRefs(); renderAset();
 }
 
