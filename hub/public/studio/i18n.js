@@ -164,6 +164,7 @@
     [/^Fail ini (.*) saat\. Mesti 2–(\d+) saat\.$/, (m, s, x) => "This file is " + s + " seconds. It must be 2–" + x + " seconds."],
     [/^Jumlah (video|audio) rujukan (\d+) saat\. Maksimum (\d+) saat\.$/, (m, k, n, x) => "Total reference " + k + " is " + n + " seconds. Maximum is " + x + " seconds."],
     [/^Ketik untuk tambah atau buang rujukan\. Video & audio mesti 2–(\d+) saat\.$/, (m, x) => "Tap to add or remove a reference. Video & audio must be 2–" + x + " seconds."],
+    [/^(.+) \(admin sahaja\)$/, (m, n) => n + " (admin only)"],
     [/^(.+) perlukan gambar awal\.$/, (m, n) => n + " needs a start image."],
     [/^(.+): maksimum (\d+) (rujukan|gambar|video|audio)\.$/, (m, n, x, k) => n + ": maximum " + x + " " + ({ rujukan: "references", gambar: "images", video: "videos", audio: "audio files" })[k] + "."],
     [/^(.+): maksimum (\d+) gambar, (\d+) video, (\d+) audio\. Video \(MP4\/MOV\) & audio: 2–(\d+) saat, jumlah maksimum (\d+) saat\. Saat video rujukan turut dikira dalam harga\.$/s,
