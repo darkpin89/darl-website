@@ -78,6 +78,7 @@ footer a{color:var(--muted)}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
+const MNAME = { wan: "HappyWan", seedance: "Seedance 2.5", minimax: "MiniMax H3", magi: "Magi-2" };
 const TABS = { video: "🎬 Video saya", image: "🖼️ Gambar", refvideo: "🎞️ Video rujukan", audio: "🎵 Audio" };
 const ACCEPT = { image: "image/jpeg,image/png,image/webp", refvideo: "video/mp4,video/quicktime", audio: "audio/mpeg,audio/mp3,audio/wav,audio/x-wav" };
 let TAB = new URLSearchParams(location.search).get("tab") || "video"; if (!TABS[TAB]) TAB = "video";
@@ -113,7 +114,7 @@ function render() {
     let media, info, extra = "";
     if (TAB === "video") {
       media = `<video src="${esc(a.url)}#t=0.1" controls playsinline preload="metadata"></video>`;
-      info = `<div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString((window.LOC || "ms-MY"))}</div>`;
+      info = `<div class="p" onclick="this.classList.toggle('open')">${esc(a.prompt)}</div><div class="meta">${MNAME[(a.inputs && a.inputs.model) || "wan"] || "HappyWan"} · ${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleDateString((window.LOC || "ms-MY"))}</div>`;
       extra = `<button onclick="reuse(${a.id})">↺ Guna</button>`;
     } else {
       media = TAB === "image" ? `<img src="${esc(a.url)}" loading="lazy">`

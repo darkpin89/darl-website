@@ -159,6 +159,9 @@ footer a{color:var(--muted)}
   <div id="app" class="hide">
     <div class="card banner hide" id="flash"></div>
     <div class="card">
+      <label for="model" style="margin-top:0">Model</label>
+      <select id="model" onchange="setModel(this.value)"></select>
+      <div class="tip" id="mNote" style="margin:6px 0 12px"></div>
       <div class="tabs">
         <button id="tT" class="on" onclick="setMode('t2v')">✍️ Teks</button>
         <button id="tI" onclick="setMode('i2v')">🖼️ Gambar</button>
@@ -189,7 +192,8 @@ footer a{color:var(--muted)}
         <input type="file" id="rfV" accept="video/mp4,video/quicktime" multiple class="hide" onchange="addRefs('video',this)">
         <input type="file" id="rfA" accept="audio/*" multiple class="hide" onchange="addRefs('audio',this)">
         <div class="reflist" id="reflist"></div>
-        <div class="tip">Ketik label (contoh @Image1) atau taip @ dalam kotak di bawah untuk kunci rujukan. Contoh: "@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1". Video (MP4/MOV) &amp; audio: 2–45 saat, jumlah maksimum 45 saat. Saat video rujukan turut dikira dalam harga.</div>
+        <div class="tip">Ketik label (contoh @Image1) atau taip @ dalam kotak di bawah untuk kunci rujukan. Contoh: "@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1".</div>
+        <div class="tip" id="refLim"></div>
       </div>
 
       <label for="prompt">Apa yang berlaku dalam video?</label>
@@ -202,11 +206,11 @@ footer a{color:var(--muted)}
       <div class="tip">Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
 
       <div class="row3">
-        <div><label>Kualiti</label><select id="res" onchange="cost()"><option value="480p">480p</option><option value="720p" selected>720p</option><option value="1080p">1080p</option></select></div>
+        <div><label>Kualiti</label><select id="res" onchange="cost()"></select></div>
         <div><label>Bentuk</label><select id="ar"><option value="adaptive">Auto</option><option value="9:16">9:16 TikTok</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="21:9">21:9</option></select></div>
-        <div><label>Panjang</label><select id="dur" onchange="cost()"><option value="3">3 saat</option><option value="5" selected>5 saat</option><option value="8">8 saat</option><option value="10">10 saat</option><option value="15">15 saat</option><option value="20">20 saat</option><option value="30">30 saat</option><option value="45">45 saat</option></select></div>
+        <div><label>Panjang</label><select id="dur" onchange="cost()"></select></div>
       </div>
-      <label class="chk"><input type="checkbox" id="audio" checked> Dengan bunyi / audio</label>
+      <label class="chk" id="audioRow"><input type="checkbox" id="audio" checked> Dengan bunyi / audio</label>
       <button class="go" id="go" onclick="start()">🎬 Buat Video</button>
       <div class="cost" id="cost"></div>
       <div class="msg" id="msg"></div>
@@ -268,7 +272,23 @@ const show = (id, on = true) => $(id).classList.toggle("hide", !on);
 const rm = (sen) => "RM" + (sen / 100).toFixed(2);
 const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let ME = null, CFG = null, JOBS = [], mode = "t2v", authMode = "login";
+let ME = null, CFG = null, JOBS = [], mode = "t2v", authMode = "login", MODEL = null;
+const M = () => (CFG && CFG.models && (CFG.models.find((x) => x.id === MODEL) || CFG.models[0])) || null;
+const modelName = (id) => { const m = CFG && CFG.models && CFG.models.find((x) => x.id === (id || "wan")); return m ? m.name : "HappyWan"; };
+function setModel(id, keep) {
+  if (!CFG || !CFG.models) return;
+  const m = CFG.models.find((x) => x.id === id) || CFG.models[0];
+  MODEL = m.id; $("model").value = m.id; try { localStorage.setItem("studio_model", m.id); } catch {}
+  $("mNote").textContent = m.note;
+  const r0 = keep && keep.res, d0 = keep && keep.dur, rOld = $("res").value, dOld = Number($("dur").value);
+  $("res").innerHTML = m.res.map((r) => `<option value="${r.key}">${r.label}</option>`).join("");
+  const rWant = [r0, rOld].find((v) => m.res.some((r) => r.key === v)) || m.defRes; $("res").value = rWant;
+  $("dur").innerHTML = m.durs.map((d) => `<option value="${d}">${d} saat</option>`).join("");
+  const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant);
+  show("audioRow", m.audio);
+  $("refLim").textContent = `${m.name}: maksimum ${m.ref.image} gambar, ${m.ref.video} video, ${m.ref.audio} audio. Video (MP4/MOV) & audio: 2–${m.ref.secs} saat, jumlah maksimum ${m.ref.secs} saat. Saat video rujukan turut dikira dalam harga.`;
+  cost();
+}
 const pics = { 1: null, 2: null };
 
 async function api(url, opts) {
@@ -284,6 +304,7 @@ async function load() {
   const r = await api("/studio/api/me");
   CFG = r.config; ME = r.user; JOBS = r.jobs || [];
   if (CFG) {
+    if (CFG.models) { $("model").innerHTML = CFG.models.map((m) => `<option value="${m.id}">${m.name}</option>`).join(""); let lm = null; try { lm = localStorage.getItem("studio_model"); } catch {} setModel(lm || CFG.models[0].id); }
     $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${kr(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
     $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p.rm})">${p.credits} kredit${p.bonus ? ` <span style="color:var(--pink)">+${p.bonus}%</span>` : ""}<small>RM${p.rm} · ≈ ${Math.floor(p.credits * 10 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
   }
@@ -382,10 +403,11 @@ function setMode(m) {
   cost();
 }
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
-function priceNow() { return Math.ceil(CFG.prices[$("res").value] * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10; }
+const resNow = () => { const m = M(); return m && (m.res.find((r) => r.key === $("res").value) || m.res[0]); };
+function priceNow() { const r = resNow(); return r ? Math.ceil(r.sen * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10 : 0; }
 function cost() {
   hl();
-  if (!CFG || !ME) return;
+  if (!CFG || !ME || !M()) return;
   const p = priceNow(), v = refVideoSecs();
   $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
     (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "") + adminCost(p, v);
@@ -393,8 +415,8 @@ function cost() {
 
 // Admin only: show fal.ai cost price and profit under the price (view only, admin still pays the normal price).
 function adminCost(p, v) {
-  if (!ME.admin || !CFG.fal_usd) return "";
-  const usd = CFG.fal_usd[$("res").value] * (Number($("dur").value) + Math.ceil(v));
+  const r = resNow(); if (!ME.admin || !r || r.usd == null) return "";
+  const usd = r.usd * (Number($("dur").value) + Math.ceil(v));
   return `<br><small style="font-size:12px;opacity:.75">Admin: kos fal.ai ≈ US$${usd.toFixed(2)} (≈ RM${(usd * 4.5).toFixed(2)}) · untung ≈ RM${((p - usd * 450) / 100).toFixed(2)}</small>`;
 }
 function pickClick(e, n) { if (!e.target.classList.contains("x")) $("f" + n).click(); }
@@ -539,7 +561,7 @@ async function toWav(file) {
 }
 function addRefs(kind, input) { const files = [...(input.files || [])]; input.value = ""; addRefFiles(kind, files); }
 async function addRefFiles(kind, files) {
-  const limit = { image: 50, video: 10, audio: 10 }[kind];
+  const limit = M().ref[kind], maxS = M().ref.secs;
   for (const f of files) {
     if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = `Maksimum ${limit}.`; break; }
     const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null, name: f.name };
@@ -555,7 +577,7 @@ async function addRefFiles(kind, files) {
         }
         if (kind !== "image") {
           r.dur = await mediaDuration(f, kind);
-          if (r.dur && (r.dur < 2 || r.dur > 45.5)) throw new Error(r.dur < 2 ? "< 2 saat" : "> 45 saat");
+          if (r.dur && (r.dur < 2 || r.dur > maxS + 0.5)) throw new Error(r.dur < 2 ? "< 2 saat" : `> ${maxS} saat`);
         }
         if (kind === "audio" && !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type)) { renderRefs(); file = await toWav(f); }
         if (kind === "audio" && file.size > 15 * 1024 * 1024) throw new Error("> 15MB");
@@ -573,7 +595,7 @@ const ATABS = { uploads: "Muat naik", image: "Muat naik", video: "Video saya", a
 function openAset(target) {
   ASET.target = target;
   const tabs = target.pic ? ["image"] : ["uploads", "video", "audio"];
-  $("aTitle").textContent = target.pic ? (target.pic === 1 ? "Pilih gambar awal" : "Pilih gambar akhir") : "Ketik untuk tambah atau buang rujukan. Video & audio mesti 2–45 saat.";
+  $("aTitle").textContent = target.pic ? (target.pic === 1 ? "Pilih gambar awal" : "Pilih gambar akhir") : `Ketik untuk tambah atau buang rujukan. Video & audio mesti 2–${M().ref.secs} saat.`;
   $("aTabs").innerHTML = tabs.map((t) => `<button id="at-${t}" onclick="asetTab('${t}')">${ATABS[t]}</button>`).join("");
   $("mAset").style.display = "flex";
   asetTab(tabs[0]);
@@ -621,9 +643,9 @@ function pickAset(i) {
   const have = refs.find((r) => r.url === a.url);
   if (have) { removeRef(have.key); renderAset(); return; }
   const kind = asetKind(ASET.tab, a), dur = Number(asetDur(a)) || 0;
-  const limit = { image: 50, video: 10, audio: 10 }[kind];
+  const limit = M().ref[kind], maxS = M().ref.secs;
   if (refs.filter((r) => r.kind === kind).length >= limit) { $("aTip").textContent = `Maksimum ${limit}.`; return; }
-  if (kind !== "image" && dur && (dur < 2 || dur > 45.5)) { $("aTip").textContent = "Fail ini " + dur.toFixed(1) + " saat. Mesti 2–45 saat."; return; }
+  if (kind !== "image" && dur && (dur < 2 || dur > maxS + 0.5)) { $("aTip").textContent = "Fail ini " + dur.toFixed(1) + ` saat. Mesti 2–${maxS} saat.`; return; }
   refs.push({ key: ++refSeq, kind, url: a.url, dur, thumb: kind === "audio" ? null : a.url, error: null, name: a.name || a.prompt || "" });
   renderRefs(); renderAset();
 }
@@ -648,21 +670,24 @@ async function start() {
   $("msg").textContent = "";
   const prompt = $("prompt").value.trim();
   if (!prompt) return ($("msg").textContent = "Tulis dulu apa yang anda mahu dalam video.");
-  const body = { mode, prompt, resolution: $("res").value, aspect_ratio: $("ar").value, duration: Number($("dur").value), audio: $("audio").checked };
+  const m = M();
+  const body = { model: m.id, mode, prompt, resolution: $("res").value, aspect_ratio: $("ar").value, duration: Number($("dur").value), audio: $("audio").checked };
   if (mode === "i2v") {
     if ([pics[1], pics[2]].some((p) => p && !p.url)) return ($("msg").textContent = "Tunggu sebentar, gambar masih dimuat naik…");
     body.start_image = pics[1] && pics[1].url; body.end_image = pics[2] && pics[2].url;
     if (!body.start_image && !body.end_image) return ($("msg").textContent = "Pilih sekurang-kurangnya satu gambar.");
+    if (!body.start_image && m.needStart) return ($("msg").textContent = `${m.name} perlukan gambar awal.`);
   }
   if (mode === "ref") {
     if (!refs.length) return ($("msg").textContent = "Tambah sekurang-kurangnya satu rujukan.");
     if (refs.some((r) => !r.url && !r.error)) return ($("msg").textContent = "Tunggu sebentar, rujukan masih dimuat naik…");
     if (refs.some((r) => r.error)) return ($("msg").textContent = "Buang rujukan yang gagal (merah) dahulu.");
+    for (const k of ["image", "video", "audio"]) if (refs.filter((r) => r.kind === k).length > m.ref[k]) return ($("msg").textContent = `${m.name}: maksimum ${m.ref[k]} ${k === "image" ? "gambar" : k}.`);
+    if (m.ref.total && refs.length > m.ref.total) return ($("msg").textContent = `${m.name}: maksimum ${m.ref.total} rujukan.`);
     for (const k of ["video", "audio"]) {
       const tot = refs.filter((r) => r.kind === k).reduce((a, r) => a + (r.dur || 0), 0);
-      if (tot > 45.5) return ($("msg").textContent = `Jumlah ${k} rujukan ${Math.round(tot)} saat. Maksimum 45 saat.`);
+      if (tot > m.ref.secs + 0.5) return ($("msg").textContent = `Jumlah ${k} rujukan ${Math.round(tot)} saat. Maksimum ${m.ref.secs} saat.`);
     }
-    body.model_prompt = toModelPrompt(prompt);
     body.images = refs.filter((r) => r.kind === "image").map((r) => r.url);
     body.videos = refs.filter((r) => r.kind === "video").map((r) => r.url);
     body.audios = refs.filter((r) => r.kind === "audio").map((r) => r.url);
@@ -675,7 +700,7 @@ async function start() {
     if (r.error) { if (r.need_topup) openTopup(); throw new Error(r.error); }
     ME.balance_sen = r.balance_sen; $("bal").textContent = kr(ME.balance_sen);
     JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString(),
-      inputs: { aspect_ratio: body.aspect_ratio, audio: body.audio, start_image: body.start_image || null, end_image: body.end_image || null, images: body.images, videos: body.videos, audios: body.audios, durs: body.durs } });
+      inputs: { model: m.id, aspect_ratio: body.aspect_ratio, audio: body.audio, start_image: body.start_image || null, end_image: body.end_image || null, images: body.images, videos: body.videos, audios: body.audios, durs: body.durs } });
     renderJobs(); cost(); poll(r.id);
   } catch (e) { $("msg").textContent = e.message; }
   $("go").disabled = false; $("go").textContent = "🎬 Buat Video";
@@ -707,7 +732,7 @@ function renderJobs() {
   const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, 2)).sort((a, b) => b.id - a.id);
   if (!shown.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.</div>`; return; }
   $("list").innerHTML = shown.map((a) => {
-    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString((window.LOC || "ms-MY"))}`;
+    const meta = `${modelName(a.inputs && a.inputs.model)} · ${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString((window.LOC || "ms-MY"))}`;
     let body;
     if (a.state === "done") {
       body = `<video src="${esc(a.video_url)}" controls playsinline preload="metadata"></video>
@@ -738,8 +763,9 @@ function reuse(id) { const j = JOBS.find((x) => x.id === id); if (j) { applyReus
 function applyReuse(j) {
   const inp = j.inputs || {};
   setMode(["t2v", "i2v", "ref"].includes(j.mode) ? j.mode : "t2v");
+  setModel(inp.model || "wan", { res: j.resolution, dur: j.duration });
   const setSel = (id, v) => { if (v != null && [...$(id).options].some((o) => o.value === String(v))) $(id).value = String(v); };
-  setSel("res", j.resolution); setSel("dur", j.duration); setSel("ar", inp.aspect_ratio);
+  setSel("ar", inp.aspect_ratio);
   if (typeof inp.audio === "boolean") $("audio").checked = inp.audio;
   if (j.mode === "i2v") {
     [1, 2].forEach((n) => {

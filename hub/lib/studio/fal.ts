@@ -2,11 +2,6 @@
 export const QUEUE = process.env.FAL_QUEUE_BASE || "https://queue.fal.run/"; // override only for local testing
 const REST = process.env.FAL_REST_BASE || "https://rest.fal.ai/"; // override only for local testing
 
-export const MODELS: Record<string, string> = {
-  t2v: "alibaba/happy-wan/text-to-video",
-  i2v: "alibaba/happy-wan/image-to-video",
-  ref: "alibaba/happy-wan/reference-to-video",
-};
 
 export const falReady = () => Boolean(process.env.FAL_KEY);
 
