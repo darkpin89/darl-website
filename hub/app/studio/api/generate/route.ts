@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!u) return json({ error: "Sila log masuk." }, 401);
     const b = await req.json();
     const mode = ["t2v", "i2v", "ref"].includes(b.mode) ? (b.mode as "t2v" | "i2v" | "ref") : "t2v";
-    const m = getModel(b.model);
+    const m = getModel(b.model, !!u.is_admin);
     const prompt = String(b.prompt || "").trim().slice(0, 4000);
     if (!prompt) return json({ error: "Tulis apa yang anda mahu dalam video." }, 400);
     const res = getRes(m, b.resolution);

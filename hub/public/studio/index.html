@@ -159,9 +159,11 @@ footer a{color:var(--muted)}
   <div id="app" class="hide">
     <div class="card banner hide" id="flash"></div>
     <div class="card">
+      <div id="modelBox" class="hide">
       <label for="model" style="margin-top:0">Model</label>
       <select id="model" onchange="setModel(this.value)"></select>
       <div class="tip" id="mNote" style="margin:6px 0 12px"></div>
+      </div>
       <div class="tabs">
         <button id="tT" class="on" onclick="setMode('t2v')">✍️ Teks</button>
         <button id="tI" onclick="setMode('i2v')">🖼️ Gambar</button>
@@ -304,7 +306,7 @@ async function load() {
   const r = await api("/studio/api/me");
   CFG = r.config; ME = r.user; JOBS = r.jobs || [];
   if (CFG) {
-    if (CFG.models) { $("model").innerHTML = CFG.models.map((m) => `<option value="${m.id}">${m.name}</option>`).join(""); let lm = null; try { lm = localStorage.getItem("studio_model"); } catch {} setModel(lm || CFG.models[0].id); }
+    if (CFG.models) { $("model").innerHTML = CFG.models.map((m) => `<option value="${m.id}">${m.name}${m.hidden ? " (admin sahaja)" : ""}</option>`).join(""); show("modelBox", CFG.models.length > 1); let lm = null; try { lm = localStorage.getItem("studio_model"); } catch {} setModel(lm || CFG.models[0].id); }
     $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${kr(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
     $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p.rm})">${p.credits} kredit${p.bonus ? ` <span style="color:var(--pink)">+${p.bonus}%</span>` : ""}<small>RM${p.rm} · ≈ ${Math.floor(p.credits * 10 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
   }

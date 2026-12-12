@@ -21,6 +21,7 @@ export type Model = {
   needStart: boolean; // i2v needs a first frame (end frame alone not allowed)
   aspect: { t2v: boolean; i2v: boolean; ref: boolean }; // sends aspect_ratio in this mode
   auto: string | null; // value for "Auto" shape, or null = leave aspect_ratio out
+  hidden?: boolean; // true = only admins can see and use it (users get HappyWan)
 };
 
 export const MODEL_LIST: Model[] = [
@@ -48,6 +49,7 @@ export const MODEL_LIST: Model[] = [
   },
   {
     id: "seedance",
+    hidden: true, // hidden 2026-12-12 (price too high vs competitors); remove this line to show it again
     name: "Seedance 2.5",
     note: "Kualiti sinematik paling tinggi (ByteDance). Lebih mahal.",
     ep: { t2v: "bytedance/seedance-2.5/us/text-to-video", i2v: "bytedance/seedance-2.5/us/image-to-video", ref: "bytedance/seedance-2.5/us/reference-to-video" },
@@ -70,6 +72,7 @@ export const MODEL_LIST: Model[] = [
   },
   {
     id: "minimax",
+    hidden: true, // hidden 2026-12-12 (price too high vs competitors); remove this line to show it again
     name: "MiniMax H3",
     note: "Murah, gerakan halus. 5–15 saat, sehingga 2K.",
     ep: { t2v: "minimax/h3/text-to-video", i2v: "minimax/h3/image-to-video", ref: "minimax/h3/reference-to-video" },
@@ -92,6 +95,7 @@ export const MODEL_LIST: Model[] = [
   },
   {
     id: "magi",
+    hidden: true, // hidden 2026-12-12 (price too high vs competitors); remove this line to show it again
     name: "Magi-2",
     note: "1080p dengan bunyi, sehingga 30 saat (Sand AI).",
     ep: { t2v: "sand-ai/magi-2/text-to-video", i2v: "sand-ai/magi-2/image-to-video", ref: "sand-ai/magi-2/reference-to-video" },
@@ -111,14 +115,17 @@ export const MODEL_LIST: Model[] = [
 ];
 
 export const MODELS_BY_ID: Record<string, Model> = Object.fromEntries(MODEL_LIST.map((m) => [m.id, m]));
-export const getModel = (id: unknown) => MODELS_BY_ID[String(id)] || MODEL_LIST[0];
+export const getModel = (id: unknown, admin = false) => {
+  const m = MODELS_BY_ID[String(id)];
+  return m && (!m.hidden || admin) ? m : MODEL_LIST[0];
+};
 export const getRes = (m: Model, key: unknown) => m.res.find((r) => r.key === key) || m.res.find((r) => r.key === m.defRes) || m.res[0];
 
 // What the page needs (no endpoints). fal cost only for admins.
 export const publicModels = (admin: boolean) =>
-  MODEL_LIST.map((m) => ({
+  MODEL_LIST.filter((m) => admin || !m.hidden).map((m) => ({
     id: m.id, name: m.name, note: m.note, defRes: m.defRes, durs: m.durs, defDur: m.defDur, ref: m.ref,
-    audio: !!m.audio, needStart: m.needStart,
+    audio: !!m.audio, needStart: m.needStart, hidden: !!m.hidden,
     res: m.res.map((r) => ({ key: r.key, label: r.label, sen: r.sen, ...(admin ? { usd: r.usd } : {}) })),
   }));
 
