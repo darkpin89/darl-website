@@ -334,9 +334,15 @@ function cost() {
   if (!CFG || !ME) return;
   const p = priceNow(), v = refVideoSecs();
   $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${rm(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
-    (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "");
+    (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "") + adminCost(p, v);
 }
 
+// Admin only: show fal.ai cost price and profit under the price (view only, admin still pays the normal price).
+function adminCost(p, v) {
+  if (!ME.admin || !CFG.fal_usd) return "";
+  const usd = CFG.fal_usd[$("res").value] * (Number($("dur").value) + Math.ceil(v));
+  return `<br><small style="font-size:12px;opacity:.75">Admin: kos fal.ai ≈ US$${usd.toFixed(2)} (≈ RM${(usd * 4.5).toFixed(2)}) · untung ≈ RM${((p - usd * 450) / 100).toFixed(2)}</small>`;
+}
 function pickClick(e, n) { if (!e.target.classList.contains("x")) $("f" + n).click(); }
 function shrinkImage(file, max = 2048) {
   return new Promise((ok, bad) => {

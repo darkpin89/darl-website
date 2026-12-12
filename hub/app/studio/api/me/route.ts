@@ -2,7 +2,7 @@ import { db, dbReady } from "@/lib/studio/db";
 import { currentUser, json, GOOGLE_CLIENT_ID } from "@/lib/studio/auth";
 import { falReady } from "@/lib/studio/fal";
 import { toyyibReady } from "@/lib/studio/toyyib";
-import { ASPECTS, PACKAGES, RESOLUTIONS, SEN_PER_SEC } from "@/lib/studio/pricing";
+import { ASPECTS, FAL_USD_PER_SEC, PACKAGES, RESOLUTIONS, SEN_PER_SEC } from "@/lib/studio/pricing";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -15,6 +15,7 @@ export async function GET(req: Request) {
     const s = await db();
     const jobs = await s`select id, mode, prompt, resolution, duration, cost_sen, state, video_url, error, refunded, created_at
       from studio_jobs where user_id = ${u.id} order by id desc limit 60`;
+    if (u.is_admin) (config as any).fal_usd = FAL_USD_PER_SEC; // cost price, shown to admins only
     return json({
       user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin, has_phone: !!u.phone },
       config,
