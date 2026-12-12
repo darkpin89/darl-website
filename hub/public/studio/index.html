@@ -86,6 +86,7 @@ footer a{color:var(--muted)}
     <a class="logo" href="/">Langkahsuka<small>STUDIO</small></a>
     <div class="bar hide" id="bar">
       <span class="bal" id="bal">0 kredit</span>
+      <a class="btn" href="/studio/aset">🎞️ Aset</a>
       <button class="btn pink" onclick="openTopup()">+ Top up</button>
       <a class="btn hide" id="adminLink" href="/studio/admin">Admin</a>
       <button class="btn" onclick="openAccount()">Akaun</button>
@@ -176,8 +177,9 @@ footer a{color:var(--muted)}
     </div>
 
     <div class="card">
-      <h2>Video saya</h2>
+      <h2>Video terkini</h2>
       <div id="list"></div>
+      <a class="btn" style="display:block;text-align:center;margin-top:10px" href="/studio/aset">🎞️ Lihat semua video di Aset →</a>
       <div class="tip">Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
     </div>
   </div>
@@ -535,8 +537,11 @@ async function poll(id) {
 }
 
 function renderJobs() {
-  if (!JOBS.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang siap akan muncul di sini.</div>`; return; }
-  $("list").innerHTML = JOBS.map((a) => {
+  // Only jobs still being made, plus the latest 2 finished ones. Everything else lives on the Aset page.
+  const active = (j) => j.state !== "done" && j.state !== "error";
+  const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, 2)).sort((a, b) => b.id - a.id);
+  if (!shown.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.</div>`; return; }
+  $("list").innerHTML = shown.map((a) => {
     const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString("ms-MY")}`;
     let body;
     if (a.state === "done") {
@@ -567,6 +572,7 @@ function reuse(id) { const j = JOBS.find((x) => x.id === id); if (j) { $("prompt
 
 $("aPw").addEventListener("keydown", (e) => { if (e.key === "Enter") doAuth(); });
 setMode("t2v");
+try { const rp = sessionStorage.getItem("studio_reuse"); if (rp) { $("prompt").value = rp; sessionStorage.removeItem("studio_reuse"); } } catch {}
 load().catch((e) => { $("setup").textContent = e.message; show("setup"); });
 </script>
 </body>
