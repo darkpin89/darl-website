@@ -28,6 +28,14 @@
 #mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
 #mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
+#queue{flex:none;max-height:34vh;display:flex;flex-direction:column;background:#120d1f;border-top:1px solid #ffd23f55;padding:8px 12px 10px}
+#qList{overflow:auto;display:flex;flex-direction:column;gap:3px;min-height:34px}
+.qi{display:flex;align-items:center;gap:6px;background:#ffffff10;border:1px solid #ffffff1a;border-radius:8px;padding:6px 8px;font-size:12.5px;cursor:grab;flex-shrink:0;user-select:none}
+.qi.drag{opacity:.4}.qi.over{border-color:#ffd23f;box-shadow:0 -2px 0 #ffd23f inset}
+.qi .qn{color:#ffd23f;font-weight:800;width:16px;text-align:right}.qi .qt{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qi .qx{background:none;border:0;color:#fff9;cursor:pointer;font-size:14px;padding:0 2px}.qi .qx:hover{color:#ff8080}
+.srow{display:flex;gap:4px;align-items:stretch}.srow .song{flex:1;min-width:0}.srow .song span:first-child{overflow:hidden;text-overflow:ellipsis}
+.qadd{flex:none;width:34px;margin:0;padding:0;font-size:18px;font-weight:800}
 #panel h2{margin:4px 0 10px;font-size:18px;color:#ffd23f;letter-spacing:.08em}
 #panel h3{margin:18px 0 8px;font-size:12px;letter-spacing:.18em;color:#ffffff99}
 .btn{display:inline-block;margin:3px 3px 3px 0;padding:8px 11px;border-radius:9px;border:1px solid #ffffff2a;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
@@ -143,9 +151,13 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <h3>LOG EVENT</h3>
   <div id="log" class="small" style="max-height:160px;overflow:auto"></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
-</div></div>
+</div>
+<div id="queue"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⏭️ LAGU SETERUSNYA (<span id="qN">0</span>)</b><button class="btn" id="qClr" style="margin:0;padding:3px 8px;font-size:11px" title="Kosongkan giliran">🗑 Kosong</button></div>
+ <div id="qList"></div></div>
+</div>
 <script>
 // ================= setup =================
+let QUEUE=[];try{QUEUE=JSON.parse(localStorage.getItem('darlQueue')||'[]');}catch(e){}   // next-song queue (song titles)
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
 const $=id=>document.getElementById(id);
 // stage is centred in the window; the left panel fills everything to its left; right of the stage = space for the TikTok chat widget + settings panel
@@ -219,7 +231,7 @@ function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
 async function playSong(i){await loadSong(i);play();}
-function nextSong(){playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
+function nextSong(){while(QUEUE.length){const t=QUEUE.shift();qSave();const i=SONGS.findIndex(s=>s.t===t);if(i>=0){renderSongs();return playSong(i).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}}renderSongs();playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
 function ppUI(){$('pp').textContent=P.playing?'⏸ HENTI':'▶ MAIN';}
 // ================= choreography → frames =================
 const ZONE=['low','mid','hi'],NZ=['L','C','R'];
@@ -1126,9 +1138,24 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
  let C=null;if(S.getJson){try{C=JSON.parse(await (await S.getJson()).text());}catch(e){C=null;}}if(!C)C=analyzeLocal(buf);return {buf,C};}
 
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);L.appendChild(b);});}
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
+ const a=document.createElement('button');a.className='btn qadd'+(QUEUE.includes(s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
+// ================= NEXT-SONG QUEUE (drag to reorder) =================
+const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE));}catch(e){}};
+function qAdd(t){QUEUE.push(t);qSave();renderSongs();const l=$('qList');l.scrollTop=l.scrollHeight;}
+function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.length;L.innerHTML='';
+ if(!QUEUE.length){L.innerHTML='<div class="small" style="opacity:.7">Kosong — tekan <b>+</b> sebelah lagu untuk tambah. Bila kosong, lagu main ikut senarai.</div>';return;}
+ QUEUE.forEach((t,i)=>{const d=document.createElement('div');d.className='qi';d.draggable=true;d.dataset.i=i;const miss=!SONGS.some(s=>s.t===t);
+  d.innerHTML=`<span style="opacity:.5">⠿</span><span class="qn">${i+1}</span><span class="qt"></span><button class="qx" title="Buang">✕</button>`;d.querySelector('.qt').textContent=(miss?'⚠ ':'')+t;if(miss)d.title='Lagu ini tiada dalam senarai sekarang';
+  d.querySelector('.qx').onclick=e=>{e.stopPropagation();QUEUE.splice(i,1);qSave();renderSongs();};
+  d.addEventListener('dragstart',e=>{d.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));});
+  d.addEventListener('dragend',()=>{d.classList.remove('drag');L.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));});
+  d.addEventListener('dragover',e=>{e.preventDefault();L.querySelectorAll('.over').forEach(x=>x!==d&&x.classList.remove('over'));d.classList.add('over');});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();const from=+e.dataTransfer.getData('text/plain'),to=i;if(isNaN(from)||from===to)return;const [m]=QUEUE.splice(from,1);QUEUE.splice(to,0,m);qSave();renderSongs();});
+  L.appendChild(d);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
-$('nx').onclick=nextSong;
+$('nx').onclick=nextSong;$('qClr').onclick=()=>{QUEUE=[];qSave();renderSongs();};
 $('rcGo').onclick=rcSend;$('elGo').onclick=elSpeak;{const b=$('elMic');b.addEventListener('pointerdown',elMicDown);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,elMicUp));$('elMode').onclick=()=>{ELM.mode=ELM.mode==='text'?'sts':'text';elModeUI();};elModeUI();$('elMicDev').onchange=async()=>{if($('elMicDev').value==='__ask'){$('elMicDev').value='';await elMicAsk();return;}try{localStorage.setItem('darlElmaMic',$('elMicDev').value);}catch(e){}};$('elMicDev').addEventListener('pointerdown',()=>{if(!ELM.asked)navigator.mediaDevices.enumerateDevices().then(ds=>{if(!ds.some(d=>d.kind==='audioinput'&&d.label))elMicAsk();});});elMicList();try{navigator.mediaDevices.addEventListener('devicechange',elMicList);}catch(e){}}$('elRep').onclick=()=>{if(EL.last&&!EL.busy)elPlay(EL.last.t,EL.last.buf);};$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elDuck').onclick=()=>{EL.duck=!EL.duck;elUI();mixApply();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
 
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
