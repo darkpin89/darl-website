@@ -202,7 +202,7 @@ footer a{color:var(--muted)}
       <h2>Video terkini</h2>
       <div id="list"></div>
       <a class="btn" style="display:block;text-align:center;margin-top:10px" href="/studio/aset">🎞️ Lihat semua video di Aset →</a>
-      <div class="tip">Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
+      <div class="tip" id="keepNote">Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
     </div>
   </div>
 
@@ -273,6 +273,7 @@ async function load() {
     $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${kr(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
     $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p.rm})">${p.credits} kredit${p.bonus ? ` <span style="color:var(--pink)">+${p.bonus}%</span>` : ""}<small>RM${p.rm} · ≈ ${Math.floor(p.credits * 10 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
   }
+  if (CFG && CFG.storage) $("keepNote").textContent = "Semua video dan fail anda disimpan secara kekal dalam Aset sehingga anda padam.";
   const setup = [];
   if (r.setup === "db") setup.push("Pangkalan data belum disambung.");
   if (CFG && !CFG.gen) setup.push("Penjanaan video belum diaktifkan.");
