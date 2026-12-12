@@ -1,8 +1,9 @@
 import { db } from "@/lib/studio/db";
 import { currentUser, json } from "@/lib/studio/auth";
 import { errText, fal, QUEUE } from "@/lib/studio/fal";
+import { blobReady, keepFile } from "@/lib/studio/blob";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(req: Request) {
   try {
@@ -28,8 +29,13 @@ export async function GET(req: Request) {
     const res = await fal(j.response_url);
     const url = res.ok ? res.body?.video?.url : null;
     if (url) {
-      await s`update studio_jobs set state = 'done', video_url = ${url}, done_at = now() where id = ${j.id}`;
-      return json({ state: "done", url });
+      // Keep a permanent copy in Blob; if that fails, the fal link still works for now and Aset retries later.
+      let final = url, kept = false;
+      if (blobReady()) {
+        try { final = (await keepFile(url, `u${u.id}/video`, "video/mp4")).url; kept = true; } catch {}
+      }
+      await s`update studio_jobs set state = 'done', video_url = ${final}, fal_url = ${url}, kept = ${kept}, done_at = now() where id = ${j.id}`;
+      return json({ state: "done", url: final });
     }
     // Failed at fal (e.g. blocked by the safety filter): give the credit back, once.
     const msg = errText(res.body) || "Gagal";

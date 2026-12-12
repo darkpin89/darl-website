@@ -70,6 +70,25 @@ textarea{min-height:120px;resize:vertical}
 .pk button small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
 .modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
 .modal .card{width:min(440px,100%);margin:0}
+.fromA{display:block;width:100%;margin-top:6px;padding:9px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+#mAset .card{width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;background:#1b1818}
+.ahead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ahead .atabs{flex:1;margin:0}
+.aclose{width:36px;height:36px;border-radius:50%;border:0;background:#ffffff14;color:var(--text);font-size:16px;flex:0 0 auto}
+.agrid .up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#ffffff0a;border:1px dashed #ffffff40;font-size:14px;font-weight:700}
+.agrid .up i{font-style:normal;width:44px;height:44px;border-radius:50%;background:#ffffff14;display:flex;align-items:center;justify-content:center;font-size:20px}
+.agrid .it .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;text-shadow:0 1px 6px #000;pointer-events:none}
+.atabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.atabs button{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:13px;font-weight:700;font-family:inherit}
+.atabs button.on{background:var(--cream);color:#1a0b0e;border-color:var(--cream)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;overflow:auto;padding:2px}
+.agrid .it{position:relative;border:2px solid transparent;border-radius:12px;background:#000;aspect-ratio:1;overflow:hidden;cursor:pointer;padding:0;color:var(--text);font-family:inherit}
+.agrid .it.sel{border-color:var(--pink)}
+.agrid .it img,.agrid .it video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.agrid .it .au{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:30px;padding:6px}
+.agrid .it .au small{font-size:11px;margin-top:6px;word-break:break-all}
+.agrid .it .d{position:absolute;bottom:4px;right:6px;font-size:11px;font-weight:800;text-shadow:0 1px 3px #000}
+.agrid .it .ok{position:absolute;top:4px;right:6px;font-size:18px}
 .banner{border-color:#f3e6d077;background:#f3e6d00f}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .prices div{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
@@ -137,9 +156,11 @@ footer a{color:var(--muted)}
       <div id="picsBox" class="hide">
         <div class="pics">
           <div><label>Gambar awal</label>
-            <div class="pick" id="pk1" onclick="pickClick(event,1)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f1" class="hide" onchange="loadPic(1,this)"></div></div>
+            <div class="pick" id="pk1" onclick="pickClick(event,1)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f1" class="hide" onchange="loadPic(1,this)"></div>
+            <button class="fromA" onclick="openAset({pic:1})">📁 Pilih dari Aset</button></div>
           <div><label>Gambar akhir (pilihan)</label>
-            <div class="pick" id="pk2" onclick="pickClick(event,2)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f2" class="hide" onchange="loadPic(2,this)"></div></div>
+            <div class="pick" id="pk2" onclick="pickClick(event,2)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f2" class="hide" onchange="loadPic(2,this)"></div>
+            <button class="fromA" onclick="openAset({pic:2})">📁 Pilih dari Aset</button></div>
         </div>
         <div class="tip">Cukup satu gambar awal. Gambar akhir hanya jika mahu video berakhir pada gambar itu.</div>
       </div>
@@ -151,6 +172,7 @@ footer a{color:var(--muted)}
           <button onclick="$('rfV').click()">🎞️ + Video</button>
           <button onclick="$('rfA').click()">🎵 + Audio</button>
         </div>
+        <button class="fromA" onclick="openAset({ref:true})">📁 Pilih dari Aset (fail yang pernah dimuat naik / video anda)</button>
         <input type="file" id="rfI" accept="image/*" multiple class="hide" onchange="addRefs('image',this)">
         <input type="file" id="rfV" accept="video/mp4,video/quicktime" multiple class="hide" onchange="addRefs('video',this)">
         <input type="file" id="rfA" accept="audio/*" multiple class="hide" onchange="addRefs('audio',this)">
@@ -185,6 +207,18 @@ footer a{color:var(--muted)}
   </div>
 
   <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© Langkahsuka Studio</footer>
+</div>
+
+<!-- Pick from Aset -->
+<div class="modal" id="mAset" onclick="if(event.target===this)this.style.display='none'">
+  <div class="card">
+    <div class="ahead"><div class="atabs" id="aTabs"></div><button class="aclose" onclick="$('mAset').style.display='none'">✕</button></div>
+    <div class="tip" id="aTitle" style="margin:0 0 8px"></div>
+    <input type="file" id="aUp" class="hide" multiple onchange="asetUpload(this)">
+    <div class="agrid" id="aGrid"></div>
+    <div class="tip" id="aTip"></div>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="$('mAset').style.display='none'">Siap</button>
+  </div>
 </div>
 
 <!-- Top-up -->
@@ -362,11 +396,16 @@ function shrinkImage(file, max = 2048) {
     img.src = URL.createObjectURL(file);
   });
 }
-async function uploadFile(file) {
+async function uploadFile(file, kind, dur) {
   const r = await post("/studio/api/upload", { content_type: file.type, file_name: file.name });
   if (r.error) throw new Error(r.error);
   const put = await fetch(r.upload_url, { method: "PUT", body: file, headers: { "content-type": file.type } });
   if (!put.ok) throw new Error("Muat naik gagal (" + put.status + ")");
+  // Keep a permanent copy in the user's Aset so it can be reused later. If that fails, use the upload as is.
+  try {
+    const k = await post("/studio/api/assets", { action: "save", url: r.file_url, kind, name: file.name, mime: file.type, dur: dur || 0 });
+    if (k.url) return k.url;
+  } catch {}
   return r.file_url;
 }
 async function loadPic(n, input) {
@@ -379,7 +418,7 @@ async function loadPic(n, input) {
   try {
     const file = await shrinkImage(f);
     box.insertAdjacentHTML("afterbegin", `<img src="${URL.createObjectURL(file)}"><button class="x" onclick="clearPic(${n})">✕</button><div class="st">⏳ memuat naik…</div>`);
-    me.url = await uploadFile(file);
+    me.url = await uploadFile(file, "image");
     if (pics[n] === me) box.querySelector(".st").textContent = "✓";
   } catch (e) {
     if (pics[n] === me) { pics[n] = null; box.querySelectorAll(".st").forEach((x) => x.textContent = "✕ " + e.message); }
@@ -450,8 +489,8 @@ async function toWav(file) {
   ctx.close && ctx.close();
   return new File([out], file.name.replace(/\.[^.]+$/, "") + ".wav", { type: "audio/wav" });
 }
-async function addRefs(kind, input) {
-  const files = [...(input.files || [])]; input.value = "";
+function addRefs(kind, input) { const files = [...(input.files || [])]; input.value = ""; addRefFiles(kind, files); }
+async function addRefFiles(kind, files) {
   const limit = { image: 50, video: 10, audio: 10 }[kind];
   for (const f of files) {
     if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = `Maksimum ${limit}.`; break; }
@@ -473,11 +512,87 @@ async function addRefs(kind, input) {
         if (kind === "audio" && !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type)) { renderRefs(); file = await toWav(f); }
         if (kind === "audio" && file.size > 15 * 1024 * 1024) throw new Error("> 15MB");
         renderRefs();
-        r.url = await uploadFile(file);
+        r.url = await uploadFile(file, kind, r.dur);
       } catch (e) { r.error = (e && e.message) || "gagal"; }
       if (refs.includes(r)) renderRefs();
     })();
   }
+}
+
+// ---------- pick from Aset ----------
+let ASET = { target: null, tab: "image", items: [] };
+const ATABS = { uploads: "Muat naik", image: "Muat naik", video: "Video saya", audio: "Audio" };
+function openAset(target) {
+  ASET.target = target;
+  const tabs = target.pic ? ["image"] : ["uploads", "video", "audio"];
+  $("aTitle").textContent = target.pic ? (target.pic === 1 ? "Pilih gambar awal" : "Pilih gambar akhir") : "Ketik untuk tambah atau buang rujukan. Video & audio mesti 2–45 saat.";
+  $("aTabs").innerHTML = tabs.map((t) => `<button id="at-${t}" onclick="asetTab('${t}')">${ATABS[t]}</button>`).join("");
+  $("mAset").style.display = "flex";
+  asetTab(tabs[0]);
+}
+async function asetTab(tab) {
+  ASET.tab = tab;
+  document.querySelectorAll("#aTabs button").forEach((b) => b.classList.toggle("on", b.id === "at-" + tab));
+  $("aGrid").innerHTML = `<div class="tip">Memuatkan…</div>`;
+  const r = await api(`/studio/api/assets?tab=${tab}&limit=60`);
+  if (ASET.tab !== tab) return;
+  ASET.items = r.items || [];
+  renderAset();
+}
+const asetKind = (tab, a) => (a && a.kind ? a.kind : tab === "image" ? "image" : tab === "audio" ? "audio" : "video");
+function asetDur(a) { return ASET.tab === "video" ? a.duration : a.dur || 0; }
+function renderAset() {
+  const tab = ASET.tab;
+  $("aTip").textContent = "";
+  const upTile = tab === "video" ? "" : `<button class="it up" onclick="asetUpTile()"><i>⬆</i>Muat naik fail</button>`;
+  if (!ASET.items.length) {
+    $("aGrid").innerHTML = upTile + (tab === "video" ? `<div class="tip">Belum ada video siap.</div>` : "");
+    return;
+  }
+  $("aGrid").innerHTML = upTile + ASET.items.map((a, i) => {
+    const kind = asetKind(tab, a);
+    const on = !ASET.target.pic && refs.some((r) => r.url === a.url);
+    const d = asetDur(a);
+    const inner = kind === "image" ? `<img src="${esc(a.url)}" loading="lazy">`
+      : kind === "video" ? `<video src="${esc(a.url)}#t=0.1" muted playsinline preload="metadata"></video>`
+      : `<div class="au">🎵<small>${esc(a.name || "audio")}</small></div>`;
+    return `<button class="it${on ? " sel" : ""}" onclick="pickAset(${i})">${inner}${kind === "video" ? `<span class="pl">▶</span>` : ""}${d ? `<span class="d">${Number(d).toFixed(1)}s</span>` : ""}${on ? `<span class="ok">✅</span>` : ""}</button>`;
+  }).join("");
+}
+function pickAset(i) {
+  const a = ASET.items[i]; if (!a) return;
+  const t = ASET.target;
+  if (t.pic) {
+    const n = t.pic, box = $("pk" + n);
+    box.querySelectorAll("img,.x,.st").forEach((el) => el.remove());
+    pics[n] = { url: a.url };
+    box.insertAdjacentHTML("afterbegin", `<img src="${esc(a.url)}"><button class="x" onclick="clearPic(${n})">✕</button><div class="st">✓ dari Aset</div>`);
+    $("mAset").style.display = "none";
+    return;
+  }
+  const have = refs.find((r) => r.url === a.url);
+  if (have) { removeRef(have.key); renderAset(); return; }
+  const kind = asetKind(ASET.tab, a), dur = Number(asetDur(a)) || 0;
+  const limit = { image: 50, video: 10, audio: 10 }[kind];
+  if (refs.filter((r) => r.kind === kind).length >= limit) { $("aTip").textContent = `Maksimum ${limit}.`; return; }
+  if (kind !== "image" && dur && (dur < 2 || dur > 45.5)) { $("aTip").textContent = "Fail ini " + dur.toFixed(1) + " saat. Mesti 2–45 saat."; return; }
+  refs.push({ key: ++refSeq, kind, url: a.url, dur, thumb: kind === "audio" ? null : a.url, error: null });
+  renderRefs(); renderAset();
+}
+
+// "Upload file" tile: pick new files, add them straight in (they are saved to Aset automatically).
+function asetUpTile() {
+  const t = ASET.target;
+  if (t.pic) { $("mAset").style.display = "none"; $("f" + t.pic).click(); return; }
+  $("aUp").accept = ASET.tab === "audio" ? "audio/*" : "image/*,video/mp4,video/quicktime";
+  $("aUp").click();
+}
+function asetUpload(input) {
+  const files = [...(input.files || [])]; input.value = "";
+  const by = { image: [], video: [], audio: [] };
+  files.forEach((f) => (f.type.startsWith("image/") ? by.image : f.type.startsWith("audio/") ? by.audio : by.video).push(f));
+  Object.entries(by).forEach(([k, fs]) => fs.length && addRefFiles(k, fs));
+  $("mAset").style.display = "none";
 }
 
 // ---------- generate ----------
