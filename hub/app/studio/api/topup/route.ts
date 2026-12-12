@@ -13,6 +13,12 @@ export async function POST(req: Request) {
     const rm = Number(b.amount);
     if (!PACKAGES.includes(rm)) return json({ error: "Jumlah tidak sah." }, 400);
     const s = await db();
+    if (!u.phone) {
+      const phone = String(b.phone || "").replace(/[^\d+]/g, "");
+      if (phone.replace(/\D/g, "").length < 9) return json({ error: "Sila isi nombor telefon untuk bil ToyyibPay.", need_phone: true }, 400);
+      await s`update studio_users set phone = ${phone} where id = ${u.id}`;
+      u.phone = phone;
+    }
     const t = await s`insert into studio_topups (user_id, amount_sen) values (${u.id}, ${rm * 100}) returning id`;
     const origin = process.env.STUDIO_BASE_URL || new URL(req.url).origin;
     const bill = await createBill({
