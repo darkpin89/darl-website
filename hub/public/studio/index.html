@@ -63,6 +63,10 @@ textarea{min-height:120px;resize:vertical}
 .ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:13px;font-family:inherit}
 .ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
 .mention{position:relative}
+.mention .hl{position:absolute;left:0;top:0;right:0;pointer-events:none;border:1px solid transparent;border-radius:12px;padding:12px;font-size:16px;font-family:inherit;line-height:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;color:transparent;overflow:hidden;background:#ffffff08}
+.mention textarea{position:relative;z-index:1;background:transparent;display:block;line-height:normal}
+.mention .hl mark{color:transparent;border-radius:6px;background:#ffffff2e;box-shadow:0 0 0 2px #ffffff2e}
+.mention .hl mark.bad{background:#ff5a5a33;box-shadow:0 0 0 2px #ff5a5a33;text-decoration:underline wavy #ff7a7a;text-underline-offset:3px}
 .pop{position:absolute;left:8px;right:8px;top:100%;z-index:5;background:#1d1919;border:1px solid var(--line);border-radius:16px;padding:8px;display:none;flex-direction:column;gap:2px;max-height:320px;overflow:auto;box-shadow:0 12px 30px #000a}
 .pop .pt{display:flex;gap:4px;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;overflow-x:auto}
 .pop .pt button{padding:6px 10px;border:0;background:none;color:var(--muted);font-weight:700;font-size:14px;font-family:inherit;border-bottom:2px solid transparent;white-space:nowrap}
@@ -190,9 +194,11 @@ footer a{color:var(--muted)}
 
       <label for="prompt">Apa yang berlaku dalam video?</label>
       <div class="mention">
-        <textarea id="prompt" oninput="atCheck()"></textarea>
+        <div class="hl" id="hl" aria-hidden="true"></div>
+        <textarea id="prompt" oninput="atCheck();hl()" onscroll="hl()"></textarea>
         <div class="pop" id="pop"></div>
       </div>
+      <div class="tip" id="hlTip" style="display:none">Label berlatar kelabu = sudah dipautkan pada rujukan. Merah = tiada rujukan dengan nombor itu.</div>
       <div class="tip">Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
 
       <div class="row3">
@@ -378,6 +384,7 @@ function setMode(m) {
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
 function priceNow() { return Math.ceil(CFG.prices[$("res").value] * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10; }
 function cost() {
+  hl();
   if (!CFG || !ME) return;
   const p = priceNow(), v = refVideoSecs();
   $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
@@ -466,8 +473,24 @@ function insertTag(tag) {
   const pad = before && !/\s$/.test(before) ? " " : "";
   t.value = before + pad + tag + " " + after.replace(/^\s/, "");
   const pos = (before + pad + tag + " ").length; t.focus(); t.setSelectionRange(pos, pos);
-  $("pop").style.display = "none";
+  $("pop").style.display = "none"; hl();
 }
+// Grey chip behind every @tag that points to a real reference, red for ones that don't (overlay behind the textarea).
+function hl() {
+  const t = $("prompt"), b = $("hl"); if (!t || !b) return;
+  const on = mode === "ref";
+  const have = new Set(refs.map((r) => tagOf(r).toLowerCase()));
+  let bad = 0;
+  b.innerHTML = on ? esc(t.value).replace(/@(image|video|audio)\s?(\d+)/gi, (m, a, n) => {
+    const ok = have.has(("@" + a + n).toLowerCase()); if (!ok) bad++;
+    return `<mark class="${ok ? "" : "bad"}">${m}</mark>`;
+  }) + "\n" : "";
+  b.style.height = t.offsetHeight + "px";
+  b.style.paddingRight = 12 + Math.max(0, t.offsetWidth - t.clientWidth - 2) + "px";
+  b.scrollTop = t.scrollTop;
+  $("hlTip").style.display = on && /@(image|video|audio)\s?\d/i.test(t.value) ? "" : "none";
+}
+if (window.ResizeObserver) new ResizeObserver(() => hl()).observe($("prompt"));
 // Typing @ opens a list of the current references with small thumbnails (like Higgsfield), plus "Tambah".
 let popTab = "all";
 function atCheck() {
