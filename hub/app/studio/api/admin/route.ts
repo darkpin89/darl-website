@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     const id = Number(b.user_id);
     const s = await db();
     if (b.action === "credit") {
-      const sen = Math.round(Number(b.rm) * 100);
+      const sen = b.credits != null ? Math.round(Number(b.credits) * 10) : Math.round(Number(b.rm) * 100);
       if (!sen || Math.abs(sen) > 100000) return json({ error: "Jumlah tidak sah." }, 400);
       const bal = await changeBalance(id, sen, sen > 0 ? "admin_gift" : "admin_remove", `oleh ${me.email}: ${String(b.note || "").slice(0, 80)}`);
       if (bal === null) return json({ error: "Baki tidak boleh jadi negatif." }, 400);
