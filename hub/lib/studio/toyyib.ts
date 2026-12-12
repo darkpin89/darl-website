@@ -13,7 +13,7 @@ export async function createBill(o: {
     userSecretKey: process.env.TOYYIBPAY_SECRET || "",
     categoryCode: process.env.TOYYIBPAY_CATEGORY || "",
     billName: "Kredit Studio Langkahsuka".slice(0, 30),
-    billDescription: `Top up kredit RM${(o.amountSen / 100).toFixed(2)} untuk ${o.email}`.slice(0, 100),
+    billDescription: `Top up Langkahsuka Studio RM${(o.amountSen / 100).toFixed(2)} untuk ${o.email}`.slice(0, 100),
     billPriceSetting: "1",
     billPayorInfo: "1",
     billAmount: String(o.amountSen),
@@ -48,7 +48,7 @@ export async function billPaid(billCode: string, amountSen: number) {
 // Credit a paid top-up exactly once. Safe to call from both the callback and the return page.
 export async function settleTopup(billCode: string) {
   const s = await db();
-  const rows = await s`select id, user_id, amount_sen, status from studio_topups where bill_code = ${billCode}`;
+  const rows = await s`select id, user_id, amount_sen, coalesce(credit_sen, amount_sen) as credit_sen, status from studio_topups where bill_code = ${billCode}`;
   const t = rows[0];
   if (!t) return "unknown";
   if (t.status === "paid") return "paid";
@@ -56,8 +56,8 @@ export async function settleTopup(billCode: string) {
   await s.begin(async (x) => {
     const claimed = await x`update studio_topups set status = 'paid', paid_at = now() where id = ${t.id} and status <> 'paid' returning id`;
     if (!claimed.length) return;
-    await x`update studio_users set balance_sen = balance_sen + ${t.amount_sen} where id = ${t.user_id}`;
-    await x`insert into studio_ledger (user_id, delta_sen, reason, ref) values (${t.user_id}, ${t.amount_sen}, 'topup', ${billCode})`;
+    await x`update studio_users set balance_sen = balance_sen + ${t.credit_sen} where id = ${t.user_id}`;
+    await x`insert into studio_ledger (user_id, delta_sen, reason, ref) values (${t.user_id}, ${t.credit_sen}, 'topup', ${billCode})`;
   });
   return "paid";
 }

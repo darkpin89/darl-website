@@ -85,7 +85,7 @@ footer a{color:var(--muted)}
   <header>
     <a class="logo" href="/">Langkahsuka<small>STUDIO</small></a>
     <div class="bar hide" id="bar">
-      <span class="bal" id="bal">RM0.00</span>
+      <span class="bal" id="bal">0 kredit</span>
       <button class="btn pink" onclick="openTopup()">+ Top up</button>
       <a class="btn hide" id="adminLink" href="/studio/admin">Admin</a>
       <button class="btn" onclick="openAccount()">Akaun</button>
@@ -216,6 +216,7 @@ footer a{color:var(--muted)}
 const $ = (id) => document.getElementById(id);
 const show = (id, on = true) => $(id).classList.toggle("hide", !on);
 const rm = (sen) => "RM" + (sen / 100).toFixed(2);
+const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let ME = null, CFG = null, JOBS = [], mode = "t2v", authMode = "login";
 const pics = { 1: null, 2: null };
@@ -233,8 +234,8 @@ async function load() {
   const r = await api("/studio/api/me");
   CFG = r.config; ME = r.user; JOBS = r.jobs || [];
   if (CFG) {
-    $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${rm(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
-    $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p})">RM${p}<small>≈ ${Math.floor(p * 100 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
+    $("priceBox").innerHTML = Object.entries(CFG.prices).map(([k, v]) => `<div><b>${kr(v * 5)}</b><span>${k} · video 5 saat</span></div>`).join("");
+    $("pkBox").innerHTML = CFG.packages.map((p) => `<button onclick="topup(${p.rm})">${p.credits} kredit${p.bonus ? ` <span style="color:var(--pink)">+${p.bonus}%</span>` : ""}<small>RM${p.rm} · ≈ ${Math.floor(p.credits * 10 / (CFG.prices["720p"] * 5))} video 720p 5s</small></button>`).join("");
   }
   const setup = [];
   if (r.setup === "db") setup.push("Pangkalan data belum disambung.");
@@ -245,7 +246,7 @@ async function load() {
   show("guest", !ME); show("app", !!ME); show("bar", !!ME);
   if (!ME && CFG && CFG.google) setupGoogle();
   if (ME) {
-    $("bal").textContent = rm(ME.balance_sen);
+    $("bal").textContent = kr(ME.balance_sen);
     show("adminLink", ME.admin);
     $("accInfo").textContent = `${ME.name} · ${ME.email}`;
     renderJobs(); cost();
@@ -329,11 +330,11 @@ function setMode(m) {
   cost();
 }
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
-function priceNow() { return Math.ceil(CFG.prices[$("res").value] * (Number($("dur").value) + Math.ceil(refVideoSecs()))); }
+function priceNow() { return Math.ceil(CFG.prices[$("res").value] * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10; }
 function cost() {
   if (!CFG || !ME) return;
   const p = priceNow(), v = refVideoSecs();
-  $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${rm(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
+  $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
     (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "") + adminCost(p, v);
 }
 
@@ -506,7 +507,7 @@ async function start() {
   try {
     const r = await post("/studio/api/generate", body);
     if (r.error) { if (r.need_topup) openTopup(); throw new Error(r.error); }
-    ME.balance_sen = r.balance_sen; $("bal").textContent = rm(ME.balance_sen);
+    ME.balance_sen = r.balance_sen; $("bal").textContent = kr(ME.balance_sen);
     JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString() });
     renderJobs(); cost(); poll(r.id);
   } catch (e) { $("msg").textContent = e.message; }
@@ -526,7 +527,7 @@ async function poll(id) {
       const changed = r.state !== j.state || r.url !== j.video_url;
       j.state = r.state; j.position = r.position; if (r.url) j.video_url = r.url; if (r.error) j.error = r.error; if (r.refunded) j.refunded = true;
       if (changed) renderJobs();
-      if (r.state === "error" && r.credited) { const m = await api("/studio/api/me"); if (m.user) { ME.balance_sen = m.user.balance_sen; $("bal").textContent = rm(ME.balance_sen); cost(); } }
+      if (r.state === "error" && r.credited) { const m = await api("/studio/api/me"); if (m.user) { ME.balance_sen = m.user.balance_sen; $("bal").textContent = kr(ME.balance_sen); cost(); } }
       if (r.state === "done" || r.state === "error") break;
     } catch {}
   }
@@ -536,7 +537,7 @@ async function poll(id) {
 function renderJobs() {
   if (!JOBS.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang siap akan muncul di sini.</div>`; return; }
   $("list").innerHTML = JOBS.map((a) => {
-    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${rm(a.cost_sen)} · ${new Date(a.created_at).toLocaleString("ms-MY")}`;
+    const meta = `${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString("ms-MY")}`;
     let body;
     if (a.state === "done") {
       body = `<video src="${esc(a.video_url)}" controls playsinline preload="metadata"></video>

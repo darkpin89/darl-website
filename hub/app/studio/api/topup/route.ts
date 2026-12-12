@@ -1,7 +1,7 @@
 import { db } from "@/lib/studio/db";
 import { currentUser, json } from "@/lib/studio/auth";
 import { createBill, toyyibReady } from "@/lib/studio/toyyib";
-import { PACKAGES } from "@/lib/studio/pricing";
+import { PACKAGES, packageSen } from "@/lib/studio/pricing";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       await s`update studio_users set phone = ${phone} where id = ${u.id}`;
       u.phone = phone;
     }
-    const t = await s`insert into studio_topups (user_id, amount_sen) values (${u.id}, ${rm * 100}) returning id`;
+    const t = await s`insert into studio_topups (user_id, amount_sen, credit_sen) values (${u.id}, ${rm * 100}, ${packageSen(rm)}) returning id`;
     const origin = process.env.STUDIO_BASE_URL || new URL(req.url).origin;
     const bill = await createBill({
       amountSen: rm * 100,

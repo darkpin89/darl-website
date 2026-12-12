@@ -12,13 +12,21 @@ export const SEN_PER_SEC: Record<string, number> = {
 };
 export const FAL_USD_PER_SEC: Record<string, number> = { "480p": 0.05, "720p": 0.1, "1080p": 0.2 };
 
-// Top-up choices in RM.
+// Users see credits. 1 kredit = RM0.10 = 10 sen. Balances are still stored in sen.
+export const SEN_PER_CREDIT = 10;
+
+// Top-up choices in RM, with bonus % on bigger packs.
 export const PACKAGES = [10, 20, 50, 100];
+export const PACKAGE_BONUS: Record<number, number> = { 50: 5, 100: 10 };
+// Sen value credited for a paid package (price + bonus).
+export const packageSen = (rm: number) => Math.round(rm * 100 * (1 + (PACKAGE_BONUS[rm] || 0) / 100));
 
 export const RESOLUTIONS = ["480p", "720p", "1080p"];
 export const ASPECTS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"];
 
 // billedSeconds = output seconds + reference video seconds (fal bills both).
-export const priceSen = (res: string, billedSeconds: number) => Math.ceil(SEN_PER_SEC[res] * billedSeconds);
+// Rounded up to whole credits.
+export const priceSen = (res: string, billedSeconds: number) =>
+  Math.ceil((SEN_PER_SEC[res] * billedSeconds) / SEN_PER_CREDIT) * SEN_PER_CREDIT;
 export const falUsd = (res: string, billedSeconds: number) => FAL_USD_PER_SEC[res] * billedSeconds;
 export const MAX_ACTIVE_JOBS = 3;
