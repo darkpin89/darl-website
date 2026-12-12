@@ -1,4 +1,4 @@
-// ToyyibPay (FPX online banking) for studio top-ups.
+// ToyyibPay (FPX online banking + DuitNow QR) for studio top-ups.
 // TOYYIBPAY_SANDBOX=1 uses dev.toyyibpay.com for testing with no real money.
 import { db } from "./db";
 
@@ -27,10 +27,22 @@ export async function createBill(o: {
     billChargeToCustomer: "",
     billExpiryDays: "1",
   });
-  const r = await fetch(base() + "index.php/api/createBill", { method: "POST", body: f, cache: "no-store" });
-  const text = await r.text();
-  let code = "";
-  try { code = JSON.parse(text)?.[0]?.BillCode || ""; } catch {}
+  // DuitNow QR (TNG, Boost, bank apps). Owner pays the fee, like FPX. Set TOYYIBPAY_DUITNOW=0 to turn off.
+  const qr = process.env.TOYYIBPAY_DUITNOW !== "0";
+  if (qr) { f.set("enableDuitNowQR", "1"); f.set("chargeDuitNowQR", "0"); }
+  const send = async () => {
+    const r = await fetch(base() + "index.php/api/createBill", { method: "POST", body: f, cache: "no-store" });
+    const text = await r.text();
+    let code = "";
+    try { code = JSON.parse(text)?.[0]?.BillCode || ""; } catch {}
+    return { code, text };
+  };
+  let { code, text } = await send();
+  // If DuitNow QR isn't active on the account yet, fall back to FPX only rather than failing the top-up.
+  if (!code && qr) {
+    f.delete("enableDuitNowQR"); f.delete("chargeDuitNowQR");
+    ({ code, text } = await send());
+  }
   if (!code) throw new Error("ToyyibPay: " + text.slice(0, 200));
   return { billCode: code, url: base() + code };
 }
