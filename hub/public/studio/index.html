@@ -284,6 +284,7 @@ async function load() {
   if (!ME && CFG && CFG.google) setupGoogle();
   if (ME) {
     $("bal").textContent = kr(ME.balance_sen);
+    if (window.__reuse) { applyReuse(window.__reuse); window.__reuse = null; }
     show("adminLink", ME.admin);
     $("accInfo").textContent = `${ME.name} · ${ME.email}`;
     renderJobs(); cost();
@@ -619,6 +620,7 @@ async function start() {
     body.images = refs.filter((r) => r.kind === "image").map((r) => r.url);
     body.videos = refs.filter((r) => r.kind === "video").map((r) => r.url);
     body.audios = refs.filter((r) => r.kind === "audio").map((r) => r.url);
+    body.durs = Object.fromEntries(refs.filter((r) => r.dur).map((r) => [r.url, r.dur]));
   }
   if (priceNow() > ME.balance_sen) { $("msg").textContent = "Baki tidak cukup. Sila top up."; openTopup(); return; }
   $("go").disabled = true; $("go").textContent = "Menghantar…";
@@ -626,7 +628,8 @@ async function start() {
     const r = await post("/studio/api/generate", body);
     if (r.error) { if (r.need_topup) openTopup(); throw new Error(r.error); }
     ME.balance_sen = r.balance_sen; $("bal").textContent = kr(ME.balance_sen);
-    JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString() });
+    JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString(),
+      inputs: { aspect_ratio: body.aspect_ratio, audio: body.audio, start_image: body.start_image || null, end_image: body.end_image || null, images: body.images, videos: body.videos, audios: body.audios, durs: body.durs } });
     renderJobs(); cost(); poll(r.id);
   } catch (e) { $("msg").textContent = e.message; }
   $("go").disabled = false; $("go").textContent = "🎬 Buat Video";
@@ -684,11 +687,35 @@ async function saveVideo(id) {
   } catch (e) { if (e && e.name !== "AbortError") window.open(j.video_url, "_blank"); }
   btn.textContent = "💾 Simpan";
 }
-function reuse(id) { const j = JOBS.find((x) => x.id === id); if (j) { $("prompt").value = j.prompt; window.scrollTo({ top: 0, behavior: "smooth" }); } }
+function reuse(id) { const j = JOBS.find((x) => x.id === id); if (j) { applyReuse(j); window.scrollTo({ top: 0, behavior: "smooth" }); } }
+// Bring back a past video's mode, settings, pictures and references (older videos: prompt and settings only).
+function applyReuse(j) {
+  const inp = j.inputs || {};
+  setMode(["t2v", "i2v", "ref"].includes(j.mode) ? j.mode : "t2v");
+  const setSel = (id, v) => { if (v != null && [...$(id).options].some((o) => o.value === String(v))) $(id).value = String(v); };
+  setSel("res", j.resolution); setSel("dur", j.duration); setSel("ar", inp.aspect_ratio);
+  if (typeof inp.audio === "boolean") $("audio").checked = inp.audio;
+  if (j.mode === "i2v") {
+    [1, 2].forEach((n) => {
+      clearPic(n);
+      const url = n === 1 ? inp.start_image : inp.end_image;
+      if (url) { pics[n] = { url }; $("pk" + n).insertAdjacentHTML("afterbegin", `<img src="${esc(url)}"><button class="x" onclick="clearPic(${n})">✕</button><div class="st">✓</div>`); }
+    });
+  }
+  if (j.mode === "ref" && (inp.images || inp.videos || inp.audios)) {
+    refs.splice(0);
+    const durs = inp.durs || {};
+    [["image", inp.images], ["video", inp.videos], ["audio", inp.audios]].forEach(([kind, list]) => (list || []).forEach((url) =>
+      refs.push({ key: ++refSeq, kind, url, dur: Number(durs[url]) || 0, thumb: kind === "audio" ? null : url, error: null })));
+    renderRefs();
+  }
+  $("prompt").value = j.prompt || "";
+  cost();
+}
 
 $("aPw").addEventListener("keydown", (e) => { if (e.key === "Enter") doAuth(); });
 setMode("t2v");
-try { const rp = sessionStorage.getItem("studio_reuse"); if (rp) { $("prompt").value = rp; sessionStorage.removeItem("studio_reuse"); } } catch {}
+try { const rp = sessionStorage.getItem("studio_reuse"); if (rp) { sessionStorage.removeItem("studio_reuse"); let j; try { j = JSON.parse(rp); } catch { j = { prompt: rp }; } window.__reuse = j; } } catch {}
 load().catch((e) => { $("setup").textContent = e.message; show("setup"); });
 </script>
 </body>
