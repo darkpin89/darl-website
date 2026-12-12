@@ -68,6 +68,7 @@ export async function db() {
         created_at timestamptz not null default now(),
         done_at timestamptz
       )`;
+      await s`alter table studio_users add column if not exists google_sub text unique`;
       await s`create index if not exists studio_jobs_user on studio_jobs(user_id, id desc)`;
       await s`create index if not exists studio_ledger_user on studio_ledger(user_id, id desc)`;
     })().catch((e) => {

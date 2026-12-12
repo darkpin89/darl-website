@@ -1,5 +1,5 @@
 import { db } from "@/lib/studio/db";
-import { checkPassword, currentUser, hashPassword, json, sessionCookie, COOKIE } from "@/lib/studio/auth";
+import { checkPassword, currentUser, hashPassword, json, sessionCookie, verifyGoogle, COOKIE } from "@/lib/studio/auth";
 export const dynamic = "force-dynamic";
 
 const setCookie = (c: ReturnType<typeof sessionCookie>) =>
@@ -38,6 +38,25 @@ export async function POST(req: Request) {
       });
     }
 
+    if (action === "google") {
+      let g;
+      try { g = await verifyGoogle(String(b.credential || "")); } catch (e: any) { return json({ error: "Log masuk Google gagal (" + e.message + ")." }, 401); }
+      let rows = await s`select id, disabled, session_ver from studio_users where google_sub = ${g.sub}`;
+      if (!rows.length) {
+        // Same email already registered with a password: link Google to that account (Google verified the email).
+        rows = await s`update studio_users set google_sub = ${g.sub} where email = ${g.email} and google_sub is null returning id, disabled, session_ver`;
+      }
+      if (!rows.length) {
+        rows = await s`insert into studio_users (email, name, pw, google_sub) values (${g.email}, ${g.name}, '', ${g.sub})
+          returning id, disabled, session_ver`;
+      }
+      const u = rows[0];
+      if (u.disabled) return json({ error: "Akaun ini telah digantung. Hubungi admin." }, 403);
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { "content-type": "application/json", "set-cookie": setCookie(sessionCookie(u.id, u.session_ver)) },
+      });
+    }
+
     if (action === "login") {
       const email = String(b.email || "").trim().toLowerCase();
       const rows = await s`select id, pw, disabled, session_ver from studio_users where email = ${email}`;
@@ -56,7 +75,7 @@ export async function POST(req: Request) {
       const u = await currentUser(req);
       if (!u) return json({ error: "Sila log masuk." }, 401);
       const rows = await s`select pw from studio_users where id = ${u.id}`;
-      if (!(await checkPassword(String(b.old || ""), rows[0].pw))) { await slow(); return json({ error: "Kata laluan lama salah." }, 400); }
+      if (rows[0].pw && !(await checkPassword(String(b.old || ""), rows[0].pw))) { await slow(); return json({ error: "Kata laluan lama salah." }, 400); }
       const pw = String(b.password || "");
       if (pw.length < 8) return json({ error: "Kata laluan baru sekurang-kurangnya 8 aksara." }, 400);
       const r = await s`update studio_users set pw = ${await hashPassword(pw)}, session_ver = session_ver + 1 where id = ${u.id} returning session_ver`;

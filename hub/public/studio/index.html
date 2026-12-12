@@ -102,6 +102,11 @@ footer a{color:var(--muted)}
         <button id="aL" class="on" onclick="authTab('login')">Log masuk</button>
         <button id="aR" onclick="authTab('register')">Daftar</button>
       </div>
+      <div id="gWrap" class="hide">
+        <div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div>
+        <div class="tip" style="text-align:center">Dengan meneruskan dengan Google, anda bersetuju dengan <a href="/studio/terma" target="_blank" style="color:var(--pink)">Terma &amp; Syarat</a>.</div>
+        <div style="display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:var(--muted);font-size:13px"><span style="flex:1;height:1px;background:var(--line)"></span>atau guna emel<span style="flex:1;height:1px;background:var(--line)"></span></div>
+      </div>
       <div id="regOnly" class="hide">
         <label>Nama</label><input type="text" id="rName" autocomplete="name">
         <label>No. telefon</label><input type="tel" id="rPhone" placeholder="0123456789" autocomplete="tel">
@@ -185,6 +190,7 @@ footer a{color:var(--muted)}
   <div class="card">
     <h2>Top up kredit</h2>
     <div class="tip" id="topNote">Bayar dengan FPX (online banking). Kredit masuk sebaik sahaja bayaran berjaya.</div>
+    <div id="phoneBox" class="hide"><label>No. telefon (untuk bil ToyyibPay)</label><input type="tel" id="tPhone" placeholder="0123456789" autocomplete="tel"></div>
     <div class="pk" id="pkBox"></div>
     <div class="msg" id="tMsg"></div>
     <button class="btn" style="width:100%" onclick="$('mTop').style.display='none'">Tutup</button>
@@ -237,6 +243,7 @@ async function load() {
   show("setup", setup.length > 0);
   if (CFG && CFG.sandbox) $("topNote").innerHTML = "⚠️ MOD UJIAN: bayaran di ToyyibPay sandbox, tiada wang sebenar.";
   show("guest", !ME); show("app", !!ME); show("bar", !!ME);
+  if (!ME && CFG && CFG.google) setupGoogle();
   if (ME) {
     $("bal").textContent = rm(ME.balance_sen);
     show("adminLink", ME.admin);
@@ -270,6 +277,24 @@ async function doAuth() {
   } catch (e) { $("aMsg").textContent = e.message; }
   $("aGo").disabled = false;
 }
+let gReady = false;
+function setupGoogle() {
+  if (gReady) return;
+  const go = () => {
+    if (!window.google || !google.accounts) return setTimeout(go, 200);
+    gReady = true;
+    google.accounts.id.initialize({ client_id: CFG.google, callback: async (res) => {
+      $("aMsg").textContent = "";
+      const r = await post("/studio/api/auth", { action: "google", credential: res.credential });
+      if (r.error) { $("aMsg").textContent = r.error; return; }
+      await load();
+    } });
+    google.accounts.id.renderButton($("gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: Math.min(360, $("gbtn").clientWidth || 320) });
+    show("gWrap");
+  };
+  const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = go;
+  document.head.appendChild(sc);
+}
 async function logout() { await post("/studio/api/auth", { action: "logout" }); location.href = "/studio"; }
 function openAccount() { $("pMsg").textContent = ""; $("mAcc").style.display = "flex"; }
 async function changePw() {
@@ -282,12 +307,13 @@ async function changePw() {
 // ---------- top up ----------
 function openTopup() {
   $("tMsg").textContent = CFG && !CFG.pay ? "Top up belum dibuka lagi. Cuba sebentar lagi." : "";
+  show("phoneBox", ME && !ME.has_phone);
   $("mTop").style.display = "flex";
 }
 async function topup(amount) {
   $("tMsg").textContent = "Membuka ToyyibPay…";
-  const r = await post("/studio/api/topup", { amount });
-  if (r.error) { $("tMsg").textContent = r.error; return; }
+  const r = await post("/studio/api/topup", { amount, phone: $("tPhone").value });
+  if (r.error) { $("tMsg").textContent = r.error; if (r.need_phone) show("phoneBox"); return; }
   location.href = r.url;
 }
 

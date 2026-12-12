@@ -1,5 +1,5 @@
 import { db, dbReady } from "@/lib/studio/db";
-import { currentUser, json } from "@/lib/studio/auth";
+import { currentUser, json, GOOGLE_CLIENT_ID } from "@/lib/studio/auth";
 import { falReady } from "@/lib/studio/fal";
 import { toyyibReady } from "@/lib/studio/toyyib";
 import { ASPECTS, PACKAGES, RESOLUTIONS, SEN_PER_SEC } from "@/lib/studio/pricing";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const config = { prices: SEN_PER_SEC, packages: PACKAGES, resolutions: RESOLUTIONS, aspects: ASPECTS, gen: falReady(), pay: toyyibReady(),
-      sandbox: process.env.TOYYIBPAY_SANDBOX === "1" };
+      sandbox: process.env.TOYYIBPAY_SANDBOX === "1", google: GOOGLE_CLIENT_ID };
     if (!dbReady()) return json({ user: null, config, setup: "db" });
     const u = await currentUser(req);
     if (!u) return json({ user: null, config });
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const jobs = await s`select id, mode, prompt, resolution, duration, cost_sen, state, video_url, error, refunded, created_at
       from studio_jobs where user_id = ${u.id} order by id desc limit 60`;
     return json({
-      user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin },
+      user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin, has_phone: !!u.phone },
       config,
       jobs,
     });
