@@ -192,7 +192,7 @@ footer a{color:var(--muted)}
         <button class="fromA" onclick="openAset({ref:true})">📁 Pilih dari Aset (fail yang pernah dimuat naik / video anda)</button>
         <input type="file" id="rfI" accept="image/*" multiple class="hide" onchange="addRefs('image',this)">
         <input type="file" id="rfV" accept="video/mp4,video/quicktime" multiple class="hide" onchange="addRefs('video',this)">
-        <input type="file" id="rfA" accept="audio/*" multiple class="hide" onchange="addRefs('audio',this)">
+        <input type="file" id="rfA" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.caf,.flac,.ogg,.opus" multiple class="hide" onchange="addRefs('audio',this)">
         <div class="reflist" id="reflist"></div>
         <div class="tip">Ketik label (contoh @Image1) atau taip @ dalam kotak di bawah untuk kunci rujukan. Contoh: "@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1".</div>
         <div class="tip" id="refLim"></div>
@@ -544,12 +544,18 @@ function mediaDuration(file, kind) {
     el.onerror = () => ok(0); el.src = URL.createObjectURL(file);
   });
 }
-async function toWav(file) {
+// Decode any audio the phone can play and write a mono 44.1 kHz WAV, optionally only a part of it
+// (start..start+maxLen seconds), so long songs and m4a/aac files from iPhone can be used.
+async function toWav(file, start = 0, maxLen = Infinity) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-  const rate = 44100, len = Math.ceil(buf.duration * rate);
+  let buf;
+  try { buf = await ctx.decodeAudioData(await file.arrayBuffer()); }
+  catch { ctx.close && ctx.close(); throw new Error("Format audio tidak disokong"); }
+  start = Math.max(0, Math.min(start, Math.max(0, buf.duration - 2)));
+  const secs = Math.min(maxLen, buf.duration - start);
+  const rate = 44100, len = Math.ceil(secs * rate);
   const off = new OfflineAudioContext(1, len, rate);
-  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start(0, start, secs);
   const data = (await off.startRendering()).getChannelData(0);
   const out = new DataView(new ArrayBuffer(44 + data.length * 2));
   const w = (o, s) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
@@ -559,7 +565,16 @@ async function toWav(file) {
   w(36, "data"); out.setUint32(40, data.length * 2, true);
   for (let i = 0; i < data.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
   ctx.close && ctx.close();
-  return new File([out], file.name.replace(/\.[^.]+$/, "") + ".wav", { type: "audio/wav" });
+  return { file: new File([out], file.name.replace(/\.[^.]+$/, "") + ".wav", { type: "audio/wav" }), dur: secs, full: buf.duration };
+}
+const mmss = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+// Song longer than the model allows: ask where to start, then only that part is used.
+function askStart(name, dur, maxS) {
+  const a = prompt(`"${name}" panjangnya ${mmss(dur)}. Hanya ${maxS} saat akan digunakan. Mula dari minit:saat berapa? (contoh 1:05)`, "0:00");
+  if (a === null) throw new Error("dibatalkan");
+  const m = String(a).trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+  const t = m ? (Number(m[1] || 0) * 60 + Number(m[2])) : 0;
+  return Math.max(0, Math.min(t, dur - maxS));
 }
 function addRefs(kind, input) { const files = [...(input.files || [])]; input.value = ""; addRefFiles(kind, files); }
 async function addRefFiles(kind, files) {
@@ -577,11 +592,22 @@ async function addRefFiles(kind, files) {
           if (f.size > 90 * 1024 * 1024) throw new Error("> 90MB");
           r.thumb = URL.createObjectURL(f);
         }
-        if (kind !== "image") {
+        if (kind === "video") {
           r.dur = await mediaDuration(f, kind);
           if (r.dur && (r.dur < 2 || r.dur > maxS + 0.5)) throw new Error(r.dur < 2 ? "< 2 saat" : `> ${maxS} saat`);
         }
-        if (kind === "audio" && !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type)) { renderRefs(); file = await toWav(f); }
+        if (kind === "audio") {
+          r.dur = await mediaDuration(f, kind);
+          if (r.dur && r.dur < 2) throw new Error("< 2 saat");
+          const plain = /^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type) || /\.(mp3|wav)$/i.test(f.name);
+          if (!plain || !r.dur || r.dur > maxS + 0.5 || f.size > 15 * 1024 * 1024) {
+            const start = r.dur > maxS + 0.5 ? askStart(f.name, r.dur, maxS) : 0;
+            const w = await toWav(f, start, maxS);
+            if (w.dur < 2) throw new Error("< 2 saat");
+            file = w.file; r.dur = w.dur;
+            if (w.full > maxS + 0.5) r.name = `${f.name} (${mmss(start)}–${mmss(start + w.dur)})`;
+          }
+        }
         if (kind === "audio" && file.size > 15 * 1024 * 1024) throw new Error("> 15MB");
         renderRefs();
         r.url = await uploadFile(file, kind, r.dur);
@@ -656,7 +682,7 @@ function pickAset(i) {
 function asetUpTile() {
   const t = ASET.target;
   if (t.pic) { $("mAset").style.display = "none"; $("f" + t.pic).click(); return; }
-  $("aUp").accept = ASET.tab === "audio" ? "audio/*" : "image/*,video/mp4,video/quicktime";
+  $("aUp").accept = ASET.tab === "audio" ? "audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.caf,.flac,.ogg,.opus" : "image/*,video/mp4,video/quicktime";
   $("aUp").click();
 }
 function asetUpload(input) {

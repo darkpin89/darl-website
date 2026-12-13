@@ -80,7 +80,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
 const MNAME = { wan: "HappyWan", seedance: "Seedance 2.5", minimax: "MiniMax H3", magi: "Magi-2" };
 const TABS = { video: "🎬 Video saya", image: "🖼️ Gambar", refvideo: "🎞️ Video rujukan", audio: "🎵 Audio" };
-const ACCEPT = { image: "image/jpeg,image/png,image/webp", refvideo: "video/mp4,video/quicktime", audio: "audio/mpeg,audio/mp3,audio/wav,audio/x-wav" };
+const ACCEPT = { image: "image/jpeg,image/png,image/webp", refvideo: "video/mp4,video/quicktime", audio: "audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.caf,.flac,.ogg,.opus" };
 let TAB = new URLSearchParams(location.search).get("tab") || "video"; if (!TABS[TAB]) TAB = "video";
 let ITEMS = [], seq = 0, COUNTS = {};
 
@@ -177,7 +177,7 @@ async function uploadMany(input) {
     $("upMsg").textContent = `⏳ Memuat naik ${done + failed + 1}/${files.length}: ${f.name}`;
     try {
       if (kind === "video" && f.size > 90 * 1024 * 1024) throw new Error("> 90MB");
-      if (kind === "audio" && f.size > 15 * 1024 * 1024) throw new Error("> 15MB");
+      if (kind === "audio" && (f.size > 15 * 1024 * 1024 || !/^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type))) throw new Error("tambah lagu ini di Studio (mod Rujukan > + Audio), ia akan dipotong & ditukar secara automatik");
       if (kind === "image" && f.size > 20 * 1024 * 1024) throw new Error("> 20MB");
       const dur = kind === "image" ? 0 : await mediaDuration(f, kind);
       const post = async (u, b) => (await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json();
