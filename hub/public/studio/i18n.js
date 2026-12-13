@@ -127,6 +127,7 @@
     "Pangkalan data belum disambung (DATABASE_URL).": "Database not connected (DATABASE_URL).",
     "Studio belum aktif (FAL_KEY).": "Studio not active yet (FAL_KEY).", "Sumber fail tidak sah.": "Invalid file source.",
     "storan belum aktif": "storage not active yet",
+    "dibatalkan": "cancelled", "Format audio tidak disokong": "Audio format not supported",
     // Aset page
     "Aset saya": "My assets",
     "Video yang anda buat dan fail rujukan yang anda muat naik, tersimpan dalam akaun anda.": "Videos you made and reference files you uploaded, saved in your account.",
@@ -165,6 +166,8 @@
     [/^Jumlah (video|audio) rujukan (\d+) saat\. Maksimum (\d+) saat\.$/, (m, k, n, x) => "Total reference " + k + " is " + n + " seconds. Maximum is " + x + " seconds."],
     [/^Ketik untuk tambah atau buang rujukan\. Video & audio mesti 2–(\d+) saat\.$/, (m, x) => "Tap to add or remove a reference. Video & audio must be 2–" + x + " seconds."],
     [/^(.+) \(admin sahaja\)$/, (m, n) => n + " (admin only)"],
+    [/^"(.*)" panjangnya (\S+)\. Hanya (\d+) saat akan digunakan\. Mula dari minit:saat berapa\? \(contoh 1:05\)$/s, (m, n, d, x) => "\"" + n + "\" is " + d + " long. Only " + x + " seconds will be used. Start from which minute:second? (e.g. 1:05)"],
+    [/^tambah lagu ini di Studio \(mod Rujukan > \+ Audio\), ia akan dipotong & ditukar secara automatik$/, () => "add this song in the Studio (Reference mode > + Audio), it will be trimmed & converted automatically"],
     [/^(.+) perlukan gambar awal\.$/, (m, n) => n + " needs a start image."],
     [/^(.+): maksimum (\d+) (rujukan|gambar|video|audio)\.$/, (m, n, x, k) => n + ": maximum " + x + " " + ({ rujukan: "references", gambar: "images", video: "videos", audio: "audio files" })[k] + "."],
     [/^(.+): maksimum (\d+) gambar, (\d+) video, (\d+) audio\. Video \(MP4\/MOV\) & audio: 2–(\d+) saat, jumlah maksimum (\d+) saat\. Saat video rujukan turut dikira dalam harga\.$/s,
