@@ -94,16 +94,14 @@ export async function POST(req: Request) {
         input: { prompt: input.prompt, ...(media.length ? { media } : {}) },
         parameters: { resolution: String(res.api).toUpperCase(), ratio: ar, duration, audio, watermark: false },
       };
-      const r = await dsCreate(body);
+      const r = await dsCreate(body).catch((e) => ({ ok: false, status: 0, body: { message: String(e?.message || e) } }));
       const tid = r.body?.output?.task_id;
-      if (!r.ok || !tid) {
-        const msg = `Alibaba menolak (${r.status}): ${dsErr(r.body)}`;
-        await s`update studio_jobs set state = 'error', error = ${msg}, refunded = true, done_at = now() where id = ${jobId}`;
-        await changeBalance(u.id, cost, "refund", String(jobId));
-        return json({ error: msg + " Kredit dipulangkan." }, 502);
+      if (r.ok && tid) {
+        await s`update studio_jobs set fal_id = ${tid}, status_url = ${DS_PREFIX + tid}, state = 'queue' where id = ${jobId}`;
+        return json({ id: jobId, balance_sen: bal });
       }
-      await s`update studio_jobs set fal_id = ${tid}, status_url = ${DS_PREFIX + tid}, state = 'queue' where id = ${jobId}`;
-      return json({ id: jobId, balance_sen: bal });
+      // Alibaba said no (account not active, outage...): fall through to fal so the user still gets the video.
+      console.error(`DashScope refused job ${jobId} (${r.status}): ${dsErr(r.body)}; using fal`);
     }
 
     const r = await fal(QUEUE + m.ep[mode], { method: "POST", body: JSON.stringify(input) });
