@@ -802,7 +802,9 @@ async function saveVideo(id) {
     btn.textContent = "Memuat turun…";
     const blob = await (await fetch(j.video_url)).blob();
     const file = new File([blob], `langkahsuka-${id}.mp4`, { type: "video/mp4" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    // Phones/tablets: share sheet (lets iPhone "Save Video" to Photos). Computers: plain download.
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   } catch (e) { if (e && e.name !== "AbortError") window.open(j.video_url, "_blank"); }
   btn.textContent = "💾 Simpan";
