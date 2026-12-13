@@ -24,6 +24,9 @@ export type Model = {
   hidden?: boolean; // true = only admins can see and use it (users get HappyWan)
 };
 
+// Every whole second from a to b (the length slider).
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_x, i) => a + i);
+
 export const MODEL_LIST: Model[] = [
   {
     id: "wan",
@@ -36,7 +39,7 @@ export const MODEL_LIST: Model[] = [
       { key: "1080p", label: "1080p", api: "1080p", usd: FAL_USD_PER_SEC["1080p"], sen: SEN_PER_SEC["1080p"] },
     ],
     defRes: "720p",
-    durs: [3, 5, 8, 10, 15, 20, 30, 45],
+    durs: range(3, 45),
     defDur: 5,
     ref: { image: 50, video: 10, audio: 10, secs: 45 },
     tag: "space",
@@ -59,7 +62,7 @@ export const MODEL_LIST: Model[] = [
       { key: "1080p", label: "1080p", api: "1080p", usd: 1.164, sen: 720 },
     ],
     defRes: "720p",
-    durs: [4, 5, 8, 10, 15, 20, 30],
+    durs: range(4, 30),
     defDur: 5,
     ref: { image: 30, video: 10, audio: 10, secs: 30 },
     tag: "at",
@@ -82,7 +85,7 @@ export const MODEL_LIST: Model[] = [
       { key: "2K", label: "2K", api: "2K", usd: 0.13, sen: 80 },
     ],
     defRes: "768p",
-    durs: [5, 8, 10, 15],
+    durs: range(5, 15),
     defDur: 5,
     ref: { image: 5, video: 3, audio: 3, secs: 15, total: 12 },
     tag: "space",
@@ -101,7 +104,7 @@ export const MODEL_LIST: Model[] = [
     ep: { t2v: "sand-ai/magi-2/text-to-video", i2v: "sand-ai/magi-2/image-to-video", ref: "sand-ai/magi-2/reference-to-video" },
     res: [{ key: "1080p", label: "1080p", api: "", usd: 0.1, sen: 60 }],
     defRes: "1080p",
-    durs: [4, 5, 8, 10, 15, 20, 30],
+    durs: range(4, 30),
     defDur: 5,
     ref: { image: 10, video: 5, audio: 5, secs: 30 },
     tag: "space",
