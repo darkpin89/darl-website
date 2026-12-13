@@ -1,6 +1,7 @@
 import { db, changeBalance } from "@/lib/studio/db";
 import { currentUser, json } from "@/lib/studio/auth";
 import { errText, fal, mp4Seconds, QUEUE } from "@/lib/studio/fal";
+import { dsCreate, dsErr, dsReady, DS_PREFIX } from "@/lib/studio/dashscope";
 import { getModel, getRes, modelPrompt } from "@/lib/studio/models";
 import { ASPECTS, MAX_ACTIVE_JOBS, jobPriceSen } from "@/lib/studio/pricing";
 export const dynamic = "force-dynamic";
@@ -74,6 +75,35 @@ export async function POST(req: Request) {
     if (bal === null) {
       await s`delete from studio_jobs where id = ${jobId}`;
       return json({ error: `Baki tidak cukup. Video ini ${cost / 10} kredit. Sila top up.`, need_topup: true }, 402);
+    }
+
+    if (m.ds && dsReady()) {
+      // Alibaba direct: same settings, their field names.
+      const media: { type: string; url: string }[] = [];
+      if (mode === "i2v") {
+        if (saved.start_image) media.push({ type: "first_frame", url: saved.start_image as string });
+        if (saved.end_image) media.push({ type: "last_frame", url: saved.end_image as string });
+      }
+      if (mode === "ref") {
+        for (const x of saved.images as string[]) media.push({ type: "reference_image", url: x });
+        for (const x of saved.videos as string[]) media.push({ type: "reference_video", url: x });
+        for (const x of saved.audios as string[]) media.push({ type: "reference_audio", url: x });
+      }
+      const body = {
+        model: m.ds,
+        input: { prompt: input.prompt, ...(media.length ? { media } : {}) },
+        parameters: { resolution: String(res.api).toUpperCase(), ratio: ar, duration, audio, watermark: false },
+      };
+      const r = await dsCreate(body);
+      const tid = r.body?.output?.task_id;
+      if (!r.ok || !tid) {
+        const msg = `Alibaba menolak (${r.status}): ${dsErr(r.body)}`;
+        await s`update studio_jobs set state = 'error', error = ${msg}, refunded = true, done_at = now() where id = ${jobId}`;
+        await changeBalance(u.id, cost, "refund", String(jobId));
+        return json({ error: msg + " Kredit dipulangkan." }, 502);
+      }
+      await s`update studio_jobs set fal_id = ${tid}, status_url = ${DS_PREFIX + tid}, state = 'queue' where id = ${jobId}`;
+      return json({ id: jobId, balance_sen: bal });
     }
 
     const r = await fal(QUEUE + m.ep[mode], { method: "POST", body: JSON.stringify(input) });
