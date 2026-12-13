@@ -30,6 +30,7 @@ label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px;color:var(-
 input[type=text],input[type=email],input[type=password],input[type=tel],textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--text);font-size:16px;font-family:inherit}
 select{background:#1d1717}
 textarea{min-height:120px;resize:vertical}
+.slide{width:100%;height:46px;margin:0;accent-color:var(--pink);background:transparent}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .pics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pick{position:relative;border:1px dashed #ffffff40;border-radius:14px;min-height:130px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--muted);overflow:hidden;cursor:pointer}
@@ -207,11 +208,13 @@ footer a{color:var(--muted)}
       <div class="tip" id="hlTip" style="display:none">Label berlatar kelabu = sudah dipautkan pada rujukan. Merah = tiada rujukan dengan nombor itu.</div>
       <div class="tip">Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
 
-      <div class="row3">
+      <div class="row3" style="grid-template-columns:1fr 1fr">
         <div><label>Kualiti</label><select id="res" onchange="cost()"></select></div>
         <div><label>Bentuk</label><select id="ar"><option value="adaptive">Auto</option><option value="9:16">9:16 TikTok</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="21:9">21:9</option></select></div>
-        <div><label>Panjang</label><select id="dur" onchange="cost()"></select></div>
       </div>
+      <div><label>Panjang: <b id="durV" style="color:var(--pink)"></b></label>
+        <input type="range" id="dur" class="slide" step="1" oninput="durShow();cost()">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span id="durMin"></span><span id="durMax"></span></div></div>
       <label class="chk" id="audioRow"><input type="checkbox" id="audio" checked> Dengan bunyi / audio</label>
       <button class="go" id="go" onclick="start()">🎬 Buat Video</button>
       <div class="cost" id="cost"></div>
@@ -285,8 +288,8 @@ function setModel(id, keep) {
   const r0 = keep && keep.res, d0 = keep && keep.dur, rOld = $("res").value, dOld = Number($("dur").value);
   $("res").innerHTML = m.res.map((r) => `<option value="${r.key}">${r.label}</option>`).join("");
   const rWant = [r0, rOld].find((v) => m.res.some((r) => r.key === v)) || m.defRes; $("res").value = rWant;
-  $("dur").innerHTML = m.durs.map((d) => `<option value="${d}">${d} saat</option>`).join("");
-  const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant);
+  $("dur").min = m.durs[0]; $("dur").max = m.durs[m.durs.length - 1]; $("durMin").textContent = m.durs[0] + "s"; $("durMax").textContent = m.durs[m.durs.length - 1] + "s";
+  const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant); durShow();
   show("audioRow", m.audio);
   $("refLim").textContent = `${m.name}: maksimum ${m.ref.image} gambar, ${m.ref.video} video, ${m.ref.audio} audio. Video (MP4/MOV) & audio: 2–${m.ref.secs} saat, jumlah maksimum ${m.ref.secs} saat. Saat video rujukan turut dikira dalam harga.`;
   cost();
@@ -405,6 +408,7 @@ function setMode(m) {
   cost();
 }
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
+function durShow() { $("durV").textContent = $("dur").value + " saat"; }
 const resNow = () => { const m = M(); return m && (m.res.find((r) => r.key === $("res").value) || m.res[0]); };
 function priceNow() { const r = resNow(); return r ? Math.ceil(r.sen * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10 : 0; }
 function cost() {
