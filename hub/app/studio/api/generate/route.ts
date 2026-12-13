@@ -2,7 +2,7 @@ import { db, changeBalance } from "@/lib/studio/db";
 import { currentUser, json } from "@/lib/studio/auth";
 import { errText, fal, mp4Seconds, QUEUE } from "@/lib/studio/fal";
 import { getModel, getRes, modelPrompt } from "@/lib/studio/models";
-import { ASPECTS, MAX_ACTIVE_JOBS, priceSen } from "@/lib/studio/pricing";
+import { ASPECTS, MAX_ACTIVE_JOBS, jobPriceSen } from "@/lib/studio/pricing";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     }
 
     const billed = duration + Math.ceil(refSeconds);
-    const cost = priceSen(res.sen, billed);
+    const cost = jobPriceSen(res.sen, duration, Math.ceil(refSeconds));
     const s = await db();
     const active = await s`select count(*)::int as n from studio_jobs where user_id = ${u.id} and state in ('queue','running')`;
     if (active[0].n >= MAX_ACTIVE_JOBS) return json({ error: `Maksimum ${MAX_ACTIVE_JOBS} video serentak. Tunggu yang lain siap dulu.` }, 429);

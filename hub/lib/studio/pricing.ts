@@ -29,4 +29,9 @@ export const ASPECTS = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]
 // senPerSec comes from the chosen model's resolution (lib/studio/models.ts).
 export const priceSen = (senPerSec: number, billedSeconds: number) =>
   Math.ceil((senPerSec * billedSeconds) / SEN_PER_CREDIT) * SEN_PER_CREDIT;
+// Discount on the reference video seconds (0.25 = 25% off those seconds). Set to 0 to stop it.
+export const REF_VIDEO_DISCOUNT = 0.25;
+// Full job price: output seconds at full price + reference video seconds at the discounted price.
+export const jobPriceSen = (senPerSec: number, outSeconds: number, refVideoSeconds: number) =>
+  Math.ceil((senPerSec * (outSeconds + refVideoSeconds * (1 - REF_VIDEO_DISCOUNT))) / SEN_PER_CREDIT) * SEN_PER_CREDIT;
 export const MAX_ACTIVE_JOBS = 3;

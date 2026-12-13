@@ -413,12 +413,13 @@ function setMode(m) {
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
 function durShow() { $("durV").textContent = $("dur").value + " saat"; }
 const resNow = () => { const m = M(); return m && (m.res.find((r) => r.key === $("res").value) || m.res[0]); };
-function priceNow() { const r = resNow(); return r ? Math.ceil(r.sen * (Number($("dur").value) + Math.ceil(refVideoSecs())) / 10) * 10 : 0; }
+const refDisc = () => (CFG && CFG.ref_video_discount) || 0;
+function priceNow() { const r = resNow(); return r ? Math.ceil(r.sen * (Number($("dur").value) + Math.ceil(refVideoSecs()) * (1 - refDisc())) / 10) * 10 : 0; }
 function cost() {
   hl();
   if (!CFG || !ME || !M()) return;
   const p = priceNow(), v = refVideoSecs();
-  $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan)` : "") +
+  $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan${refDisc() ? `, diskaun ${Math.round(refDisc() * 100)}%` : ""})` : "") +
     (p > ME.balance_sen ? ` · <span style="color:#ff9a8a">baki tidak cukup</span>` : "") + adminCost(p, v);
 }
 

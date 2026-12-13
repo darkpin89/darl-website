@@ -157,6 +157,7 @@
     [/^video (\d+) saat$/, (m, n) => n + "-second video"],
     [/^≈ (\d+) video (.*)$/, (m, n, r) => "≈ " + n + " videos " + r],
     [/^termasuk (.*) video rujukan$/, (m, s) => "includes " + s + " of reference video"],
+    [/^termasuk (.*) video rujukan, diskaun (\d+)%$/, (m, s, d) => "includes " + s + " of reference video, " + d + "% off"],
     [/^Admin: kos fal\.ai (.*)$/, (m, s) => "Admin: fal.ai cost " + s],
     [/^untung (.*)$/, (m, s) => "profit " + s],
     [/^Gagal: (.*)$/s, (m, s) => "Failed: " + tr(s)],
