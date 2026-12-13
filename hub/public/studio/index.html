@@ -54,8 +54,8 @@ textarea{min-height:120px;resize:vertical}
 .btns button,.btns a{flex:1;min-width:110px;text-align:center;padding:11px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;text-decoration:none;font-family:inherit}
 .wait{display:flex;align-items:center;gap:10px;font-size:15px}
 .pct{margin-left:auto;color:var(--pink);font-variant-numeric:tabular-nums}
-.bar{height:6px;background:#ffffff1a;border-radius:3px;overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;width:0;background:var(--pink);transition:width 1s linear}
+.pbar{height:6px;background:#ffffff1a;border-radius:3px;overflow:hidden;margin-top:10px}
+.pbar i{display:block;height:100%;width:0;background:var(--pink);transition:width 1s linear}
 .spin{width:22px;height:22px;border:3px solid #ffffff22;border-top-color:var(--pink);border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .err{color:#ff9a8a;font-size:14px}
@@ -778,7 +778,7 @@ function renderJobs() {
       body = `<div class="err">Gagal: ${esc(a.error)}${a.refunded ? " · kredit dipulangkan" : ""}</div><div class="btns"><button onclick="reuse(${a.id})">↺ Cuba lagi</button></div>`;
     } else {
       const t = a.state === "queue" ? `Dalam giliran${a.position != null ? " (no. " + (a.position + 1) + ")" : ""}…` : "Sedang dibuat… (biasanya 1–5 minit)";
-      body = `<div class="wait"><div class="spin"></div>${t}<b class="pct" id="pc-${a.id}">${a.est ? pct(a) + "%" : ""}</b></div>${a.est ? `<div class="bar"><i id="pg-${a.id}" style="width:${pct(a)}%"></i></div>` : ""}<div class="tip">Boleh tutup halaman ini. Video akan muncul bila anda kembali.</div>`;
+      body = `<div class="wait"><div class="spin"></div>${t}<b class="pct" id="pc-${a.id}">${a.est ? pct(a) + "%" : ""}</b></div>${a.est ? `<div class="pbar"><i id="pg-${a.id}" style="width:${pct(a)}%"></i></div>` : ""}<div class="tip">Boleh tutup halaman ini. Video akan muncul bila anda kembali.</div>`;
     }
     return `<div class="job"><div class="p">${esc(a.prompt)}</div><div class="meta">${meta}</div>${body}</div>`;
   }).join("");
