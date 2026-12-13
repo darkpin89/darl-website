@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     if (status === "IN_QUEUE" || status === "IN_PROGRESS") {
       const state = status === "IN_QUEUE" ? "queue" : "running";
       if (state !== j.state) await s`update studio_jobs set state = ${state} where id = ${j.id}`;
-      return json({ state, position: st.body?.queue_position ?? null });
+      return json({ state, position: st.body?.queue_position ?? null, ...(await estimate(s, j)) });
     }
     if (status !== "COMPLETED") return json({ state: j.state });
     const res = await fal(j.response_url);
@@ -52,4 +52,23 @@ export async function GET(req: Request) {
   } catch (e: any) {
     return json({ error: e?.message || "Ralat" }, 500);
   }
+}
+
+// fal gives no real percent, so guess: how long recent finished videos of the same model and quality
+// took per second of video (from sending to done), times this video's length.
+async function estimate(s: any, j: any) {
+  const model = j.inputs?.model || "wan";
+  const age = Math.max(0, (Date.now() - new Date(j.created_at).getTime()) / 1000);
+  let perSec = 0;
+  try {
+    const [r] = await s`select percentile_cont(0.5) within group (order by extract(epoch from done_at - created_at) / duration) as p
+      from (select done_at, created_at, duration from studio_jobs
+        where state = 'done' and done_at is not null and duration > 0 and resolution = ${j.resolution}
+          and coalesce(inputs->>'model', 'wan') = ${model}
+        order by id desc limit 30) x`;
+    perSec = Number(r?.p) || 0;
+  } catch {}
+  const k = j.resolution === "1080p" || j.resolution === "2K" ? 2.5 : j.resolution === "480p" ? 1 : 1.5;
+  const est = perSec > 0 ? perSec * j.duration : 40 + j.duration * 5 * k;
+  return { age: Math.round(age), est: Math.round(Math.min(1800, Math.max(20, est))) };
 }
