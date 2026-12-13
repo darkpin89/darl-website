@@ -22,6 +22,7 @@ export type Model = {
   aspect: { t2v: boolean; i2v: boolean; ref: boolean }; // sends aspect_ratio in this mode
   auto: string | null; // value for "Auto" shape, or null = leave aspect_ratio out
   hidden?: boolean; // true = only admins can see and use it (users get HappyWan)
+  ds?: string; // Alibaba Model Studio model id; used instead of fal when DashScope is set up
 };
 
 // Every whole second from a to b (the length slider).
@@ -31,6 +32,7 @@ export const MODEL_LIST: Model[] = [
   {
     id: "wan",
     name: "HappyWan",
+    ds: "happywan",
     note: "Pantas dan jimat. Sehingga 45 saat, 3 kualiti.",
     ep: { t2v: "alibaba/happy-wan/text-to-video", i2v: "alibaba/happy-wan/image-to-video", ref: "alibaba/happy-wan/reference-to-video" },
     res: [
