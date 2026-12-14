@@ -3,24 +3,31 @@
 <head>
 <meta charset="utf-8"><script src="/studio/i18n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Langkahsuka Studio · Video AI</title>
+<title>LS Studio · Video AI</title>
 <meta name="description" content="Buat video AI dari teks, gambar dan rujukan. Bayar ikut guna, top up dengan FPX.">
+<link rel="icon" href="/studio/icon.svg" type="image/svg+xml"><link rel="icon" href="/studio/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/studio/icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Italiana&family=DM+Sans:wght@400;500;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jost:wght@500;700&family=DM+Sans:wght@400;500;700;800&display=swap");
 *{box-sizing:border-box}
-:root{--bg:#0a0909;--panel:#141111;--line:#2e2626;--cream:#f3e6d0;--text:#e9e1d6;--muted:#a39a90;--pink:#f08fa1}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a1a1d,var(--bg) 60%);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
+:root{--bg:#09090b;--panel:#131316;--line:#26262d;--cream:#f5f5f7;--text:#e6e6ea;--muted:#9696a3;--pink:#ff2a33;--blue:#2f6bff}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -5%,#1238a833,transparent 45%),radial-gradient(ellipse at 95% -5%,#ff2a3326,transparent 40%),var(--bg);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
 .wrap{max-width:780px;margin:0 auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 14px;flex-wrap:wrap}
-.logo{font-family:Italiana,serif;font-size:30px;color:var(--cream);text-decoration:none;letter-spacing:.02em}
-.logo small{font-family:"DM Sans";font-size:12px;letter-spacing:.2em;color:var(--pink);margin-left:6px;vertical-align:middle}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 0;margin-bottom:10px;background:#09090bd9;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-family:Jost,"DM Sans",sans-serif;font-weight:700;font-size:23px;letter-spacing:-.01em;white-space:nowrap}
+.logo img{width:32px;height:32px;display:block;border-radius:3px}
+.nav{display:flex;gap:22px;margin:0 auto;font-size:15px}
+.nav a{color:var(--muted);text-decoration:none;font-weight:500}
+.nav a:hover,.nav a.on{color:#fff}
+.btn.ghost{background:transparent;border-color:transparent}
+.mob{display:none}
+@media (max-width:680px){.nav{display:none}.mob{display:inline-block}.top{gap:10px}.logo{flex:1;font-size:21px}.logo img{width:28px;height:28px}.top .lng{order:1}.top .bar{order:2;width:100%;gap:6px}.top .btn{padding:8px 12px;font-size:13px}.top .bal{font-size:13px;padding:7px 11px}.top .lbl{display:none}}
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bal{padding:9px 14px;border-radius:999px;background:#f08fa11f;border:1px solid #f08fa166;color:var(--cream);font-weight:800;font-size:15px}
+.bal{padding:9px 14px;border-radius:999px;background:#2f6bff1f;border:1px solid #2f6bff80;color:var(--cream);font-weight:800;font-size:15px}
 .btn{padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;font-family:inherit}
-.btn.pink{background:var(--pink);border-color:var(--pink);color:#1a0b0e}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#fff}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
-h1{font-family:Italiana,serif;color:var(--cream);font-weight:400;font-size:38px;margin:10px 0 6px;line-height:1.1}
+h1{font-family:Jost,"DM Sans",sans-serif;font-weight:700;color:var(--cream);font-weight:400;font-size:38px;margin:10px 0 6px;line-height:1.1}
 h2{font-size:18px;margin:4px 0 12px;color:var(--cream)}
 .sub{color:var(--muted);font-size:15px;margin:0 0 18px;line-height:1.5}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
@@ -37,7 +44,7 @@ textarea{min-height:120px;resize:vertical}
 .pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pick .x,.ref .x{position:absolute;top:5px;right:5px;z-index:2;background:#000b;border:0;color:#fff;border-radius:50%;width:28px;height:28px;font-size:14px}
 .pick .st{position:absolute;bottom:6px;left:0;right:0;z-index:2;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
-.go{margin-top:16px;width:100%;padding:16px;border:0;border-radius:14px;font-size:18px;font-weight:800;background:var(--pink);color:#1a0b0e;font-family:inherit}
+.go{margin-top:16px;width:100%;padding:16px;border:0;border-radius:14px;font-size:18px;font-weight:800;background:var(--pink);color:#fff;font-family:inherit}
 .go:disabled{opacity:.5}
 .cost{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
 .msg{margin-top:10px;color:#ff9a8a;font-weight:700;font-size:15px}
@@ -117,14 +124,16 @@ footer a{color:var(--muted)}
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <a class="logo" href="/">Langkahsuka<small>STUDIO</small></a>
+  <header class="top">
+    <a class="logo" href="/studio"><img src="/studio/icon.svg" alt="">LS Studio</a>
+    <nav class="nav"><a href="/studio" class="on">Studio</a><a href="/studio/aset" id="navAset" class="hide">Aset</a><a href="#" onclick="navPrice();return false">Harga</a></nav>
+    <div class="bar" id="gbar"><button class="btn ghost" onclick="goAuth('login')">Log masuk</button><button class="btn pink" onclick="goAuth('register')">Mula sekarang ↗</button></div>
     <div class="bar hide" id="bar">
       <span class="bal" id="bal">0 kredit</span>
-      <a class="btn" href="/studio/aset">🎞️ Aset</a>
+      <a class="btn mob" href="/studio/aset">🎞️ Aset</a>
       <button class="btn pink" onclick="openTopup()">+ Top up</button>
       <a class="btn hide" id="adminLink" href="/studio/admin">Admin</a>
-      <button class="btn" onclick="openAccount()">Akaun</button>
+      <button class="btn" onclick="openAccount()" aria-label="Akaun">👤<span class="lbl"> Akaun</span></button>
     </div>
   </header>
 
@@ -152,7 +161,7 @@ footer a{color:var(--muted)}
       <label class="chk hide" id="agreeRow"><input type="checkbox" id="agree"> Saya setuju dengan <a href="/studio/terma" target="_blank" style="color:var(--pink)">Terma &amp; Syarat</a></label>
       <button class="go" id="aGo" onclick="doAuth()">Log masuk</button>
       <div class="msg" id="aMsg"></div>
-      <div class="tip">Lupa kata laluan? Hubungi admin Langkahsuka untuk set semula.</div>
+      <div class="tip">Lupa kata laluan? Hubungi admin LS Studio untuk set semula.</div>
     </div>
   </div>
 
@@ -232,7 +241,7 @@ footer a{color:var(--muted)}
     </div>
   </div>
 
-  <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© Langkahsuka Studio</footer>
+  <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© LS Studio</footer>
 </div>
 
 <!-- Pick from Aset -->
@@ -323,7 +332,7 @@ async function load() {
   $("setup").innerHTML = setup.length ? "⚠️ Studio sedang disediakan: " + setup.join(" ") : "";
   show("setup", setup.length > 0);
   if (CFG && CFG.sandbox) $("topNote").innerHTML = "⚠️ MOD UJIAN: bayaran di ToyyibPay sandbox, tiada wang sebenar.";
-  show("guest", !ME); show("app", !!ME); show("bar", !!ME);
+  show("guest", !ME); show("app", !!ME); show("bar", !!ME); show("gbar", !ME); show("navAset", !!ME);
   if (!ME && CFG && CFG.google) setupGoogle();
   if (ME) {
     $("bal").textContent = kr(ME.balance_sen);
@@ -378,6 +387,8 @@ function setupGoogle() {
   document.head.appendChild(sc);
 }
 async function logout() { await post("/studio/api/auth", { action: "logout" }); location.href = "/studio"; }
+function goAuth(t) { authTab(t); const c = document.querySelector("#guest .card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("aEmail").focus(), 400); }
+function navPrice() { if (ME) openTopup(); else $("priceBox").scrollIntoView({ behavior: "smooth", block: "center" }); }
 function openAccount() { $("pMsg").textContent = ""; $("mAcc").style.display = "flex"; }
 async function changePw() {
   const r = await post("/studio/api/auth", { action: "password", old: $("pOld").value, password: $("pNew").value });

@@ -1,4 +1,4 @@
-// Langkahsuka Studio: English (default) / Bahasa Melayu.
+// LS Studio: English (default) / Bahasa Melayu.
 // Pages are written in Malay. In English mode, every Malay text on the page (static or added later by scripts,
 // including server messages) is swapped for its English version from the table below as it appears.
 // Long pages (Terms, Privacy) carry both languages in <div data-lang="en|ms"> blocks instead.
@@ -32,20 +32,20 @@
 
   const D = {
     // titles, header, footer
-    "Langkahsuka Studio · Video AI": "Langkahsuka Studio · AI Video",
+    "LS Studio · Video AI": "LS Studio · AI Video",
     "Buat video AI dari teks, gambar dan rujukan. Bayar ikut guna, top up dengan FPX.": "Make AI videos from text, images and references. Pay as you go, top up with FPX.",
-    "Aset · Langkahsuka Studio": "Assets · Langkahsuka Studio",
-    "Terma & Syarat · Langkahsuka Studio": "Terms & Conditions · Langkahsuka Studio",
-    "Dasar Privasi · Langkahsuka Studio": "Privacy Policy · Langkahsuka Studio",
+    "Aset · LS Studio": "Assets · LS Studio",
+    "Terma & Syarat · LS Studio": "Terms & Conditions · LS Studio",
+    "Dasar Privasi · LS Studio": "Privacy Policy · LS Studio",
     "Aset": "Assets", "Akaun": "Account", "Terma & Syarat": "Terms & Conditions", "Privasi": "Privacy",
     // guest
     "Buat video AI dengan teks, gambar & rujukan.": "Make AI videos with text, images & references.",
     "Dikuasakan oleh HappyWan (Alibaba). Tiada langganan bulanan. Top up dengan FPX dan bayar ikut video yang anda buat sahaja.": "Powered by HappyWan (Alibaba). No monthly subscription. Top up with FPX and pay only for the videos you make.",
-    "Log masuk": "Log in", "Daftar": "Sign up", "Daftar akaun": "Create account",
+    "Log masuk": "Log in", "Mula sekarang ↗": "Get started ↗", "Harga": "Pricing", "Daftar": "Sign up", "Daftar akaun": "Create account",
     "Dengan meneruskan dengan Google, anda bersetuju dengan": "By continuing with Google, you agree to the",
     "atau guna emel": "or use email", "Nama": "Name", "No. telefon": "Phone number", "Emel": "Email", "Kata laluan": "Password",
     "Saya setuju dengan": "I agree to the",
-    "Lupa kata laluan? Hubungi admin Langkahsuka untuk set semula.": "Forgot your password? Contact the Langkahsuka admin to reset it.",
+    "Lupa kata laluan? Hubungi admin LS Studio untuk set semula.": "Forgot your password? Contact the LS Studio admin to reset it.",
     // studio form
     "Teks": "Text", "Gambar": "Image", "Rujukan": "Reference",
     "Gambar awal": "Start image", "Gambar akhir (pilihan)": "End image (optional)", "Ketik untuk pilih": "Tap to choose",
