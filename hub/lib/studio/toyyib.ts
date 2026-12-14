@@ -12,8 +12,8 @@ export async function createBill(o: {
   const f = new URLSearchParams({
     userSecretKey: process.env.TOYYIBPAY_SECRET || "",
     categoryCode: process.env.TOYYIBPAY_CATEGORY || "",
-    billName: "Kredit Studio Langkahsuka".slice(0, 30),
-    billDescription: `Top up Langkahsuka Studio RM${(o.amountSen / 100).toFixed(2)} untuk ${o.email}`.slice(0, 100),
+    billName: "Kredit LS Studio".slice(0, 30),
+    billDescription: `Top up LS Studio RM${(o.amountSen / 100).toFixed(2)} untuk ${o.email}`.slice(0, 100),
     billPriceSetting: "1",
     billPayorInfo: "1",
     billAmount: String(o.amountSen),
