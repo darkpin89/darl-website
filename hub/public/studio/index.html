@@ -8,7 +8,7 @@
 <link rel="icon" href="/studio/icon.svg" type="image/svg+xml"><link rel="icon" href="/studio/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/studio/icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Jost:wght@500;700&family=DM+Sans:wght@400;500;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,500;0,700;1,700;1,800&family=DM+Sans:wght@400;500;700;800&display=swap");
 *{box-sizing:border-box}
 :root{--bg:#09090b;--panel:#131316;--line:#26262d;--cream:#f5f5f7;--text:#e6e6ea;--muted:#9696a3;--pink:#ff2a33;--blue:#2f6bff}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -5%,#1238a833,transparent 45%),radial-gradient(ellipse at 95% -5%,#ff2a3326,transparent 40%),var(--bg);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
@@ -119,6 +119,78 @@ textarea{min-height:120px;resize:vertical}
 .prices span{font-size:12px;color:var(--muted)}
 footer{text-align:center;font-size:13px;color:var(--muted);margin-top:30px}
 footer a{color:var(--muted)}
+/* Desktop layout (PC): sidebar | studio | credits & models. Phones keep the single column. */
+@media (max-width:1099px){.dk{display:none!important}}
+.side a,.side button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;border:0;background:transparent;color:var(--muted);font:600 15px "DM Sans",sans-serif;text-decoration:none;cursor:pointer;text-align:left}
+.side a:hover,.side button:hover{background:#ffffff0a;color:#fff}
+.side a.on{background:#ff2a331a;color:#fff;box-shadow:inset 3px 0 0 var(--pink)}
+.side .sep{height:1px;background:var(--line);margin:12px 6px}
+.side .sm{font-size:13px;padding:8px 14px}
+.hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);min-height:230px;margin-bottom:16px;padding:30px 32px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(ellipse at 85% 30%,#2f6bff55,transparent 55%),radial-gradient(ellipse at 60% 110%,#ff2a3355,transparent 50%),#0d0d12}
+.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#09090bf2 0%,#09090bb3 45%,transparent 80%)}
+.hero>*:not(video){position:relative;z-index:1}
+.hero .k{font:700 12px Jost,sans-serif;letter-spacing:.2em;color:var(--pink);margin-bottom:8px}
+.hero h1{font-size:40px;margin:0 0 8px;max-width:640px}
+.hero p{color:#c9c9d3;margin:0 0 18px;max-width:440px;line-height:1.5}
+.hero .btn{align-self:flex-start;padding:12px 22px;font-size:15px}
+.rail .card h3{margin:0 0 10px;font-size:15px;color:var(--cream)}
+.crd{font:700 34px Jost,sans-serif;color:#fff;margin:2px 0 4px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qa a,.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:12px;border:1px solid var(--line);background:#ffffff08;color:var(--text);font:600 13px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.qa a:hover,.qa button:hover{border-color:#ffffff40}
+.qa i{font-style:normal;font-size:20px}
+.mdl{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.mdl:hover{background:#ffffff08}
+.mdl.on{border-color:#2f6bff80;background:#2f6bff14}
+.mdl .ic{flex:none;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:700 15px Jost,sans-serif;color:#fff;background:linear-gradient(135deg,var(--pink),var(--blue))}
+.mdl b{display:block;font-size:14px}
+.mdl small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.mdl .tg{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ff2a3326;color:#ff8a90;white-space:nowrap}
+@media (min-width:1100px){
+  body.in .wrap{max-width:1400px}
+  #app:not(.hide){display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:22px;align-items:start}
+  .side,.rail{position:sticky;top:80px}
+  .side{padding-top:4px}
+  #list.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  #list.grid .job{border:1px solid var(--line);border-radius:14px;padding:10px;background:#ffffff05}
+  #list.grid .job .p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+  #list.grid .job video{aspect-ratio:16/9;object-fit:cover}
+  #list.grid .btns button,#list.grid .btns a{padding:6px 9px;font-size:12px}
+  body.in footer{margin-left:232px;margin-right:322px}
+}
+/* Purple theme (Pa'din's mockup): deep navy-violet background, glowing violet gradient buttons, italic bold headlines. */
+:root{--bg:#07061a;--panel:#100e26;--line:#2a2552;--cream:#f4f1ff;--text:#e4e1f5;--muted:#9a95bd;--pink:#8b5cf6;--blue:#6366f1;--grad:linear-gradient(135deg,#5b4dff 0%,#8b5cf6 55%,#b06cff 100%);--glow:0 6px 26px #7c3aed55,inset 0 1px 0 #ffffff33}
+body{background:radial-gradient(ellipse at 15% -10%,#3b2a9a55,transparent 45%),radial-gradient(ellipse at 90% 0%,#7c3aed33,transparent 45%),radial-gradient(ellipse at 50% 110%,#2a1f7a44,transparent 50%),var(--bg)}
+.top{background:#07061ad9}
+.card{background:linear-gradient(180deg,#15123099,#0f0d24cc);border-color:var(--line);box-shadow:0 0 0 1px #ffffff05 inset}
+.btn{border-color:var(--line);background:#ffffff0a}
+.btn.pink,.go,.up{background:var(--grad);border:1px solid #a78bfa80;color:#fff;box-shadow:var(--glow)}
+.btn.pink:hover,.go:hover:not(:disabled),.up:hover{filter:brightness(1.12)}
+.tabs button{border-color:var(--line);background:#ffffff06}
+.tabs button.on{background:var(--grad);color:#fff;border-color:#a78bfa80;box-shadow:var(--glow)}
+.bal{background:#6d4bff22;border-color:#8b5cf680}
+.nav a.on{background:#6d4bff33;border:1px solid #8b5cf680;padding:7px 16px;border-radius:12px;margin:-8px 0;box-shadow:0 0 18px #7c3aed44}
+.nav{align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=tel],textarea,select{background:#0c0a20;border-color:var(--line)}
+select{background:#0c0a20}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}
+h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,#fff 30%,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.slide,input[type=checkbox]{accent-color:#8b5cf6}
+.fromA,.refadd button,.btns button,.btns a{border-color:var(--line)}
+.side a.on{background:linear-gradient(90deg,#5b4dff55,#8b5cf622);border:1px solid #8b5cf680;box-shadow:0 0 20px #7c3aed33}
+.hero{border-color:#2f2860;min-height:300px;background:url(/studio/hero.jpg) right 35%/auto 125% no-repeat,#0b0a1f}
+.hero:after{background:linear-gradient(90deg,#07061af5 0%,#07061acc 32%,#07061a40 60%,transparent 75%),radial-gradient(ellipse at 100% 0%,#7c3aed40,transparent 50%)}
+.hero .k{color:#d9ccff;letter-spacing:.35em;font-weight:500}
+.hero h1{font-size:44px;max-width:470px}
+.mdl.on{border-color:#8b5cf6aa;background:#6d4bff1f}
+.mdl .ic{background:var(--grad)}
+.mdl .tg{background:var(--grad);color:#fff}
+.crd{background:linear-gradient(90deg,#fff,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qa a,.qa button{background:#ffffff06}
+.qa a:hover,.qa button:hover{border-color:#8b5cf6aa;box-shadow:0 0 16px #7c3aed33}
+.qa i{filter:hue-rotate(0deg)}
+
 .hide{display:none!important}
 </style>
 </head>
@@ -170,6 +242,23 @@ footer a{color:var(--muted)}
 
   <!-- Logged in -->
   <div id="app" class="hide">
+    <aside class="side dk">
+      <a href="/studio" class="on">🎬 Studio</a>
+      <a href="/studio/aset">🎞️ Aset</a>
+      <button onclick="openTopup()">💳 Top up</button>
+      <button onclick="openAccount()">👤 Akaun</button>
+      <a href="/studio/admin" id="sideAdmin" class="hide">⚙️ Admin</a>
+      <div class="sep"></div>
+      <a class="sm" href="/studio/terma">Terma &amp; Syarat</a>
+      <a class="sm" href="/studio/privasi">Privasi</a>
+    </aside>
+    <div class="mainc">
+    <div class="hero dk" id="hero">
+      <div class="k">LS STUDIO</div>
+      <h1>Cipta video sinematik dengan AI</h1>
+      <p>Tukar idea, gambar dan rujukan anda jadi video dalam beberapa minit.</p>
+      <button class="btn pink" onclick="focusPrompt()">Buat sekarang →</button>
+    </div>
     <div class="card banner hide" id="flash"></div>
     <div class="card">
       <div id="modelBox" class="hide">
@@ -239,6 +328,28 @@ footer a{color:var(--muted)}
       <a class="btn" style="display:block;text-align:center;margin-top:10px" href="/studio/aset">🎞️ Lihat semua video di Aset →</a>
       <div class="tip" id="keepNote">Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.</div>
     </div>
+    </div>
+    <aside class="rail dk">
+      <div class="card">
+        <h3>Kredit saya</h3>
+        <div class="crd" id="railBal">0</div>
+        <div class="tip" style="margin:0 0 12px">1 kredit = RM0.10</div>
+        <button class="btn pink" style="width:100%" onclick="openTopup()">+ Top up</button>
+      </div>
+      <div class="card">
+        <h3>Tindakan pantas</h3>
+        <div class="qa">
+          <button onclick="focusPrompt()"><i>🎬</i>Video baru</button>
+          <a href="/studio/aset"><i>🎞️</i>Aset saya</a>
+          <button onclick="openTopup()"><i>💳</i>Top up</button>
+          <button onclick="openAccount()"><i>👤</i>Akaun</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Model</h3>
+        <div id="railModels"></div>
+      </div>
+    </aside>
   </div>
 
   <footer><a href="/studio/terma">Terma &amp; Syarat</a> · <a href="/studio/privasi">Privasi</a> · <a href="/">Langkahsuka</a><br>© LS Studio</footer>
@@ -295,7 +406,7 @@ const modelName = (id) => { const m = CFG && CFG.models && CFG.models.find((x) =
 function setModel(id, keep) {
   if (!CFG || !CFG.models) return;
   const m = CFG.models.find((x) => x.id === id) || CFG.models[0];
-  MODEL = m.id; $("model").value = m.id; try { localStorage.setItem("studio_model", m.id); } catch {}
+  MODEL = m.id; $("model").value = m.id; railModels(); try { localStorage.setItem("studio_model", m.id); } catch {}
   $("mNote").textContent = m.note;
   const r0 = keep && keep.res, d0 = keep && keep.dur, rOld = $("res").value, dOld = Number($("dur").value);
   $("res").innerHTML = m.res.map((r) => `<option value="${r.key}">${r.label}</option>`).join("");
@@ -337,7 +448,7 @@ async function load() {
   if (ME) {
     $("bal").textContent = kr(ME.balance_sen);
     if (window.__reuse) { applyReuse(window.__reuse); window.__reuse = null; }
-    show("adminLink", ME.admin);
+    show("adminLink", ME.admin); show("sideAdmin", ME.admin); document.body.classList.add("in");
     $("accInfo").textContent = `${ME.name} · ${ME.email}`;
     renderJobs(); cost();
     JOBS.filter((j) => j.state === "queue" || j.state === "running" || j.state === "charging").forEach((j) => poll(j.id));
@@ -774,10 +885,23 @@ async function poll(id) {
   polling.delete(id);
 }
 
+// --- Desktop (PC) extras: credits mirror, model list, hero video ---
+const isDesk = () => matchMedia("(min-width:1100px)").matches;
+function focusPrompt() { const p = $("prompt"); p.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => p.focus({ preventScroll: true }), 350); }
+new MutationObserver(() => { $("railBal").textContent = $("bal").textContent.replace(/\s*kredit$/, "").replace(/\s*credits?$/, ""); }).observe($("bal"), { childList: true, characterData: true, subtree: true });
+function railModels() {
+  if (!CFG || !CFG.models) return;
+  $("railModels").innerHTML = CFG.models.map((m, i) => {
+    const lo = Math.min(...m.res.map((r) => r.sen)) / 10;
+    const tag = m.hidden ? "admin sahaja" : i === 0 ? "Popular" : "";
+    return `<button class="mdl${m.id === MODEL ? " on" : ""}" onclick="setModel('${m.id}');focusPrompt()"><span class="ic">${esc(m.name.slice(0, 2))}</span><span><b>${esc(m.name)}</b><small>dari ${lo} kredit/saat</small></span>${tag ? `<span class="tg">${tag}</span>` : ""}</button>`;
+  }).join("");
+}
 function renderJobs() {
   // Only jobs still being made, plus the latest 2 finished ones. Everything else lives on the Aset page.
   const active = (j) => j.state !== "done" && j.state !== "error";
-  const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, 2)).sort((a, b) => b.id - a.id);
+  const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, isDesk() ? 3 : 2)).sort((a, b) => b.id - a.id);
+  $("list").classList.toggle("grid", shown.length > 0);
   if (!shown.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.</div>`; return; }
   $("list").innerHTML = shown.map((a) => {
     const meta = `${modelName(a.inputs && a.inputs.model)} · ${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString((window.LOC || "ms-MY"))}`;

@@ -76,7 +76,7 @@
     // @ list
     "Semua": "All", "Belum ada rujukan.": "No references yet.", "Belum ada rujukan jenis ini.": "No references of this type yet.", "Tambah rujukan": "Add reference",
     // latest videos
-    "Video terkini": "Latest videos", "Lihat semua video di Aset": "See all videos in Assets",
+    "Video terkini": "Latest videos", "Cipta video sinematik dengan AI": "Create cinematic videos with AI", "Tukar idea, gambar dan rujukan anda jadi video dalam beberapa minit.": "Turn your ideas, images and references into video in minutes.", "Buat sekarang": "Create now", "Kredit saya": "My credits", "Tindakan pantas": "Quick actions", "Video baru": "New video", "admin sahaja": "admin only", "1 kredit = RM0.10": "1 credit = RM0.10", "Lihat semua video di Aset": "See all videos in Assets",
     "Simpan video anda ke peranti. Pautan video mungkin tamat tempoh selepas beberapa hari.": "Save your videos to your device. Video links may expire after a few days.",
     "Semua video dan fail anda disimpan secara kekal dalam Aset sehingga anda padam.": "All your videos and files are kept permanently in Assets until you delete them.",
     "Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.": "No videos yet. Videos in progress and the latest ones will appear here.",
@@ -166,6 +166,7 @@
     [/^Fail ini (.*) saat\. Mesti 2–(\d+) saat\.$/, (m, s, x) => "This file is " + s + " seconds. It must be 2–" + x + " seconds."],
     [/^Jumlah (video|audio) rujukan (\d+) saat\. Maksimum (\d+) saat\.$/, (m, k, n, x) => "Total reference " + k + " is " + n + " seconds. Maximum is " + x + " seconds."],
     [/^Ketik untuk tambah atau buang rujukan\. Video & audio mesti 2–(\d+) saat\.$/, (m, x) => "Tap to add or remove a reference. Video & audio must be 2–" + x + " seconds."],
+    [/^dari (\d+(?:\.\d+)?) kredit\/saat$/, (m, n) => "from " + n + (n === "1" ? " credit" : " credits") + "/sec"],
     [/^(.+) \(admin sahaja\)$/, (m, n) => n + " (admin only)"],
     [/^"(.*)" panjangnya (\S+)\. Hanya (\d+) saat akan digunakan\. Mula dari minit:saat berapa\? \(contoh 1:05\)$/s, (m, n, d, x) => "\"" + n + "\" is " + d + " long. Only " + x + " seconds will be used. Start from which minute:second? (e.g. 1:05)"],
     [/^tambah lagu ini di Studio \(mod Rujukan > \+ Audio\), ia akan dipotong & ditukar secara automatik$/, () => "add this song in the Studio (Reference mode > + Audio), it will be trimmed & converted automatically"],
