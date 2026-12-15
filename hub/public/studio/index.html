@@ -178,6 +178,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#8b5cf6;box-sh
 h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,#fff 30%,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .slide,input[type=checkbox]{accent-color:#8b5cf6}
 .fromA,.refadd button,.btns button,.btns a{border-color:var(--line)}
+.modal .card,.modal>div{background:#100e26}
 .side a.on{background:linear-gradient(90deg,#5b4dff55,#8b5cf622);border:1px solid #8b5cf680;box-shadow:0 0 20px #7c3aed33}
 .hero{border-color:#2f2860;min-height:300px;background:url(/studio/hero.jpg) right 35%/auto 125% no-repeat,#0b0a1f}
 .hero:after{background:linear-gradient(90deg,#07061af5 0%,#07061acc 32%,#07061a40 60%,transparent 75%),radial-gradient(ellipse at 100% 0%,#7c3aed40,transparent 50%)}
@@ -371,7 +372,12 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
 <div class="modal" id="mTop" onclick="if(event.target===this)this.style.display='none'">
   <div class="card">
     <h2>Top up kredit</h2>
+    <div class="tabs hide" id="payTabs">
+      <button id="pmF" class="on" onclick="payMethod('fpx')">🇲🇾 FPX / DuitNow</button>
+      <button id="pmC" onclick="payMethod('card')">💳 Kad Visa/Master</button>
+    </div>
     <div class="tip" id="topNote">Bayar dengan FPX (online banking) atau DuitNow QR (TNG eWallet, Boost, app bank). Kredit masuk sebaik sahaja bayaran berjaya.</div>
+    <div class="tip hide" id="cardNote">Bayar dengan kad Visa / Mastercard dari mana-mana negara (Indonesia, Amerika dan lain-lain) melalui Stripe. Harga dalam RM, bank anda akan tukar ke mata wang anda secara automatik.</div>
     <div id="phoneBox" class="hide"><label>No. telefon (untuk bil ToyyibPay)</label><input type="tel" id="tPhone" placeholder="0123456789" autocomplete="tel"></div>
     <div class="pk" id="pkBox"></div>
     <div class="msg" id="tMsg"></div>
@@ -509,14 +515,21 @@ async function changePw() {
 }
 
 // ---------- top up ----------
+let PAY = "fpx";
+function payMethod(m) {
+  PAY = m; $("pmF").classList.toggle("on", m === "fpx"); $("pmC").classList.toggle("on", m === "card");
+  show("topNote", m === "fpx"); show("cardNote", m === "card");
+  show("phoneBox", m === "fpx" && ME && !ME.has_phone);
+}
 function openTopup() {
   $("tMsg").textContent = CFG && !CFG.pay ? "Top up belum dibuka lagi. Cuba sebentar lagi." : "";
-  show("phoneBox", ME && !ME.has_phone);
+  show("payTabs", !!(CFG && CFG.card && CFG.fpx));
+  payMethod(CFG && CFG.card && !CFG.fpx ? "card" : PAY);
   $("mTop").style.display = "flex";
 }
 async function topup(amount) {
-  $("tMsg").textContent = "Membuka ToyyibPay…";
-  const r = await post("/studio/api/topup", { amount, phone: $("tPhone").value });
+  $("tMsg").textContent = PAY === "card" ? "Membuka Stripe…" : "Membuka ToyyibPay…";
+  const r = await post("/studio/api/topup", { amount, method: PAY, phone: $("tPhone").value });
   if (r.error) { $("tMsg").textContent = r.error; if (r.need_phone) show("phoneBox"); return; }
   location.href = r.url;
 }
