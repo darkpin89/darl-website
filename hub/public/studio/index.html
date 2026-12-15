@@ -8,7 +8,7 @@
 <link rel="icon" href="/studio/icon.svg" type="image/svg+xml"><link rel="icon" href="/studio/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/studio/icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Jost:wght@500;700&family=DM+Sans:wght@400;500;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,500;0,700;1,700;1,800&family=DM+Sans:wght@400;500;700;800&display=swap");
 *{box-sizing:border-box}
 :root{--bg:#09090b;--panel:#131316;--line:#26262d;--cream:#f5f5f7;--text:#e6e6ea;--muted:#9696a3;--pink:#ff2a33;--blue:#2f6bff}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -5%,#1238a833,transparent 45%),radial-gradient(ellipse at 95% -5%,#ff2a3326,transparent 40%),var(--bg);color:var(--text);font-family:"DM Sans",system-ui,-apple-system,sans-serif;padding:0 14px 60px}
@@ -159,6 +159,38 @@ footer a{color:var(--muted)}
   #list.grid .btns button,#list.grid .btns a{padding:6px 9px;font-size:12px}
   body.in footer{margin-left:232px;margin-right:322px}
 }
+/* Purple theme (Pa'din's mockup): deep navy-violet background, glowing violet gradient buttons, italic bold headlines. */
+:root{--bg:#07061a;--panel:#100e26;--line:#2a2552;--cream:#f4f1ff;--text:#e4e1f5;--muted:#9a95bd;--pink:#8b5cf6;--blue:#6366f1;--grad:linear-gradient(135deg,#5b4dff 0%,#8b5cf6 55%,#b06cff 100%);--glow:0 6px 26px #7c3aed55,inset 0 1px 0 #ffffff33}
+body{background:radial-gradient(ellipse at 15% -10%,#3b2a9a55,transparent 45%),radial-gradient(ellipse at 90% 0%,#7c3aed33,transparent 45%),radial-gradient(ellipse at 50% 110%,#2a1f7a44,transparent 50%),var(--bg)}
+.top{background:#07061ad9}
+.card{background:linear-gradient(180deg,#15123099,#0f0d24cc);border-color:var(--line);box-shadow:0 0 0 1px #ffffff05 inset}
+.btn{border-color:var(--line);background:#ffffff0a}
+.btn.pink,.go,.up{background:var(--grad);border:1px solid #a78bfa80;color:#fff;box-shadow:var(--glow)}
+.btn.pink:hover,.go:hover:not(:disabled),.up:hover{filter:brightness(1.12)}
+.tabs button{border-color:var(--line);background:#ffffff06}
+.tabs button.on{background:var(--grad);color:#fff;border-color:#a78bfa80;box-shadow:var(--glow)}
+.bal{background:#6d4bff22;border-color:#8b5cf680}
+.nav a.on{background:#6d4bff33;border:1px solid #8b5cf680;padding:7px 16px;border-radius:12px;margin:-8px 0;box-shadow:0 0 18px #7c3aed44}
+.nav{align-items:center}
+input[type=text],input[type=email],input[type=password],input[type=tel],textarea,select{background:#0c0a20;border-color:var(--line)}
+select{background:#0c0a20}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}
+h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gradient(90deg,#fff 30%,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.slide,input[type=checkbox]{accent-color:#8b5cf6}
+.fromA,.refadd button,.btns button,.btns a{border-color:var(--line)}
+.side a.on{background:linear-gradient(90deg,#5b4dff55,#8b5cf622);border:1px solid #8b5cf680;box-shadow:0 0 20px #7c3aed33}
+.hero{border-color:#2f2860;background:radial-gradient(ellipse at 80% 20%,#8b5cf677,transparent 55%),radial-gradient(ellipse at 60% 120%,#5b4dff66,transparent 55%),#0d0b24}
+.hero:after{background:linear-gradient(90deg,#07061af0 0%,#07061aa6 45%,transparent 80%)}
+.hero .k{color:#d9ccff;letter-spacing:.35em;font-weight:500}
+.hero h1{font-size:44px}
+.mdl.on{border-color:#8b5cf6aa;background:#6d4bff1f}
+.mdl .ic{background:var(--grad)}
+.mdl .tg{background:var(--grad);color:#fff}
+.crd{background:linear-gradient(90deg,#fff,#d9ccff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qa a,.qa button{background:#ffffff06}
+.qa a:hover,.qa button:hover{border-color:#8b5cf6aa;box-shadow:0 0 16px #7c3aed33}
+.qa i{filter:hue-rotate(0deg)}
+
 .hide{display:none!important}
 </style>
 </head>
