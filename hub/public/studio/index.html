@@ -179,10 +179,10 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
 .slide,input[type=checkbox]{accent-color:#8b5cf6}
 .fromA,.refadd button,.btns button,.btns a{border-color:var(--line)}
 .side a.on{background:linear-gradient(90deg,#5b4dff55,#8b5cf622);border:1px solid #8b5cf680;box-shadow:0 0 20px #7c3aed33}
-.hero{border-color:#2f2860;background:radial-gradient(ellipse at 80% 20%,#8b5cf677,transparent 55%),radial-gradient(ellipse at 60% 120%,#5b4dff66,transparent 55%),#0d0b24}
-.hero:after{background:linear-gradient(90deg,#07061af0 0%,#07061aa6 45%,transparent 80%)}
+.hero{border-color:#2f2860;min-height:300px;background:url(/studio/hero.jpg) right 35%/auto 125% no-repeat,#0b0a1f}
+.hero:after{background:linear-gradient(90deg,#07061af5 0%,#07061acc 32%,#07061a40 60%,transparent 75%),radial-gradient(ellipse at 100% 0%,#7c3aed40,transparent 50%)}
 .hero .k{color:#d9ccff;letter-spacing:.35em;font-weight:500}
-.hero h1{font-size:44px}
+.hero h1{font-size:44px;max-width:470px}
 .mdl.on{border-color:#8b5cf6aa;background:#6d4bff1f}
 .mdl .ic{background:var(--grad)}
 .mdl .tg{background:var(--grad);color:#fff}
@@ -897,20 +897,11 @@ function railModels() {
     return `<button class="mdl${m.id === MODEL ? " on" : ""}" onclick="setModel('${m.id}');focusPrompt()"><span class="ic">${esc(m.name.slice(0, 2))}</span><span><b>${esc(m.name)}</b><small>dari ${lo} kredit/saat</small></span>${tag ? `<span class="tg">${tag}</span>` : ""}</button>`;
   }).join("");
 }
-function heroVideo() {
-  const d = JOBS.find((j) => j.state === "done" && j.video_url), h = $("hero"), v = h.querySelector("video");
-  if (!d || !isDesk()) { if (v) v.remove(); return; }
-  if (v && v.dataset.id == d.id) return;
-  if (v) v.remove();
-  const el = document.createElement("video");
-  Object.assign(el, { src: d.video_url, muted: true, loop: true, autoplay: true, playsInline: true }); el.dataset.id = d.id; el.setAttribute("muted", "");
-  h.prepend(el); el.play().catch(() => {});
-}
 function renderJobs() {
   // Only jobs still being made, plus the latest 2 finished ones. Everything else lives on the Aset page.
   const active = (j) => j.state !== "done" && j.state !== "error";
   const shown = JOBS.filter(active).concat(JOBS.filter((j) => !active(j)).slice(0, isDesk() ? 3 : 2)).sort((a, b) => b.id - a.id);
-  $("list").classList.toggle("grid", shown.length > 0); heroVideo();
+  $("list").classList.toggle("grid", shown.length > 0);
   if (!shown.length) { $("list").innerHTML = `<div class="tip">Belum ada video. Video yang sedang dibuat dan yang terbaru akan muncul di sini.</div>`; return; }
   $("list").innerHTML = shown.map((a) => {
     const meta = `${modelName(a.inputs && a.inputs.model)} · ${a.mode === "i2v" ? "Gambar" : a.mode === "ref" ? "Rujukan" : "Teks"} · ${a.resolution} · ${a.duration}s · ${kr(a.cost_sen)} · ${new Date(a.created_at).toLocaleString((window.LOC || "ms-MY"))}`;
