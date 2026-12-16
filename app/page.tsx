@@ -28,6 +28,7 @@ function Socials({ className = "" }: { className?: string }) {
 export default function Home() {
   return (
     <>
+      <div className="topbar">
       <header className="nav">
         <a href="#home" className="logo">DARL <Sparkle className="logo-star" /></a>
         <nav className="nav-links">
@@ -37,6 +38,10 @@ export default function Home() {
         </nav>
         <Socials className="nav-socials" />
       </header>
+      <a href="https://langkahsuka.art/studio" target="_blank" rel="noopener" className="ls-strip" aria-label="LS Studio - create AI videos">
+        <img src="/images/ls-studio-strip.jpg" alt="LS Studio" />
+      </a>
+      </div>
 
       <main>
         <section id="home" className="hero">
