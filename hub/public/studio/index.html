@@ -402,6 +402,8 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
 
 <script>
 const $ = (id) => document.getElementById(id);
+// File names for saved files: langkahsuka-2026-12-16_22-32-05.mp4 (local date & time the item was made).
+const stamp = (t) => { const d = t ? new Date(t) : new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
 const show = (id, on = true) => $(id).classList.toggle("hide", !on);
 const rm = (sen) => "RM" + (sen / 100).toFixed(2);
 const kr = (sen) => { const c = Math.round(sen) / 10; return (Number.isInteger(c) ? c : c.toFixed(1)) + " kredit"; };
@@ -949,7 +951,7 @@ async function saveVideo(id) {
   try {
     btn.textContent = "Memuat turun…";
     const blob = await (await fetch(j.video_url)).blob();
-    const file = new File([blob], `langkahsuka-${id}.mp4`, { type: "video/mp4" });
+    const file = new File([blob], `langkahsuka-${stamp(j.created_at)}.mp4`, { type: "video/mp4" });
     // Phones/tablets: share sheet (lets iPhone "Save Video" to Photos). Computers: plain download.
     const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
