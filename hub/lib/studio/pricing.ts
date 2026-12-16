@@ -16,8 +16,8 @@ export const FAL_USD_PER_SEC: Record<string, number> = { "480p": 0.05, "720p": 0
 export const SEN_PER_CREDIT = 10;
 
 // Top-up choices in RM, with bonus % on bigger packs.
-export const PACKAGES = [10, 20, 50, 100];
-export const PACKAGE_BONUS: Record<number, number> = { 50: 5, 100: 10 };
+export const PACKAGES = [20, 50, 100, 150];
+export const PACKAGE_BONUS: Record<number, number> = { 50: 5, 100: 10, 150: 15 };
 // Sen value credited for a paid package (price + bonus).
 export const packageSen = (rm: number) => Math.round(rm * 100 * (1 + (PACKAGE_BONUS[rm] || 0) / 100));
 
