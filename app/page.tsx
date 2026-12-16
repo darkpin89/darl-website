@@ -57,6 +57,20 @@ export default function Home() {
           <a href="#music" className="scroll">Scroll<span>↓</span></a>
         </section>
 
+        <section className="ls-promo" aria-label="Powered by LS Studio">
+          <a href="https://langkahsuka.art/studio" target="_blank" rel="noopener" className="ls-promo-inner">
+            <div className="ls-promo-img">
+              <Image src="/images/ls-studio-banner.jpg" alt="LS Studio" fill sizes="(max-width: 700px) 100vw, 60vw" />
+            </div>
+            <div className="ls-promo-text">
+              <p className="ls-promo-eyebrow">Powered by LS Studio</p>
+              <h2 className="ls-promo-title">Create your own AI music videos</h2>
+              <p className="ls-promo-copy">Turn your ideas, photos and songs into video clips with AI.</p>
+              <span className="ls-promo-cta">Try LS Studio <Arrow className="i" /></span>
+            </div>
+          </a>
+        </section>
+
         <div className="cards">
           <section id="music" className="card release">
             <h2 className="label">New release</h2>
