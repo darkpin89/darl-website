@@ -175,8 +175,8 @@ async function saveFile(id) {
     btn.textContent = "…";
     const blob = await (await fetch(j.url)).blob();
     const file = new File([blob], `LS-Studio-${TAB === "video" ? "" : TAB + "-"}${stamp(j.created_at)}.${ext}`, { type: blob.type });
-    // Phones/tablets: share sheet (lets iPhone "Save Video" to Photos). Computers: plain download.
-    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    // iPhone/iPad: share sheet (only way to "Save Video" to Photos). Android & computers: plain download.
+    const mobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
   } catch (e) { if (e && e.name !== "AbortError") window.open(j.url, "_blank"); }
