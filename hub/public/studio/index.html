@@ -97,7 +97,10 @@ textarea{min-height:120px;resize:vertical}
 .modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
 .modal .card{width:min(440px,100%);margin:0}
 .fromA{display:block;width:100%;margin-top:6px;padding:9px;border-radius:10px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
-#mAset .card{width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;background:#1b1818}
+#mAset .card{width:min(760px,100%);max-height:88vh;max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:#1b1818;overflow:hidden}
+/* Header (tabs + X) and Done stay visible; only the grid scrolls (iPhone Safari's 100vh is taller than the visible screen) */
+#mAset .card>:not(.agrid){flex:0 0 auto}
+#mAset .agrid{overscroll-behavior:contain}
 .ahead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .ahead .atabs{flex:1;margin:0}
 .aclose{width:36px;height:36px;border-radius:50%;border:0;background:#ffffff14;color:var(--text);font-size:16px;flex:0 0 auto}
