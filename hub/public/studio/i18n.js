@@ -65,7 +65,7 @@
     "Apa yang berlaku dalam video?": "What happens in the video?",
     "Label berlatar kelabu = sudah dipautkan pada rujukan. Merah = tiada rujukan dengan nombor itu.": "Grey label = linked to a reference. Red = no reference with that number.",
     "Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.": "Tip: describe the subject, action, place, lighting and camera movement.",
-    "Kualiti": "Quality", "Bentuk": "Shape", "Panjang": "Length",
+    "Ikut panjang video rujukan": "Match the reference video length", "Kualiti": "Quality", "Bentuk": "Shape", "Panjang": "Length",
     "Dengan bunyi / audio": "With sound / audio", "Buat Video": "Make Video",
     "Contoh: @Image1 menyanyi di atas pentas seperti dalam @Video1, ikut rentak lagu @Audio1, lampu ungu, kamera zoom perlahan.": "Example: @Image1 sings on stage like in @Video1, to the beat of @Audio1, purple lights, slow camera zoom.",
     "Contoh: Orang dalam gambar tersenyum dan melambai, rambut ditiup angin, kamera bergerak perlahan ke kiri.": "Example: The person in the picture smiles and waves, hair blowing in the wind, camera slowly moving left.",
