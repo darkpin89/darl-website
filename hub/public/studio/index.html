@@ -38,6 +38,9 @@ input[type=text],input[type=email],input[type=password],input[type=tel],textarea
 select{background:#1d1717}
 textarea{min-height:120px;resize:vertical}
 .slide{width:100%;height:46px;margin:0;accent-color:var(--pink);background:transparent}
+.durauto{background:transparent;border:1px solid var(--line,#333);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.durauto.on{background:var(--grad,var(--pink));border-color:transparent;color:#fff;box-shadow:var(--glow,none)}
+.slide:disabled{opacity:.45}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .pics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pick{position:relative;border:1px dashed #ffffff40;border-radius:14px;min-height:130px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--muted);overflow:hidden;cursor:pointer}
@@ -314,7 +317,8 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
         <div><label>Kualiti</label><select id="res" onchange="cost()"></select></div>
         <div><label>Bentuk</label><select id="ar"><option value="adaptive">Auto</option><option value="9:16">9:16 TikTok</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1</option><option value="3:4">3:4</option><option value="4:3">4:3</option><option value="21:9">21:9</option></select></div>
       </div>
-      <div><label>Panjang: <b id="durV" style="color:var(--pink)"></b></label>
+      <div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><label>Panjang: <b id="durV" style="color:var(--pink)"></b></label>
+        <button type="button" id="durAuto" class="durauto" style="display:none" onclick="DUR_AUTO=!DUR_AUTO;cost()" title="Ikut panjang video rujukan">⚡ Auto</button></div>
         <input type="range" id="dur" class="slide" step="1" oninput="durShow();cost()">
         <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span id="durMin"></span><span id="durMax"></span></div></div>
       <label class="chk" id="audioRow"><input type="checkbox" id="audio" checked> Dengan bunyi / audio</label>
@@ -548,12 +552,23 @@ function setMode(m) {
   cost();
 }
 function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
+// "Auto" length: in reference mode with a reference video, the length follows the longest reference video (rounded up, within the model's limits).
+let DUR_AUTO = true;
+const refVidLen = () => mode === "ref" ? Math.max(0, ...refs.filter((r) => r.kind === "video" && r.url && r.dur).map((r) => r.dur)) : 0;
+const durAutoOn = () => DUR_AUTO && refVidLen() > 0;
+function autoDur() {
+  const v = refVidLen(), on = durAutoOn(), el = $("dur");
+  $("durAuto").style.display = v ? "" : "none"; $("durAuto").classList.toggle("on", on);
+  el.disabled = on;
+  if (on) el.value = String(Math.min(Number(el.max), Math.max(Number(el.min), Math.ceil(v - 0.05))));
+  durShow();
+}
 function durShow() { $("durV").textContent = $("dur").value + " saat"; }
 const resNow = () => { const m = M(); return m && (m.res.find((r) => r.key === $("res").value) || m.res[0]); };
 const refDisc = () => (CFG && CFG.ref_video_discount) || 0;
 function priceNow() { const r = resNow(); return r ? Math.ceil(r.sen * (Number($("dur").value) + Math.ceil(refVideoSecs()) * (1 - refDisc())) / 10) * 10 : 0; }
 function cost() {
-  hl();
+  hl(); autoDur();
   if (!CFG || !ME || !M()) return;
   const p = priceNow(), v = refVideoSecs();
   $("cost").innerHTML = `Harga: <b style="color:var(--cream)">${kr(p)}</b>` + (v ? ` (termasuk ${Math.ceil(v)}s video rujukan${refDisc() ? `, diskaun ${Math.round(refDisc() * 100)}%` : ""})` : "") +
