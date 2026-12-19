@@ -855,14 +855,18 @@ function drawCrewOne(k){const c=CRW[k];if(!c||!c.st)return;const [y,s0]=crewYS(c
 // draw band + crew back-to-front by their floor position (members can step into the crew row and back)
 // ================= GUEST PERFORMER: Jane (StageCollab) =================
 let JG=null;
-const JANE_SPOT=()=>715;
+const EX0=540,DUO=90;   // centre spot; with a guest the pair shares the centre
+const JANE_SPOT=()=>memIn('elma')?EX0+DUO:EX0;
+function jLayout(dt){const e=jRef();const want=JG&&JG.st!=='walkout'?EX0-DUO:EX0;const d=want-e.x;if(Math.abs(d)<.5){e.x=want;return;}e.x+=d*Math.min(1,dt*3.2);}
 function jRef(){return BAND.find(b=>b.k==='elma');}
 function jEnter(){if(JG&&JG.st!=='walkout')return;const e=jRef();JG={x:W+130,y:e.y,s:e.s,tx:JANE_SPOT(),st:'walkin',dir:-1,ph:0,act:null,duet:JG?JG.duet:true,bob:0};jUI();}
 function jLeave(){if(!JG)return;JG.act=null;JG.st='walkout';JG.tx=W+150;jUI();}
 function jAct(f,dur=1.8){if(!JG||JG.st!=='in'||!META.jane||!META.jane[f])return;JG.act={f,until:clk()+dur};}
-function jStep(dt){const J=JG;if(!J)return;const e=jRef();J.y=e.y;J.s=e.s;
+function jStep(dt){jLayout(dt);const J=JG;if(!J)return;
+ if(J.st==='in'){const sp=JANE_SPOT();if(Math.abs(J.x-sp)>3){J.st='walkin';J.tx=sp;J.shift=true;}}
+ if(J.st==='walkin')J.tx=JANE_SPOT();const e=jRef();J.y=e.y;J.s=e.s;
  if(J.st==='walkin'||J.st==='walkout'){const d=J.tx-J.x,sp=WSPD*.55*dt;J.ph+=dt*6.5;J.dir=Math.sign(d)||J.dir;
-  if(Math.abs(d)<=sp){J.x=J.tx;if(J.st==='walkout'){JG=null;jUI();return;}J.st='in';J.act={f:'wwave',until:clk()+1.6};}else J.x+=Math.sign(d)*sp;}
+  if(Math.abs(d)<=sp){J.x=J.tx;if(J.st==='walkout'){JG=null;jUI();return;}J.st='in';if(!J.shift)J.act={f:'wwave',until:clk()+1.6};J.shift=false;}else J.x+=Math.sign(d)*sp;}
  J.bob=P.playing&&P.beat?Math.abs(Math.sin(clk()/P.beat*Math.PI)):Math.abs(Math.sin(clk()*1.4))*.35;}
 function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.floor(J.ph)%4];
  if(J.act&&J.act.until>clk())return J.act.f;J.act=null;
