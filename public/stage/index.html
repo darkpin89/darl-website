@@ -69,6 +69,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="row" style="margin-top:6px"><button class="btn y" id="rcGo" style="flex:1;margin:0">Hantar</button><button class="btn" id="rcX" style="margin:0" title="Tutup bubble">✖ Tutup</button></div>
 </div>
 <div id="lp"><button id="showbtn" class="ab" style="width:100%;flex-direction:row;gap:10px;padding:12px;font-size:15px;margin-bottom:4px"><b>⏻</b><span id="showtxt">BAND OFF · tekan untuk naik pentas</span></button>
+ <div id="perfrow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px"></div>
  <h3>💸 SOCIABUZZ <span id="sbStat" style="opacity:.6;letter-spacing:0">…</span></h3>
  <div class="row" style="gap:5px;flex-wrap:wrap"><label class="small" style="opacity:1;display:flex;gap:5px;align-items:center"><input type="checkbox" id="sbHold" checked> Tahan — umum selepas lagu habis</label></div>
  <div class="row" style="gap:5px;margin-top:5px"><button class="btn y" id="sbNow" style="flex:1;margin:0">📢 Umum sekarang (<span id="sbN">0</span>)</button><button class="btn" id="sbTest" style="margin:0" title="Tambah sokongan contoh">🧪 Uji</button><button class="btn" id="sbClr" style="margin:0" title="Kosongkan giliran">🗑</button></div>
@@ -228,7 +229,7 @@ async function loadSong(i){const S=SONGS[i];P.loading=true;renderSongs();
  stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
  for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
-function play(){if(!P.buf||P.playing)return;if(!SHOW.on){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(bus('song'));}
+function play(){if(!P.buf||P.playing)return;if(!SHOW.on&&!(JG&&JG.st!=='walkout')){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(bus('song'));}
  P.gain.gain.value=1;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
 function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
@@ -767,6 +768,20 @@ const WK={};for(const m of BAND)WK[m.k]={st:'out',x:0,dir:1,t:0,a:0,ph:0};
 const WSPD=330;   // walking speed, canvas px / s
 function showOn(){if(SHOW.on)return;SHOW.on=true;ORDER_IN.forEach((k,i)=>{const w=WK[k],m=BAND.find(b=>b.k===k);if(w.st==='in')return;
   if(w.st==='out')w.x=SIDE[k]<0?-170:W+170;w.dir=SIDE[k]<0?1:-1;w.st='walkin';w.t=-.6-i*.75;});showUI();}
+const MUSOS=['nat','mike','ard','padin'];
+const memOn=k=>WK[k]&&WK[k].st!=='out'&&WK[k].st!=='leave'&&WK[k].st!=='bye'&&WK[k].st!=='walkout';
+function memWalkIn(k,i=0){const w=WK[k];if(memOn(k))return;if(w.st==='out')w.x=SIDE[k]<0?-170:W+170;w.dir=SIDE[k]<0?1:-1;w.st='walkin';w.t=-.3-i*.6;}
+function memWalkOut(k,i=0){const w=WK[k];if(!memOn(k))return;if(w.st==='roam'){w.st='bye';w.a=0;w.t=-i*.4;BUB[k]=null;return;}w.st='leave';w.t=-i*.4;}
+let DUET=true;try{DUET=localStorage.getItem('darlDuet')!=='0';}catch(e){}
+function perfUI(){const d=$('perfrow');if(!d)return;const items=[['band','🎸','Band',MUSOS.some(memOn)],['elma','🎤','Elma',memOn('elma')],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET]];
+ if(!d.children.length)items.forEach(([id,em,lab])=>{const b=document.createElement('button');b.className='ab s';b.dataset.p=id;b.innerHTML=`<b>${em}</b><span></span>`;b.onclick=()=>{audio();perfTap(id);};d.appendChild(b);});
+ items.forEach(([id,em,lab,on])=>{const b=d.querySelector(`[data-p="${id}"]`);b.querySelector('span').textContent=lab+(on?' ON':' OFF');b.classList.toggle('on',!!on);});}
+function perfTap(id){if(id==='band'){if(MUSOS.some(memOn))MUSOS.forEach((k,i)=>memWalkOut(k,i));else{MUSOS.forEach((k,i)=>memWalkIn(k,i));SHOW.on=true;showUI();}}
+ else if(id==='elma'){if(memOn('elma'))memWalkOut('elma');else{memWalkIn('elma');SHOW.on=true;showUI();}}
+ else if(id==='jane'){JG&&JG.st!=='walkout'?jLeave():jEnter();}
+ else if(id==='duet'){DUET=!DUET;try{localStorage.setItem('darlDuet',DUET?'1':'0');}catch(e){}}
+ setTimeout(perfUI,50);}
+setInterval(perfUI,700);
 function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_OUT.forEach((k,i)=>{const w=WK[k];if(w.st==='out')return;if(w.st==='roam'){w.st='bye';w.a=0;w.t=-i*.45;BUB[k]=null;return;}w.st='leave';w.t=-i*.45;});showUI();}
 // ================= REHAT: what the band does between songs =================
 // a member leaves its instrument (perf -> standing frame), runs a small script of steps, then returns
@@ -870,20 +885,20 @@ function jStep(dt){jLayout(dt);const J=JG;if(!J)return;
  J.bob=P.playing&&P.beat?Math.abs(Math.sin(clk()/P.beat*Math.PI)):Math.abs(Math.sin(clk()*1.4))*.35;}
 function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.floor(J.ph)%4];
  if(J.act&&J.act.until>clk())return J.act.f;J.act=null;
- if(J.duet&&P.playing){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
- return 'idle';}
+ if(P.playing&&(DUET||!memOn('elma'))){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
+ return 'm0';}   // resting at her own mic stand
 function drawJane(){const J=JG;if(!J||!META.jane)return;const f=jFrame(),meta=META.jane[f],img=spr('jane',f);if(!meta||!img)return;
  const walking=f[0]==='w'&&f.length===2,s0=J.s,bob=walking?Math.abs(Math.sin(J.ph*Math.PI/2))*4:J.bob*J.bob*4;
  ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(J.x,J.y-2,70*s0,12*s0,0,0,7);ctx.fill();
  ctx.save();ctx.translate(J.x,J.y-bob*s0);ctx.scale((walking&&J.dir<0?-1:1)*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
-const JANEACT=[['🚶','Masuk',()=>JG&&JG.st!=='walkout'?jLeave():jEnter(),'tog'],['🎤','Duet',()=>{if(JG){JG.duet=!JG.duet;jUI();}},'duet'],
+const JANEACT=[['🚶','Masuk',()=>JG&&JG.st!=='walkout'?jLeave():jEnter(),'tog'],
  ['👋','Lambai',()=>jAct('wwave')],['👉','Tunjuk',()=>jAct('wpoint')],['🙌','Lompat',()=>jAct('wjump',1.2)],['🎶','Nyanyi',()=>jAct('reach',2.4)],
  ['🫶','Hati',()=>jAct('heart',2.2)],['👏','Tepuk',()=>jAct('clap',2)],['✌️','Peace',()=>jAct('peace',2)],['🥹','Emosi',()=>jAct('emo',2.6)],
  ['🙇','Tunduk',()=>jAct('bow',2)],['🙏','Terima kasih',()=>jAct('thanks',2.2)],['👋','Bye',()=>jAct('bye',2)]];
 function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.forEach(([em,lab,fn,id])=>{const b=document.createElement('button');b.className='ab s';if(id)b.dataset.j=id;b.innerHTML=`<b>${em}</b><span>${lab}</span>`;
   b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});}
- const t=g.querySelector('[data-j="tog"]'),d=g.querySelector('[data-j="duet"]');const on=JG&&JG.st!=='walkout';
- t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);d.classList.toggle('on',!!(JG&&JG.duet));d.style.opacity=JG?1:.45;}
+ const t=g.querySelector('[data-j="tog"]');const on=JG&&JG.st!=='walkout';
+ t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);perfUI();}
 function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
  for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
 function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
@@ -924,7 +939,7 @@ const RH_AUTO={on:false,next:0};
 function rehatAuto(){if(!RH_AUTO.on||P.playing||!SHOW.on||!bandReady()||rehatBusy())return;const now=performance.now();if(!RH_AUTO.next)RH_AUTO.next=now+4000;
  if(now<RH_AUTO.next)return;RH_AUTO.next=now+10000+Math.random()*10000;rnd([()=>RH.drink(),()=>RH.stretch(),()=>RH.selfie(),()=>RH.sit(),RH.chat,RH.chat,RH.stroll,RH.greet,RH.tune,RH.drum,RH.mic,...Object.values(KRU),...Object.values(KRU)])();}
 setInterval(rehatAuto,500);
-function bandReady(){return BAND.every(m=>WK[m.k].st==='in');}
+function bandReady(){return BAND.every(m=>!memOn(m.k)||WK[m.k].st==='in')&&(BAND.some(m=>WK[m.k].st==='in')||!!(JG&&JG.st==='in'));}   // members switched OFF don't block; need at least one performer
 function stepShow(dt){SHOW.light+=((SHOW.on?1:0)-SHOW.light)*Math.min(1,dt*(SHOW.on?3:1.5));
  for(const m of BAND){const w=WK[m.k];w.t+=dt;
   if(w.st==='walkin'){if(w.t<0)continue;const d=m.x-w.x;const st=WSPD*dt;w.ph+=dt*8.5;if(Math.abs(d)<=st){w.x=m.x;w.st='arrive';w.t=0;}else w.x+=Math.sign(d)*st;}
@@ -943,7 +958,8 @@ function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.
 // instruments stay on stage: drum kit, keyboard and the classic mic are separate props, hidden only while the
 // member's performance sprite (which already contains the instrument) is fully shown
 const PROPIMG={};function propOf(k){const P=META.props;if(!P)return null;for(const n in P)if(P[n].k===k){if(!PROPIMG[n]){const im=new Image();im.src='/stage/spr/prop_'+n+'.webp';PROPIMG[n]=im;}return [P[n],PROPIMG[n]];}return null;}
-function drawProp(m,alpha){if(alpha<=0.01)return;const pr=propOf(m.k);if(!pr)return;const [P,img]=pr;if(!img.complete||!img.naturalWidth)return;
+function drawProp(m,alpha){if(alpha<=0.01)return;if(m.k==='elma'&&JG&&JG.st!=='walkout')return;   // Jane brings her own mic stand
+ const pr=propOf(m.k);if(!pr)return;const [P,img]=pr;if(!img.complete||!img.naturalWidth)return;
  ctx.save();ctx.globalAlpha=alpha;ctx.translate(m.x,m.y);ctx.scale(m.flip?-m.s:m.s,m.s);ctx.drawImage(img,P.x,P.y,P.w,P.h);ctx.restore();}
 function drawMember(m,I,pulse){const w=WK[m.k];
  const pa=w.st==='in'?0:(w.st==='fadein'||w.st==='leave'||w.st==='roam')?1-w.a:1;
