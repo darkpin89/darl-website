@@ -74,6 +74,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="row" style="gap:5px;margin-top:5px"><button class="btn y" id="sbNow" style="flex:1;margin:0">📢 Umum sekarang (<span id="sbN">0</span>)</button><button class="btn" id="sbTest" style="margin:0" title="Tambah sokongan contoh">🧪 Uji</button><button class="btn" id="sbClr" style="margin:0" title="Kosongkan giliran">🗑</button></div>
  <div id="sbList" style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px;max-height:110px;overflow:auto"></div>
  <details id="sbHistBox" style="margin:0 0 6px"><summary class="small" style="opacity:1;cursor:pointer">🔁 Umum semula (sejarah: <span id="sbHN">0</span>)</summary><div id="sbHist" style="display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:140px;overflow:auto"></div></details>
+ <h3>🎤 TETAMU</h3>
+ <div class="mrow"><div class="mname" style="background:#ff6fae">JANE</div><div class="mbtns" id="janeui"></div></div>
  <h3>🎸 BAND</h3>
  <div id="bandui"></div>
  <h3>☕ REHAT <span style="opacity:.5;letter-spacing:0">(bila tiada lagu)</span></h3>
@@ -851,8 +853,35 @@ function drawCrewOne(k){const c=CRW[k];if(!c||!c.st)return;const [y,s0]=crewYS(c
  if(c.carry&&!META.crew.tina.f4)drawTulip(c.x+d*30*s0,y-95*s0-bob,s0*.8);
  if(k==='yanie'&&c.carry&&!META.crew.yanie.y_c1)roseBunch(c.x+d*34*s0,y-112*s0-bob,c.carry,s0*.8);}
 // draw band + crew back-to-front by their floor position (members can step into the crew row and back)
-function drawStage(I,pulse){const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
- for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
+// ================= GUEST PERFORMER: Jane (StageCollab) =================
+let JG=null;
+const JANE_SPOT=()=>715;
+function jRef(){return BAND.find(b=>b.k==='elma');}
+function jEnter(){if(JG&&JG.st!=='walkout')return;const e=jRef();JG={x:W+130,y:e.y,s:e.s,tx:JANE_SPOT(),st:'walkin',dir:-1,ph:0,act:null,duet:JG?JG.duet:true,bob:0};jUI();}
+function jLeave(){if(!JG)return;JG.act=null;JG.st='walkout';JG.tx=W+150;jUI();}
+function jAct(f,dur=1.8){if(!JG||JG.st!=='in'||!META.jane||!META.jane[f])return;JG.act={f,until:clk()+dur};}
+function jStep(dt){const J=JG;if(!J)return;const e=jRef();J.y=e.y;J.s=e.s;
+ if(J.st==='walkin'||J.st==='walkout'){const d=J.tx-J.x,sp=WSPD*.55*dt;J.ph+=dt*6.5;J.dir=Math.sign(d)||J.dir;
+  if(Math.abs(d)<=sp){J.x=J.tx;if(J.st==='walkout'){JG=null;jUI();return;}J.st='in';J.act={f:'wwave',until:clk()+1.6};}else J.x+=Math.sign(d)*sp;}
+ J.bob=P.playing&&P.beat?Math.abs(Math.sin(clk()/P.beat*Math.PI)):Math.abs(Math.sin(clk()*1.4))*.35;}
+function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.floor(J.ph)%4];
+ if(J.act&&J.act.until>clk())return J.act.f;J.act=null;
+ if(J.duet&&P.playing){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
+ return 'idle';}
+function drawJane(){const J=JG;if(!J||!META.jane)return;const f=jFrame(),meta=META.jane[f],img=spr('jane',f);if(!meta||!img)return;
+ const walking=f[0]==='w'&&f.length===2,s0=J.s,bob=walking?Math.abs(Math.sin(J.ph*Math.PI/2))*4:J.bob*J.bob*4;
+ ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(J.x,J.y-2,70*s0,12*s0,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(J.x,J.y-bob*s0);ctx.scale((walking&&J.dir<0?-1:1)*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+const JANEACT=[['🚶','Masuk',()=>JG&&JG.st!=='walkout'?jLeave():jEnter(),'tog'],['🎤','Duet',()=>{if(JG){JG.duet=!JG.duet;jUI();}},'duet'],
+ ['👋','Lambai',()=>jAct('wwave')],['👉','Tunjuk',()=>jAct('wpoint')],['🙌','Lompat',()=>jAct('wjump',1.2)],['🎶','Nyanyi',()=>jAct('reach',2.4)],
+ ['🫶','Hati',()=>jAct('heart',2.2)],['👏','Tepuk',()=>jAct('clap',2)],['✌️','Peace',()=>jAct('peace',2)],['🥹','Emosi',()=>jAct('emo',2.6)],
+ ['🙇','Tunduk',()=>jAct('bow',2)],['🙏','Terima kasih',()=>jAct('thanks',2.2)],['👋','Bye',()=>jAct('bye',2)]];
+function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.forEach(([em,lab,fn,id])=>{const b=document.createElement('button');b.className='ab s';if(id)b.dataset.j=id;b.innerHTML=`<b>${em}</b><span>${lab}</span>`;
+  b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});}
+ const t=g.querySelector('[data-j="tog"]'),d=g.querySelector('[data-j="duet"]');const on=JG&&JG.st!=='walkout';
+ t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);d.classList.toggle('on',!!(JG&&JG.duet));d.style.opacity=JG?1:.45;}
+function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
 function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
  for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;
   if(bubbles){const b=BUB[k];if(b&&b.until>now){const [cy0,cs0]=crewYS(c);let by=cy0-275*cs0;ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);
@@ -1156,7 +1185,7 @@ function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.len
   L.appendChild(d);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;$('qClr').onclick=()=>{QUEUE=[];qSave();renderSongs();};
-$('rcGo').onclick=rcSend;$('elGo').onclick=elSpeak;{const b=$('elMic');b.addEventListener('pointerdown',elMicDown);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,elMicUp));$('elMode').onclick=()=>{ELM.mode=ELM.mode==='text'?'sts':'text';elModeUI();};elModeUI();$('elMicDev').onchange=async()=>{if($('elMicDev').value==='__ask'){$('elMicDev').value='';await elMicAsk();return;}try{localStorage.setItem('darlElmaMic',$('elMicDev').value);}catch(e){}};$('elMicDev').addEventListener('pointerdown',()=>{if(!ELM.asked)navigator.mediaDevices.enumerateDevices().then(ds=>{if(!ds.some(d=>d.kind==='audioinput'&&d.label))elMicAsk();});});elMicList();try{navigator.mediaDevices.addEventListener('devicechange',elMicList);}catch(e){}}$('elRep').onclick=()=>{if(EL.last&&!EL.busy)elPlay(EL.last.t,EL.last.buf);};$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elDuck').onclick=()=>{EL.duck=!EL.duck;elUI();mixApply();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
+$('rcGo').onclick=rcSend;jUI();$('elGo').onclick=elSpeak;{const b=$('elMic');b.addEventListener('pointerdown',elMicDown);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,elMicUp));$('elMode').onclick=()=>{ELM.mode=ELM.mode==='text'?'sts':'text';elModeUI();};elModeUI();$('elMicDev').onchange=async()=>{if($('elMicDev').value==='__ask'){$('elMicDev').value='';await elMicAsk();return;}try{localStorage.setItem('darlElmaMic',$('elMicDev').value);}catch(e){}};$('elMicDev').addEventListener('pointerdown',()=>{if(!ELM.asked)navigator.mediaDevices.enumerateDevices().then(ds=>{if(!ds.some(d=>d.kind==='audioinput'&&d.label))elMicAsk();});});elMicList();try{navigator.mediaDevices.addEventListener('devicechange',elMicList);}catch(e){}}$('elRep').onclick=()=>{if(EL.last&&!EL.busy)elPlay(EL.last.t,EL.last.buf);};$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elDuck').onclick=()=>{EL.duck=!EL.duck;elUI();mixApply();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
 
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
