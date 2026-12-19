@@ -20,9 +20,50 @@ button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;font-
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } }
   );
 
+// ---- Jane's stage (/collab/jane): its own password, JANE_STAGE_PASSWORD ----
+const JCOOKIE = "darl_jane";
+const jTokenFor = (pw: string) => createHmac("sha256", pw).update("darl-jane-stage-v1").digest("hex");
+// files of the DARL stage that Jane's stage also needs (sprites, crowd sounds, lo-fi radio)
+const SHARED = /^\/stage\/(spr\/[\w.-]+\.(webp|json)|music\/(applause|cheer|bgm-radio)\.mp3)$/;
+const janeOk = (req: NextRequest) => {
+  const jpw = process.env.JANE_STAGE_PASSWORD;
+  return !!jpw && same(req.cookies.get(JCOOKIE)?.value || "", jTokenFor(jpw));
+};
+async function janeStage(req: NextRequest, path: string) {
+  const jpw = process.env.JANE_STAGE_PASSWORD;
+  if (!jpw) return page(`<h1>JANE LIVE STAGE</h1><p>Kata laluan belum ditetapkan. Tambah JANE_STAGE_PASSWORD dalam tetapan Vercel.</p>`, 503);
+  if (path === "/collab/jane/logout") {
+    const r = NextResponse.redirect(new URL("/collab/jane/login", req.url));
+    r.cookies.delete({ name: JCOOKIE, path: "/" });
+    return r;
+  }
+  if (path === "/collab/jane/login") {
+    if (req.method === "POST") {
+      const tried = String((await req.formData()).get("password") || "");
+      if (tried && same(jTokenFor(tried), jTokenFor(jpw))) {
+        const r = NextResponse.redirect(new URL("/collab/jane", req.url), 303);
+        r.cookies.set({ name: JCOOKIE, value: jTokenFor(jpw), httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 180 });
+        return r;
+      }
+      await new Promise((r) => setTimeout(r, 900));
+      return NextResponse.redirect(new URL("/collab/jane/login?e=1", req.url), 303);
+    }
+    const err = req.nextUrl.searchParams.get("e") ? `<div class="err">Kata laluan salah.</div>` : "";
+    return page(`<h1>JANE LIVE STAGE</h1><p>Kawasan peribadi. Masukkan kata laluan.</p>
+<form method="post" action="/collab/jane/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
+  }
+  if (!janeOk(req)) return NextResponse.redirect(new URL("/collab/jane/login", req.url));
+  if (path !== "/collab/jane" && path !== "/collab/jane/") return new NextResponse("Not found", { status: 404 });
+  const r = NextResponse.rewrite(new URL("/stage/index.html", req.url));
+  r.headers.set("cache-control", "private, no-store");
+  r.headers.set("x-robots-tag", "noindex, nofollow");
+  return r;
+}
+
 export async function proxy(req: NextRequest) {
-  const pw = process.env.STAGE_PASSWORD;
   const path = req.nextUrl.pathname;
+  if (path.startsWith("/collab/")) return janeStage(req, path);
+  const pw = process.env.STAGE_PASSWORD;
   if (!pw) return page(`<h1>DARL LIVE STAGE</h1><p>Kata laluan belum ditetapkan. Tambah STAGE_PASSWORD dalam tetapan Vercel.</p>`, 503);
   const good = tokenFor(pw);
 
@@ -51,6 +92,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const c = req.cookies.get(COOKIE)?.value || "";
+  if (!same(c, good) && SHARED.test(path) && janeOk(req)) return NextResponse.next();
   if (!same(c, good)) return NextResponse.redirect(new URL(path.startsWith("/stage/studio") ? "/stage/login?n=studio" : "/stage/login", req.url));
   const r = NextResponse.next();
   r.headers.set("cache-control", "private, no-store");
@@ -58,4 +100,4 @@ export async function proxy(req: NextRequest) {
   return r;
 }
 
-export const config = { matcher: ["/stage", "/stage/:path*"] };
+export const config = { matcher: ["/stage", "/stage/:path*", "/collab/:path*"] };
