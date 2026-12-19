@@ -773,13 +773,20 @@ const memOn=k=>WK[k]&&WK[k].st!=='out'&&WK[k].st!=='leave'&&WK[k].st!=='bye'&&WK
 function memWalkIn(k,i=0){const w=WK[k];if(memOn(k))return;if(w.st==='out')w.x=SIDE[k]<0?-170:W+170;w.dir=SIDE[k]<0?1:-1;w.st='walkin';w.t=-.3-i*.6;}
 function memWalkOut(k,i=0){const w=WK[k];if(!memOn(k))return;if(w.st==='roam'){w.st='bye';w.a=0;w.t=-i*.4;BUB[k]=null;return;}w.st='leave';w.t=-i*.4;}
 let DUET=true;try{DUET=localStorage.getItem('darlDuet')!=='0';}catch(e){}
-function perfUI(){const d=$('perfrow');if(!d)return;const items=[['band','🎸','Band',MUSOS.some(memOn)],['elma','🎤','Elma',memOn('elma')],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET]];
+let LEAD='elma',SIT=false,SING2={elma:false,jane:false};   // who leads when not duet, lead sits on a stool, side singer sings along
+try{const o=JSON.parse(localStorage.getItem('darlSeat')||'{}');if(o.lead==='jane')LEAD='jane';SIT=!!o.sit;if(o.sing)Object.assign(SING2,o.sing);}catch(e){}
+function seatSave(){try{localStorage.setItem('darlSeat',JSON.stringify({lead:LEAD,sit:SIT,sing:SING2}));}catch(e){}}
+function perfUI(){const d=$('perfrow');if(!d)return;const items=[['band','🎸','Band',MUSOS.some(memOn)],['elma','🎤','Elma',memOn('elma')],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET],
+  ['lead','👑',(LEAD==='elma'?'Lead Elma':'Lead Jane'),!DUET,1],['sit','🪑','Duduk',SIT],['selma','🎙️','Elma ikut',SING2.elma],['sjane','🎙️','Jane ikut',SING2.jane]];
  if(!d.children.length)items.forEach(([id,em,lab])=>{const b=document.createElement('button');b.className='ab s';b.dataset.p=id;b.innerHTML=`<b>${em}</b><span></span>`;b.onclick=()=>{audio();perfTap(id);};d.appendChild(b);});
- items.forEach(([id,em,lab,on])=>{const b=d.querySelector(`[data-p="${id}"]`);b.querySelector('span').textContent=lab+(on?' ON':' OFF');b.classList.toggle('on',!!on);});}
+ items.forEach(([id,em,lab,on,plain])=>{const b=d.querySelector(`[data-p="${id}"]`);b.querySelector('span').textContent=plain?lab:lab+(on?' ON':' OFF');b.classList.toggle('on',!!on);});}
 function perfTap(id){if(id==='band'){if(MUSOS.some(memOn))MUSOS.forEach((k,i)=>memWalkOut(k,i));else{MUSOS.forEach((k,i)=>memWalkIn(k,i));SHOW.on=true;showUI();}}
  else if(id==='elma'){if(memOn('elma'))memWalkOut('elma');else{memWalkIn('elma');SHOW.on=true;showUI();}}
  else if(id==='jane'){JG&&JG.st!=='walkout'?jLeave():jEnter();}
  else if(id==='duet'){DUET=!DUET;try{localStorage.setItem('darlDuet',DUET?'1':'0');}catch(e){}}
+ else if(id==='lead'){if(DUET){DUET=false;try{localStorage.setItem('darlDuet','0');}catch(e){}}else LEAD=LEAD==='elma'?'jane':'elma';seatSave();}
+ else if(id==='sit'){SIT=!SIT;seatSave();}
+ else if(id==='selma'||id==='sjane'){const k=id==='selma'?'elma':'jane';SING2[k]=!SING2[k];seatSave();}
  setTimeout(perfUI,50);}
 setInterval(perfUI,700);
 function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;ORDER_OUT.forEach((k,i)=>{const w=WK[k];if(w.st==='out')return;if(w.st==='roam'){w.st='bye';w.a=0;w.t=-i*.45;BUB[k]=null;return;}w.st='leave';w.t=-i*.45;});showUI();}
@@ -871,8 +878,28 @@ function drawCrewOne(k){const c=CRW[k];if(!c||!c.st)return;const [y,s0]=crewYS(c
 // ================= GUEST PERFORMER: Jane (StageCollab) =================
 let JG=null;
 const EX0=540,DUO=90;   // centre spot; with a guest the pair shares the centre
-const JANE_SPOT=()=>memIn('elma')?EX0+DUO:EX0;
-function jLayout(dt){const e=jRef();const want=JG&&JG.st!=='walkout'?EX0-DUO:EX0;const d=want-e.x;if(Math.abs(d)<.5){e.x=want;return;}e.x+=d*Math.min(1,dt*3.2);}
+const STX={elma:405,jane:675};   // side stools: Elma left of centre, Jane right
+const janeHere=()=>!!(JG&&JG.st!=='walkout');
+const elmaSide=()=>janeHere()&&!DUET&&LEAD==='jane';            // Elma rests on her stool while Jane leads
+const janeSide=()=>memIn('elma')&&!DUET&&LEAD==='elma';          // Jane rests on her stool while Elma leads
+const JANE_SPOT=()=>!memIn('elma')?EX0:DUET?EX0+DUO:LEAD==='elma'?STX.jane:EX0;
+function jLayout(dt){const e=jRef();const want=!janeHere()?EX0:DUET?EX0-DUO:LEAD==='jane'?STX.elma:EX0;const d=want-e.x;
+ if(Math.abs(d)<.5||!memIn('elma')){e.x=want;e._walk=0;return;}
+ const sp=WSPD*.55*dt;e._walk=1;e._dir=Math.sign(d);e._ph=(e._ph||0)+dt*6.5;if(Math.abs(d)<=sp){e.x=want;e._walk=0;}else e.x+=Math.sign(d)*sp;}
+// ---- stool frames (sheets: st_* sitting, ss_* sitting with a handheld mic) ----
+const VIS=/^m[0A-Z]$/;
+function mouthNow(){const f=ST.elma&&ST.elma.f;return VIS.test(f||'')?f:(f==='sing'?'mA':'m0');}
+const STOOLACT={fl_reach:'st_reach',fl_hug:'st_hug',fl_smell:'st_smell',fl_give:'st_up',heart:'st_heart',emo:'st_heart',clap:'st_c',wave:'st_cheer',wwave:'st_cheer',
+ reach:'st_cheer',point:'st_look',wpoint:'st_look',wjump:'st_cheer',peace:'st_cheer',bye:'st_cheer',bow:'st_look',thanks:'st_look'};
+function seatFrame(act,flw,singing,lead){
+ if(act){let s=STOOLACT[act];if(s==='st_c')s=Math.floor(clk()*5)%2?'st_c1':'st_c2';if(s)return s;}
+ if(flw)return Math.floor(clk()/((P.playing&&P.beat)||.8)/2)%2?'st_hold':'st_hold2';
+ if(singing)return 'ss_'+mouthNow();
+ if(lead)return 'ss_m0';
+ if(P.playing){if(clk()%11>8.5)return 'st_look';return ['st_swL','st_idle','st_swR','st_idle'][Math.floor(clk()/(P.beat||.6))%4];}
+ return 'st_idle';}
+function drawStool(x){const m=jRef(),meta=META.elma&&META.elma.stool,img=spr('elma','stool');if(!meta||!img||!img.naturalWidth)return;
+ ctx.save();ctx.translate(x,m.y);ctx.scale(m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
 function jRef(){return BAND.find(b=>b.k==='elma');}
 function jEnter(){if(JG&&JG.st!=='walkout')return;const e=jRef();JG={x:W+130,y:e.y,s:e.s,tx:JANE_SPOT(),st:'walkin',dir:-1,ph:0,act:null,duet:JG?JG.duet:true,bob:0};jUI();}
 function jLeave(){if(!JG)return;JG.act=null;JG.st='walkout';JG.tx=W+150;jUI();}
@@ -884,8 +911,12 @@ function jStep(dt){jLayout(dt);const J=JG;if(!J)return;
   if(Math.abs(d)<=sp){J.x=J.tx;if(J.st==='walkout'){JG=null;jUI();return;}J.st='in';if(!J.shift)J.act={f:'wwave',until:clk()+1.6};J.shift=false;}else J.x+=Math.sign(d)*sp;}
  J.bob=P.playing&&P.beat?Math.abs(Math.sin(clk()/P.beat*Math.PI)):Math.abs(Math.sin(clk()*1.4))*.35;}
 function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.floor(J.ph)%4];
+ const side=janeSide(),seatL=SIT&&!side;
+ if(side||seatL){const act=J.act&&J.act.until>clk()?J.act.f:null;if(!act)J.act=null;
+  if(act==='reach')return 'ss_mA';
+  return seatFrame(act,false,side?SING2.jane&&P.playing:P.playing&&(DUET||!memOn('elma')||LEAD==='jane'),!side);}
  if(J.act&&J.act.until>clk())return J.act.f;J.act=null;
- if(P.playing&&(DUET||!memOn('elma'))){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
+ if(P.playing&&(DUET||!memOn('elma')||LEAD==='jane')){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
  return 'm0';}   // resting at her own mic stand
 function drawJane(){const J=JG;if(!J||!META.jane)return;const f=jFrame(),meta=META.jane[f],img=spr('jane',f);if(!meta||!img)return;
  const walking=f[0]==='w'&&f.length===2,s0=J.s,bob=walking?Math.abs(Math.sin(J.ph*Math.PI/2))*4:J.bob*J.bob*4;
@@ -900,7 +931,10 @@ function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.f
  const t=g.querySelector('[data-j="tog"]');const on=JG&&JG.st!=='walkout';
  t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);perfUI();}
 function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
- for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);
+ const e=jRef();if(elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
+ if(janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
+ L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
 function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
  for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;
   if(bubbles){const b=BUB[k];if(b&&b.until>now){const [cy0,cs0]=crewYS(c);let by=cy0-275*cs0;ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);
@@ -958,7 +992,7 @@ function drawWalker(m,f,dir,alpha){const meta=META[m.k]&&META[m.k][f],img=spr(m.
 // instruments stay on stage: drum kit, keyboard and the classic mic are separate props, hidden only while the
 // member's performance sprite (which already contains the instrument) is fully shown
 const PROPIMG={};function propOf(k){const P=META.props;if(!P)return null;for(const n in P)if(P[n].k===k){if(!PROPIMG[n]){const im=new Image();im.src='/stage/spr/prop_'+n+'.webp';PROPIMG[n]=im;}return [P[n],PROPIMG[n]];}return null;}
-function drawProp(m,alpha){if(alpha<=0.01)return;if(m.k==='elma'&&JG&&JG.st!=='walkout')return;   // Jane brings her own mic stand
+function drawProp(m,alpha){if(alpha<=0.01)return;if(m.k==='elma'&&(JG&&JG.st!=='walkout'||SIT||m._walk))return;   // Jane brings her own mic stand
  const pr=propOf(m.k);if(!pr)return;const [P,img]=pr;if(!img.complete||!img.naturalWidth)return;
  ctx.save();ctx.globalAlpha=alpha;ctx.translate(m.x,m.y);ctx.scale(m.flip?-m.s:m.s,m.s);ctx.drawImage(img,P.x,P.y,P.w,P.h);ctx.restore();}
 function drawMember(m,I,pulse){const w=WK[m.k];
@@ -979,7 +1013,14 @@ function drawMemberInner(m,I,pulse){const w=WK[m.k];
 const FLMOUTH={m0:1,mA:1,mE:1,mI:1,mO:1,mU:1,mM:1,mF:1};
 function flFrame(f){if(/^fl_/.test(f))return f;if(FLMOUTH[f])return 'fl_'+f;if(f==='sing')return 'fl_mA';if(f==='reach')return 'fl_give';if(f==='heart'||f==='emo'||f==='clap'||f==='bow')return 'fl_hug';return 'fl_m0';}
 function drawPerf(m,I,pulse,alpha){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&s.pri>0){s.pri=0;}
- if(m.k==='elma'&&FL.elma>0&&META.elma.fl_m0)f=flFrame(f);
+ if(m.k==='elma'){
+  if(m._walk&&META.elma.w1){const wf=['w1','w2','w3','w2'][Math.floor(m._ph||0)%4],meta=META.elma[wf],img=spr('elma',wf),bob=Math.abs(Math.sin((m._ph||0)*Math.PI/2))*5;
+   if(meta&&img){ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(m.x,m.y-2,60*m.s,11*m.s,0,0,7);ctx.fill();
+    ctx.translate(m.x,m.y-bob);ctx.scale((m._dir<0?-1:1)*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}return;}
+  const side=elmaSide(),seatL=SIT&&!side;
+  if((side||seatL)&&META.elma.st_idle){const act=s.pri>0&&s.until>clk()&&!VIS.test(s.f)&&s.f!=='sing'?s.f:null;
+   f=seatFrame(act,FL.elma>0,side?SING2.elma&&P.playing:P.playing,!side);}
+  else if(FL.elma>0&&META.elma.fl_m0)f=flFrame(f);}
  ctx.save();ctx.globalAlpha=alpha;
  const meta=META[m.k]&&META[m.k][f]?META[m.k][f]:META[m.k][m.base],img=spr(m.k,META[m.k][f]?f:m.base);if(!meta||!img){ctx.restore();return;}
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(.1+.16*I+.14*pulse)*alpha;const pg=ctx.createRadialGradient(m.x,m.y,6,m.x,m.y,170*m.s);pg.addColorStop(0,'#ffd9a0');pg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=pg;ctx.fillRect(m.x-200,m.y-90,400,150);ctx.restore();
