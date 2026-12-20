@@ -28,6 +28,11 @@
 #mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
 #mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
+#dlbox{flex:none;background:#120d1f;border-top:1px solid #ffd23f55;padding:8px 12px 10px}
+#dlbox .dlrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#dlbox a.dl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none;padding:8px 10px;text-align:left}
+#dlbox a.dl span{font-size:13px;font-weight:700}#dlbox a.dl small{font-size:10.5px;opacity:.65;line-height:1.25}
+#dlbox .dlnote{font-size:10.5px;opacity:.55;margin-top:5px}
 #queue{flex:none;max-height:34vh;display:flex;flex-direction:column;background:#120d1f;border-top:1px solid #ffd23f55;padding:8px 12px 10px}
 #qList{overflow:auto;display:flex;flex-direction:column;gap:3px;min-height:34px}
 .qi{display:flex;align-items:center;gap:6px;background:#ffffff10;border:1px solid #ffffff1a;border-radius:8px;padding:6px 8px;font-size:12.5px;cursor:grab;flex-shrink:0;user-select:none}
@@ -157,6 +162,10 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 </div>
 <div id="queue"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⏭️ LAGU SETERUSNYA (<span id="qN">0</span>)</b><button class="btn" id="qClr" style="margin:0;padding:3px 8px;font-size:11px" title="Kosongkan giliran">🗑 Kosong</button></div>
  <div id="qList"></div></div>
+<div id="dlbox"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⬇️ DOWNLOAD</b>
+ <div class="dlrow"><a class="btn dl" id="dlStage" href="/stage/dl/DARL-Stage.zip" download><span>🖥️ Stage (app PC)</span><small>Buka stage dalam tetingkap sendiri</small></a>
+ <a class="btn dl" href="/stage/dl/DARL-Choreo-Maker.zip" download><span>🎼 DARL Choreo Maker</span><small>Proses lagu jadi koreografi (.json)</small></a></div>
+ <div class="dlnote">Untuk PC Windows. Unzip, kemudian baca "BACA SAYA.txt".</div></div>
 </div>
 <script>
 // ================= mode: DARL stage (/stage) or Jane's own stage (/collab/jane) =================
@@ -173,6 +182,7 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
  for(const id of ['elmavol','voicevol']){const r=q(id)&&q(id).closest('.ch');if(r){r.style.display='none';if(r.nextElementSibling)r.nextElementSibling.style.display='none';}}
  const tm=[...document.querySelectorAll('#lp h3')].find(h=>h.textContent.includes('TETAMU'));if(tm)tm.textContent='💗 JANE';
  document.querySelectorAll('a[href="/stage/logout"]').forEach(a=>a.href='/collab/jane/logout');
+ {const a=q('dlStage');if(a){a.href='/stage/dl/JANE-Stage.zip';a.querySelector('span').textContent='🖥️ Stage Jane (app PC)';}}
  // LED name box
  if(h2){const w=document.createElement('div');w.style.cssText='margin:6px 0';w.innerHTML='<input id="ledname" maxlength="14" placeholder="Nama di LED (cth: JANE)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #ff6fae88;background:#00000066;color:#fff;font-size:14px">';
   h2.after(w);const inp=w.firstChild;inp.value=LEDNAME;inp.oninput=()=>{LEDNAME=inp.value.trim()||'JANE';try{localStorage.setItem('ledName',LEDNAME);}catch(e){}DL=null;};}
