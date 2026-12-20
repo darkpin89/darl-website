@@ -5,9 +5,60 @@ import { DurableObject } from "cloudflare:workers";
 import { Accounts, AccEnv } from "./accounts";
 export { Accounts };
 
-interface Env extends AccEnv { ROOMS: DurableObjectNamespace<Room>; ACCOUNTS: DurableObjectNamespace<Accounts> }
+interface Env extends AccEnv { ROOMS: DurableObjectNamespace<Room>; ACCOUNTS: DurableObjectNamespace<Accounts>; SONGS?: R2Bucket; SONG_SECRET?: string }
 type Role = "host" | "guest";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)*(langkahsuka\.art|vercel\.app)$/i;
+
+// ---- LIVE Stage song cloud (R2): private, only for stages that are logged in on darl.langkahsuka.art ----
+// The website hands a logged-in stage a short-lived token: base64url({o:"darl"|"jane",exp}) + "." + hex HMAC-SHA256(SONG_SECRET).
+// Each stage may upload / delete only its own folder ("darl" or "jane"); both may read both (for collab).
+const enc = new TextEncoder();
+async function songAuth(req: Request, env: Env): Promise<{ o: string } | null> {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const [p, sig] = t.split(".");
+  if (!p || !sig || !env.SONG_SECRET) return null;
+  const key = await crypto.subtle.importKey("raw", enc.encode(env.SONG_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const mac = new Uint8Array((sig.match(/../g) || []).map((h) => parseInt(h, 16)));
+  if (mac.length !== 32 || !(await crypto.subtle.verify("HMAC", key, mac, enc.encode(p)))) return null;
+  try {
+    const j = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/")));
+    if (!/^(darl|jane)$/.test(j.o) || !(j.exp > Date.now() / 1000)) return null;
+    return { o: j.o };
+  } catch { return null; }
+}
+async function songs(req: Request, env: Env, o: string, id: string | undefined, ext: string | undefined, cors: Record<string, string>): Promise<Response> {
+  const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...cors, "content-type": "application/json" } });
+  if (!env.SONGS || !env.SONG_SECRET) return json({ error: "song cloud not set up" }, 503);
+  const who = await songAuth(req, env);
+  if (!who) return json({ error: "unauthorized" }, 401);
+  if (!id) {   // list my / their songs
+    const out: { id: string; t: string; size: number; at: number }[] = [];
+    let cursor: string | undefined;
+    do {
+      const r = await env.SONGS.list({ prefix: o + "/", cursor, include: ["customMetadata"] });
+      for (const ob of r.objects) if (ob.key.endsWith(".mp3")) out.push({ id: ob.key.slice(o.length + 1, -4), t: ob.customMetadata?.t || "", size: ob.size, at: ob.uploaded.getTime() });
+      cursor = r.truncated ? r.cursor : undefined;
+    } while (cursor);
+    return json({ songs: out });
+  }
+  const key = `${o}/${id}.${ext}`;
+  if (req.method === "GET") {
+    const obj = await env.SONGS.get(key);
+    if (!obj) return json({ error: "not found" }, 404);
+    return new Response(obj.body, { headers: { ...cors, "content-type": ext === "mp3" ? "audio/mpeg" : "application/json", "cache-control": "private, max-age=3600" } });
+  }
+  if (who.o !== o) return json({ error: "forbidden" }, 403);
+  if (req.method === "PUT") {
+    const body = await req.arrayBuffer();
+    if (!body.byteLength || body.byteLength > 60e6) return json({ error: "bad size" }, 413);
+    let t = "";
+    try { t = decodeURIComponent(req.headers.get("x-title") || "").slice(0, 120); } catch { /* */ }
+    await env.SONGS.put(key, body, { httpMetadata: { contentType: ext === "mp3" ? "audio/mpeg" : "application/json" }, customMetadata: { t } });
+    return json({ ok: true, size: body.byteLength });
+  }
+  if (req.method === "DELETE") { await env.SONGS.delete([`${o}/${id}.mp3`, `${o}/${id}.json`]); return json({ ok: true }); }
+  return json({ error: "method" }, 405);
+}
 
 export class Room extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
@@ -61,6 +112,14 @@ export default {
       const out = new Response(r.body, r);
       for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
       return out;
+    }
+    const sm = url.pathname.match(/^\/songs\/(darl|jane)\/(?:([a-z0-9][a-z0-9_-]{0,79})\.(mp3|json))?$/);
+    if (sm) {
+      const origin = req.headers.get("Origin") || "";
+      const cors: Record<string, string> = ALLOWED.test(origin) ? { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization,content-type,x-title", "access-control-allow-methods": "GET,PUT,DELETE,OPTIONS", "access-control-max-age": "86400", vary: "Origin" } : {};
+      if (req.method === "OPTIONS") return new Response(null, { status: ALLOWED.test(origin) ? 204 : 403, headers: cors });
+      if (!ALLOWED.test(origin)) return new Response("Forbidden", { status: 403 });
+      return songs(req, env, sm[1], sm[2], sm[3], cors);
     }
     const m = url.pathname.match(/^\/room\/(\d{4}|r[a-z0-9]{6})$/);
     if (!m) return new Response("DARL Fighter relay OK", { headers: { "content-type": "text/plain" } });

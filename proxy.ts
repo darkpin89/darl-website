@@ -24,7 +24,7 @@ button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;font-
 const JCOOKIE = "darl_jane";
 const jTokenFor = (pw: string) => createHmac("sha256", pw).update("darl-jane-stage-v1").digest("hex");
 // files of the DARL stage that Jane's stage also needs (sprites, crowd sounds, lo-fi radio)
-const SHARED = /^\/stage\/(spr\/[\w.-]+\.(webp|json)|dl\/(DARL-Choreo-Maker|JANE-Stage)\.zip|music\/(applause|cheer|bgm-radio)\.mp3)$/;
+const SHARED = /^\/stage\/(spr\/[\w.-]+\.(webp|json)|dl\/(DARL-Choreo-Maker|JANE-Stage)\.zip|lame\.min\.js|music\/(applause|cheer|bgm-radio)\.mp3)$/;
 const janeOk = (req: NextRequest) => {
   const jpw = process.env.JANE_STAGE_PASSWORD;
   return !!jpw && same(req.cookies.get(JCOOKIE)?.value || "", jTokenFor(jpw));
@@ -53,6 +53,7 @@ async function janeStage(req: NextRequest, path: string) {
 <form method="post" action="/collab/jane/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
   }
   if (!janeOk(req)) return NextResponse.redirect(new URL("/collab/jane/login", req.url));
+  if (path === "/collab/jane/songtoken") return NextResponse.next();
   if (path !== "/collab/jane" && path !== "/collab/jane/") return new NextResponse("Not found", { status: 404 });
   const r = NextResponse.rewrite(new URL("/stage/index.html", req.url));
   r.headers.set("cache-control", "private, no-store");

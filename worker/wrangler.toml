@@ -20,3 +20,8 @@ new_sqlite_classes = ["Accounts"]
 
 [vars]
 GOOGLE_CLIENT_ID = "487293846937-9a301j7e3ob7noi462juoepkr092kfdb.apps.googleusercontent.com"
+
+# LIVE Stage song cloud (private). Create the bucket once in the Cloudflare dashboard: R2 -> Create bucket -> darl-songs
+[[r2_buckets]]
+binding = "SONGS"
+bucket_name = "darl-songs"

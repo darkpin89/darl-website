@@ -138,6 +138,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <button class="btn g" id="drefresh" style="display:none;width:100%;margin-top:4px">🔄 REFRESH FOLDER (lagu baharu)</button>
   <div id="dmsg" class="small"></div>
   <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 SATU LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
+  <button class="btn" id="cloudUp" style="display:block;width:100%;margin-top:6px">☁️ UPLOAD LAGU KE CLOUD</button>
+  <div class="small" id="cloudSt" style="margin-top:4px;opacity:.8">Cloud peribadi untuk collab. Lagu WAV ditukar ke MP3 secara automatik; fail di PC tak berubah.</div>
   <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
   <h3>SUSUN ATUR PENTAS</h3>
@@ -181,6 +183,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 const JM=location.pathname.startsWith('/collab/');
 if(JM){const SP=Storage.prototype,g=SP.getItem,st=SP.setItem,rm=SP.removeItem;   // Jane's settings never mix with DARL's on the same browser
  SP.getItem=function(k){return g.call(this,'jane:'+k);};SP.setItem=function(k,v){return st.call(this,'jane:'+k,v);};SP.removeItem=function(k){return rm.call(this,'jane:'+k);};}
+var CLOUD={tok:null,exp:0,list:{darl:new Map(),jane:new Map()},busy:false,ok:null};   // song cloud (see SONG CLOUD below)
 var CO={ws:null,role:null,code:'',peer:false,want:false,retry:null,err:'',other:''};   // collab link (see COLLAB below)
 let LEDNAME=JM?'JANE':'DARL';if(JM){try{LEDNAME=localStorage.getItem('ledName')||'JANE';}catch(e){}}
 if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getElementById(id);
@@ -1311,7 +1314,7 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
  let C=null;if(S.getJson){try{C=JSON.parse(await (await S.getJson()).text());}catch(e){C=null;}}if(!C)C=analyzeLocal(buf);return {buf,C};}
 
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}${cloudHas(s.t)?' ☁️':''}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
  const a=document.createElement('button');a.className='btn qadd'+(QUEUE.some(x=>qO(x)===QME&&qT(x)===s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
 // ================= NEXT-SONG QUEUE (drag to reorder) =================
 const qList=()=>QUEUE.map(x=>({t:qT(x),o:qO(x)}));
@@ -1492,7 +1495,7 @@ function coHello(){coSend({c:'p',name:LEDNAME,el:memOn('elma'),jn:!!(JG&&JG.st!=
 CO.songs={};CO.dl=null;
 function u8b64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
 function curSongId(){const S=SONGS[P.i];return S&&P.buf?S.k+'|'+Math.round(P.buf.duration*10):'';}
-function coSongStart(){const S=SONGS[P.i];if(!S)return;const id=curSongId();CO.songs[id]=S;coSend({c:'song',id,t:S.t,pos:songT(),own:MYS});
+function coSongStart(){const S=SONGS[P.i];if(!S)return;const id=curSongId();CO.songs[id]=S;coSend({c:'song',id,t:S.t,pos:songT(),own:MYS,cl:cloudHas(S.t)?{o:QME,id:slug(S.t)}:null});
  if(!DUET&&LEAD!==MYS){LEAD=MYS;seatSave();coCfg();perfUI();}}   // the owner's singer leads her own songs
 async function rawFor(S){if(S.dir)return (await S.getFile()).arrayBuffer();
  if(S.local){const c=P.cache[S.k];if(c&&c.file)return c.file.arrayBuffer();throw new Error('fail lagu tiada — pilih semula lagu ini dengan SATU LAGU DARI PC');}
@@ -1521,7 +1524,8 @@ function coFollow(pos){if(!P.peer)return;RMT=true;try{
 function coCfg(){if(CO.peer)coSend({c:'cfg',DUET,LEAD,SIT,SING2});}
 function coRecv(m){
  if(m.c==='ev'&&m.ev){evIn(m.ev,true);return;}
- if(m.c==='song'){if(P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+coLag());else if(!CO.dl||CO.dl.id!==m.id){CO.dl={id:m.id,t:String(m.t||'Lagu').slice(0,60),got:{},n:{},pc:0};coSend({c:'need',id:m.id});coUI();}return;}
+ if(m.c==='song'){if(P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+coLag());else if(!CO.dl||CO.dl.id!==m.id){CO.dl={id:m.id,t:String(m.t||'Lagu').slice(0,60),got:{},n:{},pc:0};
+   if(m.cl&&/^(darl|jane)$/.test(m.cl.o))coCloudGet(m);else coSend({c:'need',id:m.id});coUI();}return;}
  if(m.c==='need'){coStream(m.id);return;}
  if(m.c==='pos?'){coSend({c:'pos',id:curSongId(),pos:songT(),playing:P.playing&&!P.remote});return;}
  if(m.c==='pos'){const rtt=(performance.now()-(CO.askT||performance.now()))/1000;if(m.playing&&P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+rtt/2);return;}
@@ -1559,7 +1563,7 @@ setInterval(()=>{if(CO.peer)coHello();else if(CO.ws&&CO.ws.readyState===1)CO.ws.
 setInterval(()=>{if(CO.peer&&P.playing&&!P.remote)coSend({c:'tk',id:curSongId(),pos:songT()});},3000);
 setInterval(()=>{if(CO.peer){coSend({c:'pi',t:performance.now()});const e=$('coPing');if(e&&CO.ping){const v=Math.round(CO.ping);e.textContent='ping '+v+' ms';e.style.color=v<150?'#5be38a':v<400?'#ffd23f':'#ff8a8a';}}},2000);
 function coUI(){const d=$('cobox');if(!d)return;
- CO.ping=CO.peer?CO.ping:0;const st=!CO.want?['OFF','']:CO.peer&&CO.up?['⬆️ Menghantar lagu "'+CO.up.t+'" '+CO.up.pc+'%','']:CO.peer&&CO.dl?['⬇️ Memuat lagu "'+CO.dl.t+'" '+(CO.dl.pc||0)+'%','']:CO.peer?['✓ Bersambung'+(CO.other?' dengan '+CO.other:''),'ok']:CO.err==='peer-unavailable'?['Bilik tak dijumpai — semak kod / DARL belum buka bilik','bad']:CO.err==='room-full'?['Bilik dah penuh','bad']:CO.err==='unavailable-id'?['Kod sedang digunakan — cuba lagi…','bad']:
+ CO.ping=CO.peer?CO.ping:0;const st=!CO.want?['OFF','']:CO.peer&&CO.dl&&CO.dl.cloud?['☁️ Memuat lagu "'+CO.dl.t+'" dari cloud…','']:CO.peer&&CO.up?['⬆️ Menghantar lagu "'+CO.up.t+'" '+CO.up.pc+'%','']:CO.peer&&CO.dl?['⬇️ Memuat lagu "'+CO.dl.t+'" '+(CO.dl.pc||0)+'%','']:CO.peer?['✓ Bersambung'+(CO.other?' dengan '+CO.other:''),'ok']:CO.err==='peer-unavailable'?['Bilik tak dijumpai — semak kod / DARL belum buka bilik','bad']:CO.err==='room-full'?['Bilik dah penuh','bad']:CO.err==='unavailable-id'?['Kod sedang digunakan — cuba lagi…','bad']:
   CO.ws&&CO.ws.readyState===1?[JM?'Menyambung…':'Menunggu '+'Jane sertai…','']:['Menyambung…',''];
  let h=`<div class="cot"><b>🤝 COLLAB</b><span class="cos ${st[1]}">${st[0]}</span></div>`+(CO.peer?`<div class="coh" id="coPing" style="opacity:1">ping …</div>`:'');
  if(!JM){h+=CO.want?`<div class="coc"><span class="code">${CO.code.toUpperCase()}</span><button class="btn" id="coX">Tutup collab</button></div><div class="coh">Beri kod ini kepada Jane. Dia masukkan di stage dia (bahagian COLLAB).</div>`
@@ -1573,6 +1577,51 @@ function coUI(){const d=$('cobox');if(!d)return;
  if(go)go.onclick=()=>{if(JM){const v=($('coIn').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==6){$('coIn').focus();return;}coOpen(v);}
   else{let c='';for(let i=0;i<6;i++)c+=CO_ABC[Math.floor(Math.random()*CO_ABC.length)];coOpen(c);}};
  const inp=$('coIn');if(inp)inp.onkeydown=e=>{if(e.key==='Enter')go.click();};}
+// ================= SONG CLOUD (private R2 behind the relay Worker) =================
+// "☁️ UPLOAD LAGU KE CLOUD" sends every song of this stage once (WAV/other → MP3 192 kbps, encoded in the browser) plus its
+// choreography. During collab the other stage then loads the song from the cloud instead of from this PC.
+function slug(t){return String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'lagu';}
+function cloudHas(t){return CLOUD.list[JM?'jane':'darl'].has(slug(t));}
+function cloudMsg(t,bad){const e=$('cloudSt');if(e){e.textContent=t;e.style.color=bad?'#ff8a8a':'';}}
+async function cloudTok(){if(CLOUD.tok&&CLOUD.exp-120>Date.now()/1000)return CLOUD.tok;const r=await fetch(JM?'/collab/jane/songtoken':'/stage/songtoken',{cache:'no-store'});
+ const j=await r.json().catch(()=>({}));if(!r.ok||!j.token)throw new Error(j.error||'token '+r.status);CLOUD.tok=j.token;CLOUD.exp=j.exp;return CLOUD.tok;}
+async function cloudFetch(path,opt={}){const t=await cloudTok();const r=await fetch(RELAY.replace(/\/$/,'')+path,Object.assign({},opt,{headers:Object.assign({authorization:'Bearer '+t},opt.headers||{})}));
+ if(r.status===503)throw new Error('cloud belum disediakan (R2 / SONG_SECRET)');return r;}
+async function cloudList(o){const r=await cloudFetch('/songs/'+o+'/');if(!r.ok)throw new Error('senarai cloud '+r.status);const j=await r.json();CLOUD.list[o]=new Map((j.songs||[]).map(x=>[x.id,x]));CLOUD.ok=true;return CLOUD.list[o];}
+let MP3W=null,MP3CB=null;
+async function mp3Encode(buf,onp){if(!MP3W){const lame=await (await fetch('/stage/lame.min.js')).text();
+  const src=lame+`;onmessage=e=>{const {L,R,sr,kbps}=e.data;const enc=new lamejs.Mp3Encoder(R?2:1,sr,kbps);const n=L.length,blk=1152*24,out=[];
+   const toI=(f,a,b)=>{const o=new Int16Array(b-a);for(let i=a;i<b;i++){let v=f[i];v=v<-1?-1:v>1?1:v;o[i-a]=v<0?v*32768:v*32767;}return o;};
+   for(let i=0,k=0;i<n;i+=blk,k++){const b=Math.min(n,i+blk);const d=R?enc.encodeBuffer(toI(L,i,b),toI(R,i,b)):enc.encodeBuffer(toI(L,i,b));if(d.length)out.push(new Uint8Array(d));if(k%20===0)postMessage({p:i/n});}
+   const f=enc.flush();if(f.length)out.push(new Uint8Array(f));postMessage({done:new Blob(out,{type:'audio/mpeg'})});};`;
+  MP3W=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));MP3W.onmessage=e=>MP3CB&&MP3CB(e.data);}
+ return new Promise((res,rej)=>{MP3CB=d=>{if(d.done){MP3CB=null;res(d.done);}else onp&&onp(d.p);};MP3W.onerror=e=>{MP3CB=null;rej(new Error('MP3: '+(e.message||'ralat')));};
+  const L=buf.getChannelData(0).slice(),R=buf.numberOfChannels>1?buf.getChannelData(1).slice():null;
+  MP3W.postMessage({L,R,sr:buf.sampleRate,kbps:192},R?[L.buffer,R.buffer]:[L.buffer]);});}
+const isMp3=u=>(u[0]===0x49&&u[1]===0x44&&u[2]===0x33)||(u[0]===0xff&&(u[1]&0xe0)===0xe0);
+async function choreoFor(S,getBuf){if(S.dir&&S.getJson){try{return JSON.parse(await (await S.getJson()).text());}catch(e){}}
+ if(!S.dir&&!S.local){try{const r=await fetch('/stage/choreo/'+S.k+'.json');if(r.ok)return await r.json();}catch(e){}}
+ const c=P.cache[S.k];if(c&&c.C)return cSer(c.C);return cSer(analyzeLocal(await getBuf()));}
+async function cloudUploadAll(){if(CLOUD.busy)return;CLOUD.busy=true;const btn=$('cloudUp');btn.disabled=true;
+ try{cloudMsg('☁️ Menyemak cloud…');await cloudList(QME);const todo=SONGS.filter(S=>!cloudHas(S.t));
+  if(!todo.length){cloudMsg('☁️ Semua '+SONGS.length+' lagu dah ada dalam cloud.');return;}
+  let done=0;for(const S of todo){const tag='☁️ '+(done+1)+'/'+todo.length+' "'+S.t+'" — ';cloudMsg(tag+'membaca…');
+   const raw=new Uint8Array(await rawFor(S));let buf=null;const getBuf=async()=>buf||(buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(raw.slice().buffer,res,rej);if(p&&p.then)p.then(res,rej);}));
+   const C=await choreoFor(S,getBuf);
+   let mp3;if(isMp3(raw))mp3=new Blob([raw],{type:'audio/mpeg'});else{cloudMsg(tag+'menukar ke MP3…');mp3=await mp3Encode(await getBuf(),p=>cloudMsg(tag+'menukar ke MP3 '+Math.round(p*100)+'%'));}
+   buf=null;cloudMsg(tag+'upload '+(mp3.size/1e6).toFixed(1)+' MB…');const id=slug(S.t),h={'x-title':encodeURIComponent(S.t)};
+   let r=await cloudFetch('/songs/'+QME+'/'+id+'.json',{method:'PUT',headers:Object.assign({'content-type':'application/json'},h),body:JSON.stringify(C)});if(!r.ok)throw new Error('upload koreografi '+r.status);
+   r=await cloudFetch('/songs/'+QME+'/'+id+'.mp3',{method:'PUT',headers:Object.assign({'content-type':'audio/mpeg'},h),body:mp3});if(!r.ok)throw new Error('upload lagu '+r.status);
+   CLOUD.list[QME].set(id,{id,t:S.t,size:mp3.size});done++;renderSongs();}
+  cloudMsg('☁️ Siap: '+done+' lagu di-upload. Jumlah dalam cloud: '+CLOUD.list[QME].size+'.');
+ }catch(e){console.warn('cloud',e);cloudMsg('❌ Cloud: '+(e.message||e),true);}finally{CLOUD.busy=false;btn.disabled=false;}}
+$('cloudUp').onclick=()=>{audio();cloudUploadAll();};
+async function coCloudGet(m){CO.dl.cloud=true;coUI();
+ try{const [ra,rc]=await Promise.all([cloudFetch('/songs/'+m.cl.o+'/'+m.cl.id+'.mp3'),cloudFetch('/songs/'+m.cl.o+'/'+m.cl.id+'.json')]);if(!ra.ok||!rc.ok)throw new Error('cloud '+ra.status+'/'+rc.status);
+  const ab=await ra.arrayBuffer(),C=await rc.json();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
+  if(!CO.dl||CO.dl.id!==m.id)return;P.peer={id:m.id,t:CO.dl.t,buf,C};CO.dl=null;CO.note='';coUI();CO.askT=performance.now();coSend({c:'pos?'});}
+ catch(e){console.warn('cloud get',e);if(CO.dl&&CO.dl.id===m.id){CO.dl.cloud=false;coSend({c:'need',id:m.id});coUI();}}}   // fall back to sending from the other PC
+setTimeout(()=>cloudList(QME).then(()=>{renderSongs();cloudMsg('☁️ Cloud: '+CLOUD.list[QME].size+' lagu. Tekan untuk upload lagu baru.');}).catch(e=>{CLOUD.ok=false;if(/belum disediakan|SONG_SECRET/.test(e.message))cloudMsg('☁️ Cloud belum disediakan.');}),2500);
 try{const o=JSON.parse(localStorage.getItem('coState')||'{}');if(o.code){CO.code=o.code;CO.role=JM?'guest':'host';}if(o.want&&o.code){CO.want=true;setTimeout(coConnect,1200);}}catch(e){}
 coUI();
 (async()=>{try{document.fonts&&await Promise.race([document.fonts.load('44px "Lilita One"'),new Promise(r=>setTimeout(r,2500))]);}catch(e){}fit();renderSongs();ppUI();await loadSprites();$('load').remove();requestAnimationFrame(loop);if(SONGS.length)loadSong(0).catch(()=>{});})();
