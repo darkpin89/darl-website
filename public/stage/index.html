@@ -524,10 +524,12 @@ function rcFind(id){id=id.replace(/^@/,'').trim().toLowerCase();if(!id)return nu
  for(const c of RC.list)if(String(c.u.id).toLowerCase()===id||String(c.u.name||'').toLowerCase()===id)return {u:c.u,q:c.text};
  for(const u of USERS.values())if(String(u.id).toLowerCase()===id||String(u.name||'').toLowerCase()===id)return {u,q:null};
  return {u:{id,name:id,col:'#7a5cff'},q:null};}
+function rcName(k){const w=RC_WHO.find(w=>w[0]===k);return w?w[1]:({jane:'Jane',elma:'Elma'}[k]||k);}
 function rcSend(){const t=$('rcTxt').value.trim();if(!t)return;const c=rcFind($('rcId').value);
  RC.cur={u:c&&c.u,q:c&&c.q,text:t,who:RC.who,t0:clk(),dur:Math.min(16,6+t.length*.09+(c&&c.q?2:0))};$('rcTxt').value='';$('rcId').value='';
  if(RC.who==='jane')jAct('wwave',1.6);else if(RC.who!=='darl'&&memIn(RC.who)&&!holding(RC.who,3)){const f=['wave','point','thumb','heart'].find(f=>META[RC.who]&&META[RC.who][f]);if(f)setF(RC.who,f,1.6,2);}
- if(c&&c.u)c.u.pop=performance.now();}
+ if(c&&c.u)c.u.pop=performance.now();
+ if(CO.peer)coSend({c:'rc',text:t,who:RC.who,q:c&&c.q||'',u:c&&c.u?{id:c.u.id,name:c.u.name,live:c.u.live}:null});}   // my reply bubble also shows on the other stage
 function wrapLines(text,font,maxW,maxL){ctx.font=font;const words=text.split(/\s+/);const lines=[];let cur='';
  for(const w of words){const tst=cur?cur+' '+w:w;if(ctx.measureText(tst).width<=maxW)cur=tst;else{if(cur)lines.push(cur);cur=w;while(ctx.measureText(cur).width>maxW&&cur.length>1){let i=cur.length;while(i>1&&ctx.measureText(cur.slice(0,i)).width>maxW)i--;lines.push(cur.slice(0,i));cur=cur.slice(i);}}}
  if(cur)lines.push(cur);if(lines.length>maxL){lines.length=maxL;lines[maxL-1]=lines[maxL-1].replace(/.{0,2}$/,'')+'…';}return lines;}
@@ -540,7 +542,7 @@ function drawReply(){const R0=RC.cur;if(!R0)return;const now=clk(),age=now-R0.t0
  // shrink the bubble to fit its text
  const mw=(lines,font)=>{ctx.font=font;return Math.max(0,...lines.map(l=>ctx.measureText(l).width));};
  let need=mw(tl,tF);if(ql.length)need=Math.max(need,mw(ql,qF)+34);if(R0.u){ctx.font=nF;need=Math.max(need,ctx.measureText('@'+String(R0.u.id||R0.u.name||'').slice(0,20)).width+34);}
- if(R0.who!=='darl'){ctx.font='700 15px system-ui';need=Math.max(need,ctx.measureText('— '+RC_WHO.find(w=>w[0]===R0.who)[1]).width);}
+ if(R0.who!=='darl'){ctx.font='700 15px system-ui';need=Math.max(need,ctx.measureText('— '+rcName(R0.who)).width);}
  const W0=Math.min(WMAX,Math.max(150,Math.ceil(need)+pad*2));
  const H0=pad+(R0.u?26:0)+ql.length*23+(ql.length?10:0)+tl.length*33+pad+(R0.who!=='darl'?20:0);
  const yTop=stageAbs(L.yB)-H0-150;   // in the gap between keyboard and drums, under the LED
@@ -558,7 +560,7 @@ function drawReply(){const R0=RC.cur;if(!R0)return;const now=clk(),age=now-R0.t0
   ctx.font=nF;ctx.fillStyle='#b0306a';ctx.fillText('@'+String(R0.u.id||R0.u.name||'').slice(0,20),x+pad+34,yy+3);yy+=26;}
  ctx.font=qF;ctx.fillStyle='#6b6070';for(const l of ql){ctx.fillText(l,x+pad+34,yy);yy+=23;}if(ql.length){ctx.fillStyle='#e6dccb';ctx.fillRect(x+pad,yy+3,W0-pad*2,2);yy+=10;}
  ctx.font=tF;ctx.fillStyle='#1e1428';for(const l of tl){ctx.fillText(l,x+pad,yy);yy+=33;}
- if(R0.who!=='darl'){ctx.font='700 15px system-ui';ctx.fillStyle='#a07a10';ctx.textAlign='right';ctx.fillText('— '+RC_WHO.find(w=>w[0]===R0.who)[1],x+W0-pad,yy+2);}
+ if(R0.who!=='darl'){ctx.font='700 15px system-ui';ctx.fillStyle='#a07a10';ctx.textAlign='right';ctx.fillText('— '+rcName(R0.who),x+W0-pad,yy+2);}
  ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 // ================= SOCIABUZZ: supports are held, then MC Leychi announces them (with voice) after the song =================
 const SB={hist:[],q:[],seen:[],busy:false,cur:null,force:false,ready:null,last:0,next:0};try{SB.q=JSON.parse(localStorage.getItem('darlSBq')||'[]');SB.seen=JSON.parse(localStorage.getItem('darlSBseen')||'[]');SB.hist=JSON.parse(localStorage.getItem('darlSBhist')||'[]');}catch(e){}
@@ -1532,6 +1534,9 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='rc'&&m.text){const text=String(m.text).slice(0,300),who=/^(elma|jane|padin|ard|mike|nat|darl)$/.test(m.who)?m.who:'darl';
+  let u=null;if(m.u&&m.u.id){u=USERS.get(String(m.u.id))||userOf({id:String(m.u.id),name:String(m.u.name||m.u.id).slice(0,30)});if(!u.live&&m.u.live)u.live=m.u.live;u.pop=performance.now();}
+  const q=String(m.q||'').slice(0,200);RC.cur={u,q,text,who,t0:clk(),dur:Math.min(16,6+text.length*.09+(q?2:0))};return;}
  if(m.c==='pi'){coSend({c:'po',t:m.t});return;}
  if(m.c==='tk'){if(P.remote&&P.playing&&P.peer&&P.peer.id===m.id&&!P.folGo){const want=(+m.pos||0)+coLag(),d=songT()-want;CO.drift=d;
    if(Math.abs(d)>.15&&performance.now()-(CO.lastFix||0)>2500){CO.lastFix=performance.now();coFollow(want);}}return;}
