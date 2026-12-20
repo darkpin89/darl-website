@@ -258,7 +258,17 @@ const clk=()=>performance.now()/1000;  // frame timers run on wall clock so reac
 const J_MAP={bow:'bow',heart:'heart',point:'wpoint',wave:'wwave',wwave:'wwave',thumb:'peace',clap:'clap',emo:'emo',reach:'reach',thanks:'thanks',peace:'peace',bye:'bye',
  fl_reach:'fl_reach',fl_hug:'fl_hug',fl_smell:'fl_smell',fl_give:'fl_give'};
 let RMT=false;   // true while applying a command that came from the other stage (collab)
-function setF(k,f,dur,pri=1){if(JM&&k==='elma'&&!RMT){if(J_MAP[f])jAct(J_MAP[f],dur);return;}const s=ST[k];const now=clk();if(s.until>now&&s.pri>pri)return;if(!META[k]||!META[k][f])return;s.f=f;s.until=now+dur;s.pri=pri;}
+// collab: every viewer event is played on both stages. EVR = this event came from the OTHER live; its singer ("elma" in the
+// gift code = the singer of the live the gift came from) reacts on her own stage, which forwards those moves here.
+let EVR=false;const MYS=JM?'jane':'elma',PEERS=JM?'elma':'jane';let EVW=MYS;
+const sgOn=w=>w==='jane'?!!(JG&&JG.st==='in'):memIn('elma');
+const sgX=w=>w==='jane'&&JG?JG.x:BAND.find(b=>b.k==='elma').x;
+function sAct(w,f,d,p){if(w===MYS)setF('elma',f,d,p);}
+function sSay(w,t,s){if(w===MYS)say('elma',t,s);}
+function sSeq(w,fr,st,p){if(w===MYS)seq('elma',fr,st,p);}
+function setF(k,f,dur,pri=1){if(EVR&&k==='elma')return;
+ if(JM&&CO.peer&&!RMT&&pri>=3&&MUSOS.includes(k))return;   // during collab the band's reactions come from the DARL stage
+ if(JM&&k==='elma'&&!RMT){if(J_MAP[f])jAct(J_MAP[f],dur);return;}const s=ST[k];const now=clk();if(s.until>now&&s.pri>pri)return;if(!META[k]||!META[k][f])return;s.f=f;s.until=now+dur;s.pri=pri;}
 function holding(k,pri=1){const s=ST[k];return s.until>clk()&&s.pri>=pri;}
 // ================= playback =================
 const P={i:0,buf:null,src:null,gain:null,startAt:0,off:0,playing:false,C:null,ptr:{},lastT:0,lastBeat:-1,vl:null,vv:null,ended:false,loading:false,cache:{}};
@@ -268,12 +278,15 @@ async function loadSong(i){const S=SONGS[i];if(!S)return;P.loading=true;renderSo
  if(!P.cache[S.k]&&S.dir){P.cache[S.k]=await loadDirSong(S);}
  if(!P.cache[S.k]){const [ab,C]=await Promise.all([fetch('/stage/music/'+S.k+'.mp3').then(r=>r.arrayBuffer()),fetch('/stage/choreo/'+S.k+'.json').then(r=>r.json())]);
   const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});P.cache[S.k]={buf,C};}
- stop();const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];P.i=i;P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
+ const {buf,C}=P.cache[S.k];for(const key in P.cache)if(key!==S.k&&key.startsWith('dir:'))delete P.cache[key];applySong(buf,C);P.i=i;P.remote=false;renderSongs();}
+function applySong(buf,C){stop();P.buf=buf;P.C=C;P.off=0;P.ptr={};P.lastT=0;P.lastBeat=-1;P.ended=false;P.vl=C.vlA||b64u8(C.vl);P.vv=C.vvA||b64u8(C.vv);
  P.beat=C.beats.length>1?(C.beats[C.beats.length-1]-C.beats[0])/(C.beats.length-1):.5;P.loading=false;
- for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}renderSongs();}
-function play(){if(!P.buf||P.playing)return;if(!SHOW.on&&!(JG&&JG.st!=='walkout')){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(bus('song'));}
- P.gain.gain.value=1;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();}
-function pause(){if(!P.playing)return;P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
+ for(const m of BAND){ST[m.k].f=m.base;ST[m.k].until=0;}}
+function songTitle(){return P.remote?P.rt:(SONGS[P.i]?SONGS[P.i].t:'');}
+function play(){if(!P.buf||P.playing)return;if(P.remote&&CO.peer&&!RMT&&!P.folGo){coSend({c:'resume'});return;}if(!SHOW.on&&!(JG&&JG.st!=='walkout')){showOn();}if(!bandReady()){rehatRecall();clearTimeout(play._w);play._w=setTimeout(play,400);return;}if(P.remote&&P.fol){P.off=Math.max(0,Math.min(P.buf.duration-.5,P.fol.pos+(performance.now()-P.fol.t)/1000));P.fol=null;}P.folGo=false;
+ audio();const s=AC.createBufferSource();s.buffer=P.buf;if(!P.gain){P.gain=AC.createGain();P.gain.connect(bus('song'));}
+ P.gain.gain.value=1;s.connect(P.gain);s.start(0,P.off);P.src=s;P.startAt=AC.currentTime-P.off;P.playing=true;s.onended=()=>{if(P.src===s&&P.playing&&songT()>=P.buf.duration-.3){P.playing=false;P.off=P.buf.duration;}};ppUI();if(CO.peer&&!P.remote)coSongStart();}
+function pause(){if(!P.playing)return;if(CO.peer&&!RMT)coSend({c:'pause'});P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
 async function playSong(i){await loadSong(i);play();}
 function nextSong(){while(QUEUE.length){const t=QUEUE.shift();qSave();const i=SONGS.findIndex(s=>s.t===t);if(i>=0){renderSongs();return playSong(i).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}}renderSongs();playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
@@ -299,10 +312,10 @@ function step(dt){
  stepShow(dt);crewStep(dt);fanStep(dt);
  if(!P.playing&&!P.ended&&!(P.buf&&P.off>=P.buf.duration-.06)){idle(dt);return;}   // (song that just finished still runs the end-of-song logic)
  const C=P.C;if(!C)return;const t=songT(),t0=P.lastT;P.lastT=t;const I=Iat(t);
- if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,4.5,9);
+ if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand+FL.jane+FL.standJ>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,4.5,9);
    burst(120);cheer(1);ledShow('TERIMA KASIH! 🎉','#ffd23f',4);}
   if(performance.now()-P.endT>5000)idle(dt);   // after the bow, back to idle (also while the next song loads)
-  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading&&!SB.busy&&!(SB.q.length&&$('sbHold').checked)){P.ended=false;nextSong();}
+  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading&&!P.remote&&!SB.busy&&!(SB.q.length&&$('sbHold').checked)){P.ended=false;nextSong();}
   return;}
  if(t<t0-.2)P.ptr={};
  const bi=C.beats.findIndex(b=>b>t),beatN=bi<0?C.beats.length:bi-1,inBar=((beatN-C.down)%4+4)%4,bar=Math.floor((beatN-C.down)/4);
@@ -379,14 +392,16 @@ function seat(u,front){const FR=SEATS.slice(0,16);let c=SEATS.find(c=>c.u&&c.u.i
 function userOf(raw){const id=raw.id||raw.name||('u'+Math.random());let u=USERS.get(id);if(!u){u={id,name:raw.name||id,avatar:raw.avatar,coins:0,seen:0,col:`hsl(${Math.random()*360|0},55%,45%)`};USERS.set(id,u);}
  if(raw.avatar)u.avatar=raw.avatar;if(raw.name)u.name=raw.name;u.seen=performance.now();return u;}
 const GQ=[];let gCard=null;
-function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance.now();
+function evIn(ev,remote){EVR=!!remote;EVW=remote?PEERS:MYS;try{onEvent(ev);}finally{EVR=false;EVW=MYS;}}
+function localEv(ev){evIn(ev,false);if(CO.peer)coSend({c:'ev',ev});}   // my live's events also play on the other stage
+function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance.now();if(!u.live)u.live=EVW==='jane'?'jane':'darl';
  if(ev.type==='join'){seat(u);}
  else if(ev.type==='chat'){const c=seat(u);c.bubble={text:(ev.text||'').slice(0,34),until:now+4500};rcAdd(u,ev.text||'');}
  else if(ev.type==='like'){const c=seat(u);u.likes=(u.likes||0)+(ev.count||1);const vip=u._vt>now-300,hx=vip?u._vx:c.slot.x,hyy=vip?u._vy:c.slot.y-60*c.slot.s;const n=Math.min(4,Math.ceil((ev.count||1)/4),Math.max(0,70-hearts.length));for(let i=0;i<n;i++)hearts.push({x:hx+(Math.random()*40-20),y:hyy,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6});
   likeTotal+=ev.count||1;if(likeTotal>=likeNext){likeNext+=100;setF('nat','wave',1.4,3);}}
- else if(ev.type==='follow'){const c=seat(u,true);c.hand=1;setF('elma','point',1.6,3);toast(u,'➕ follow '+LEDNAME+'!','#3cb4ff');}
+ else if(ev.type==='follow'){const c=seat(u,true);c.hand=1;setF('elma','point',1.6,3);toast(u,'➕ follow '+(EVR&&CO.other?CO.other:LEDNAME)+'!','#3cb4ff');}
  else if(ev.type==='share'){seat(u);setF('ard','thumb',1.5,3);toast(u,'↗ kongsi live ini!','#9be564');}
- else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet'||coins>=10)GQ.push({u,ev,coins,fx:!!fx});}   // gift card for every gift of 10+ coins
+ else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet'||coins>=10)GQ.push({u,ev,coins,fx:!!fx,who:EVW});}   // gift card for every gift of 10+ coins
 }
 let likeTotal=0,likeNext=100;
 // ===== interactive gifts: specific TikTok gifts trigger their own scene (name matched, case-insensitive) =====
@@ -396,7 +411,7 @@ function emoRain(e,n,fromCrowd){for(let i=0;i<n;i++)setTimeout(()=>{const c=from
  hearts.push({e,x:c?c.slot.x:60+Math.random()*(W-120),y:c?c.slot.y-60:SH+40+Math.random()*200,vy:-2.5-Math.random()*2.5,vx:Math.random()*1.6-.8,life:2+Math.random(),r:.2+Math.random()*.7});},i*35);}
 // ================= TULIP BOX: a viewer walks up and gives Elma flowers =================
 // TEMP visuals: fan body drawn in code, tulip box drawn in code (to be replaced by sprite sheets)
-const FL={elma:0,stand:0,amp:[0,0]};const FANS=[];
+const FL={elma:0,jane:0,stand:0,standJ:0,amp:[0,0]};const FANS=[];
 function drawTulip(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
  const cols=['#ff7aa8','#ffd23f','#ff8a5c','#ff6f91','#ffe066','#ff9f6b','#f7a1c4'];
  for(let i=0;i<9;i++){const a=-1.2+i*.3,tx=Math.sin(a)*26,ty=-46-Math.cos(a*1.3)*14;ctx.strokeStyle='#3c8f3c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tx*.4,-20);ctx.lineTo(tx,ty+8);ctx.stroke();
@@ -643,13 +658,13 @@ function drawElmaBubble(){if(!EL.dlg)return;const live=EL.talking||(EL.end&&clk(
  ctx.fillStyle='#2a0d1f';ctx.font=F;ctx.textAlign='center';ctx.textBaseline='top';lines.forEach((l,i)=>ctx.fillText(l,x+w/2,y+13+i*33));ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 function drawRosesFlying(){const now=clk(),off=POS.stage+POS.band;for(const r of ROSES){if(!r.fly)continue;const k=Math.min(1,(now-r.t0)/r.dur);
  const x=r.x0+(r.lx-r.x0)*k,y=r.y0+(r.ly+off-r.y0)*k-r.h*4*k*(1-k);drawRose(x,y,r.rot+r.spin*k*r.dur,r.s*(1.15-.15*k),1,false);}}
-function fanGo(u,kind){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=e.x-150,ty=stageAbs(e.y+26);
- const f={u,kind,x:sp.x,y:sp.y,path:[[sp.x,stageAbs(SH)+40],[tx,stageAbs(SH)-30],[tx,ty]],st:'walk',t:0,ph:0,dir:Math.sign(tx-sp.x)||1,home:sp,act:null};
+function fanGo(u,kind,who=EVW){const e=BAND.find(b=>b.k==='elma');const sp=seatPos(u);const tx=sgX(who)-150,ty=stageAbs((who==='jane'&&JG?JG.y:e.y)+26);
+ const f={u,kind,who,x:sp.x,y:sp.y,path:[[sp.x,stageAbs(SH)+40],[tx,stageAbs(SH)-30],[tx,ty]],st:'walk',t:0,ph:0,dir:Math.sign(tx-sp.x)||1,home:sp,act:null};
  u._onstage=true;FANS.push(f);}
 function fanStep(dt){for(let i=FANS.length-1;i>=0;i--){const f=FANS[i];f.t+=dt;
  if(f.st==='walk'||f.st==='back'){const p=f.path[0];if(!p){if(f.st==='walk'){f.st='offer';f.t=0;}else{f.u._onstage=false;FANS.splice(i,1);}continue;}
   const dx=p[0]-f.x,dy=p[1]-f.y,d=Math.hypot(dx,dy),sp=230*dt;f.ph+=dt*7;if(Math.abs(dx)>2)f.dir=Math.sign(dx);if(d<=sp){f.x=p[0];f.y=p[1];f.path.shift();}else{f.x+=dx/d*sp;f.y+=dy/d*sp;}}
- else if(f.st==='offer'){if(!f.reach){f.reach=1;if(sgIn()&&!FL.elma)setF('elma','fl_reach',1.2,4);}if(f.t>1.1&&!f.gave){f.gave=1;giveTulip(f.u);}if(f.t>2.4){f.st='wave';f.t=0;say('fan_'+f.u.id,'💖',1.2);}}
+ else if(f.st==='offer'){if(!f.reach){f.reach=1;if(sgOn(f.who)&&!FL[f.who])sAct(f.who,'fl_reach',1.2,4);}if(f.t>1.1&&!f.gave){f.gave=1;giveTulip(f.u,f.who);}if(f.t>2.4){f.st='wave';f.t=0;say('fan_'+f.u.id,'💖',1.2);}}
  else if(f.st==='wave'){if(f.t>1.4){f.st='bow';f.t=0;}}
  else if(f.st==='bow'){if(f.t>.8){f.st='back';f.t=0;const h=seatPos(f.u);f.path=[[f.x,stageAbs(SH)-30],[h.x,stageAbs(SH)+40],[h.x,h.y]];}}}}
 function fanIdx(u){let h=0;for(const ch of String(u.id))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%4;}
@@ -669,14 +684,15 @@ function drawFans(){const e=BAND.find(b=>b.k==='elma');const sc=e?e.s*.9:1;
   // tulip box in the hands
   if(!f.gave&&(walking&&f.st==='walk'||f.st==='offer'))drawTulip(walking?x+d*30*sc:x+(f.t<1.1?f.t*24:26)*sc,y-meta.ay*.42*sc,.72*sc);
   const b=BUB['fan_'+f.u.id];if(b&&b.until>performance.now())bubbleAt(hx,hy-hr-44,b.text);}}
-function giveTulip(u){const first=!FL.elma;if(FL.elma>0)FL.stand++;else FL.elma=1;if(sgIn()&&first){seq('elma',['fl_hug','fl_smell'],1.3,4);}say('elma','Terima kasih '+u.name.slice(0,14)+'! 🌷',3);
+function giveTulip(u,who=EVW){const first=!FL[who];if(FL[who]>0)FL[who==='jane'?'standJ':'stand']++;else FL[who]=1;if(sgOn(who)&&first){sSeq(who,['fl_hug','fl_smell'],1.3,4);}sSay(who,'Terima kasih '+u.name.slice(0,14)+'! 🌷',3);
  emoRain('🌷',36,true);cheer(.9);ledShow('🌷 '+u.name+' 🌷','#ff9ec4',4,u);
  if(!P.playing){clearTimeout(giveTulip._t);giveTulip._t=setTimeout(()=>{if(!P.playing)tinaCollect();},10000);}}
 // after the song (or ~10 s when no song) Tina comes, takes the flowers from Elma and puts them on an amp
-function tinaCollect(){const n=FL.elma+FL.stand;if(!n)return;if(CRW.tina&&CRW.tina.st){setTimeout(tinaCollect,3000);return;}
- const side=FL.amp[0]<=FL.amp[1]?0:1,a=ampTop(side),e=BAND.find(b=>b.k==='elma');
- if(!crewGo('tina',[['walk',e.x-135],['do',()=>{CRW.tina.face=1;}],['pose','a1',.6,(JM?'Jane':'Elma')+', bagi bunga tu 😊'],['say','elma','Nah, tolong simpan 🌷'],['do',()=>{if(sgIn())setF('elma','fl_give',1.4,4);}],['pose','f1',1],
-   ['do',()=>{CRW.tina.carry=n;FL.elma=0;FL.stand=0;}],['pose','f2',1.2,'Cantiknya 🌷'],['walk',a.x+(side?-40:40)],['do',()=>{CRW.tina.face=side?1:-1;}],['pose','f7',1.1,'Letak sini ya ✨'],['do',()=>{FL.amp[side]+=n;CRW.tina.carry=0;}],['pose','f8',1.2]],side?1:-1))setTimeout(tinaCollect,3000);}
+function tinaCollect(){const who=FL.elma+FL.stand>0?'elma':FL.jane+FL.standJ>0?'jane':null;if(!who)return;const SK=who==='jane'?'standJ':'stand',n=FL[who]+FL[SK];
+ if(CRW.tina&&CRW.tina.st){setTimeout(tinaCollect,3000);return;}
+ const side=FL.amp[0]<=FL.amp[1]?0:1,a=ampTop(side);
+ if(!crewGo('tina',[['walk',sgX(who)-135],['do',()=>{CRW.tina.face=1;}],['pose','a1',.6,(who==='jane'?'Jane':'Elma')+', bagi bunga tu 😊'],['say',who===MYS?'elma':'_none','Nah, tolong simpan 🌷'],['do',()=>{if(sgOn(who))sAct(who,'fl_give',1.4,4);}],['pose','f1',1],
+   ['do',()=>{CRW.tina.carry=n;FL[who]=0;FL[SK]=0;setTimeout(tinaCollect,9000);}],['pose','f2',1.2,'Cantiknya 🌷'],['walk',a.x+(side?-40:40)],['do',()=>{CRW.tina.face=side?1:-1;}],['pose','f7',1.1,'Letak sini ya ✨'],['do',()=>{FL.amp[side]+=n;CRW.tina.carry=0;}],['pose','f8',1.2]],side?1:-1))setTimeout(tinaCollect,3000);}
 // ================= HEART ME = daily check-in: special avatar border for the day =================
 const HM_DAY=new Date().toISOString().slice(0,10);let HM={};try{const o=JSON.parse(localStorage.getItem('darlHeartMe')||'{}');if(o.d===HM_DAY)HM=o.u||{};}catch(e){}
 function isHM(u){return u&&HM[u.id];}
@@ -691,22 +707,23 @@ const GIFTFX={
  espresso(u,count){u.pop=performance.now();for(let i=0;i<Math.min(5,count||1);i++)ESPQ.push(u);espStart();return 'quiet';},
  rose(u,count){const n=Math.min(15,count||1);for(let i=0;i<n;i++)setTimeout(()=>{u.pop=performance.now();throwRose(u);},40+i*110);return 'quiet';},
  fingerheart(u,count){u.pop=performance.now();const on=memIn;   // Finger Heart (5): band sends a heart back
-  if(sgIn()){setF('elma','heart',3,3);closeUp('elma',3);}if(on('nat'))setF('nat','heart',1.4,2);emoRain('🫶',Math.min(30,8+(count||1)*4),true);return 'quiet';},
+  {const w=EVW;if(sgOn(w)){sAct(w,'heart',3,3);closeUp(w,3);}}if(on('nat'))setF('nat','heart',1.4,2);emoRain('🫶',Math.min(30,8+(count||1)*4),true);return 'quiet';},
  heartme(u){const first=!HM[u.id];HM[u.id]=1;hmSave();u.hmPop=performance.now();
   const c=CROWD.find(c=>c.u===u);if(c){for(let i=0;i<10;i++)setTimeout(()=>hearts.push({e:'💖',x:c.slot.x+(Math.random()*40-20),y:c.slot.y-60*c.slot.s,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6}),i*60);}
-  if(first){const k=rnd(['elma','nat']);if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,'Hai '+u.name.slice(0,12)+'! 💖',2.2);}},
- tulipbox(u){if(!SHOW.on||!sgIn()||u._onstage){giveTulip(u);return;}fanGo(u,'tulip');},
+  if(first){const k=rnd(['elma','nat']),t='Hai '+u.name.slice(0,12)+'! 💖',w=EVW;if(k==='elma'){if(sgOn(w))sAct(w,rnd(['heart','wave']),1.6,3);sSay(w,t,2.2);}else{if(memIn(k))setF(k,rnd(['heart','wave']),1.6,3);say(k,t,2.2);}}},
+ tulipbox(u){const who=EVW;if(!SHOW.on||!sgOn(who)||u._onstage){giveTulip(u,who);return;}fanGo(u,'tulip',who);},
  applause(u,count){sfxFile('applause');const n=Math.min(60,14+count*6);emoRain('👏',n,true);
   for(const c of CROWD){c.hand=1;c.jump=1;}setTimeout(()=>{for(const c of CROWD)c.jump=0;},450);setTimeout(()=>{for(const c of CROWD)c.jump=1;},800);
-  if(sgIn())seq('elma',['clap','m0','clap','m0','clap','bow'],.35,3);
+  if(sgOn(EVW))sSeq(EVW,['clap','m0','clap','m0','clap','bow'],.35,3);
   for(const [k,f] of [['nat','hands'],['mike','armsup'],['padin','point'],['ard','thumb']])if(memIn(k))setF(k,f,2,3);
   ledShow('👏 '+u.name+' bagi tepukan! 👏','#ffd23f',4);}
 };
 function giftFx(u,ev){const k=String(ev.gift||'').toLowerCase().replace(/[^a-z0-9]/g,'');const f=GIFTFX[k]||(k.startsWith('kudosfor')?GIFTFX.espresso:k==='imyours'?GIFTFX.applause:k==='loveyou'?GIFTFX.tulipbox:null);if(f){   // Kudos for M… (15) = Abg Mat's coffee
  let r;try{r=f(u,ev.count||1);}catch(e){}return r==='quiet'?'quiet':true;}return false;}
-function runGifts(){const now=performance.now();if(gCard&&now<gCard.until)return;gCard=null;const g=GQ.shift();if(!g)return;const {u,ev,coins}=g;
+function runGifts(){try{runGifts0();}finally{EVR=false;EVW=MYS;}}
+function runGifts0(){const now=performance.now();if(gCard&&now<gCard.until)return;gCard=null;const g=GQ.shift();if(!g)return;const {u,ev,coins}=g;EVW=g.who||MYS;EVR=EVW!==MYS;
  const tier=coins>=1000?4:coins>=100?3:coins>=10?2:1;const col=['#fff','#ff8fd0','#ffd23f','#3cb4ff','#ff5a3c'][tier];
- gCard={u,text:`${ev.gift||'Gift'} ×${ev.count||1}`,col,tier,until:now+(tier>=3?4200:2600),t0:now};
+ gCard={u,text:`${ev.gift||'Gift'} ×${ev.count||1}`,col,tier,until:now+(tier>=3?4200:2600),t0:now,from:CO.peer?(EVW==='jane'?'💗 dari live JANE':'🎸 dari live DARL'):''};
  if(g.fx)return;   // gift has its own interactive scene; only the card is shown
  if(tier===1){setF('elma','wave',1.3,3);}
  if(tier===2){setF('elma','heart',1.6,3);setF('padin','point',1.4,3);ledShow(u.name,col,3);burst(40);if(coins>=90)cheer(.6);}   // gifts under 90 coins: no auto cheer (use the cheer button)
@@ -737,7 +754,7 @@ function parseRaw(msg){let o;try{o=JSON.parse(msg);}catch(e){return null;}
 function wsConnect(){const url=$('wsurl').value.trim();if(!url)return;localStorage.setItem('darlStageWS',url);wsWant=true;try{ws&&ws.close();}catch(e){}
  st('Menyambung ke '+url+' …','');ws=new WebSocket(url);
  ws.onopen=()=>st('✔ Bersambung. Event masuk akan muncul dalam log.','ok');
- ws.onmessage=m=>{const ev=parseRaw(m.data);if(ev)onEvent(ev);};
+ ws.onmessage=m=>{const ev=parseRaw(m.data);if(ev)localEv(ev);};
  ws.onclose=()=>{st('Sambungan terputus'+(wsWant?' — cuba semula dalam 3 saat…':'.'),'bad');if(wsWant)setTimeout(()=>{if(wsWant)wsConnect();},3000);};
  ws.onerror=()=>st('Tak dapat sambung. Pastikan TikFinity/alat event sedang berjalan.','bad');}
 function st(t,c){$('st').textContent=t;$('st').className='small '+c;}
@@ -748,7 +765,7 @@ function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|
  if(type==='crowd'){for(let i=0;i<10;i++)fake('join');return;}
  const map={join:{type:'join'},chat:{type:'chat',text:['best gila lagu ni!','DARL 🔥🔥','Elma comel','request Lampu Di Lebuhraya!','drummer power'][Math.random()*5|0]},like:{type:'like',count:15},follow:{type:'follow'},share:{type:'share'},
   g1:{type:'gift',gift:'Rose',coins:1,count:1},gesp:{type:'gift',gift:'Kudos for My Star',coins:15,count:1},gfh:{type:'gift',gift:'Finger Heart',coins:5,count:1},gapp:{type:'gift',gift:"I'm Yours",coins:10,count:1},gtulip:{type:'gift',gift:'Love You',coins:199,count:1},ghm:{type:'gift',gift:'Heart Me',coins:1,count:1},g10:{type:'gift',gift:'Finger Heart',coins:5,count:2},g100:{type:'gift',gift:'Hand Hearts',coins:100,count:1},g1000:{type:'gift',gift:'Lion',coins:1000,count:1}};
- onEvent(Object.assign({user},map[type]));}
+ localEv(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
 function burst(n){const cols=['#ffd23f','#ff5a3c','#3cb4ff','#9be564','#ff8fd0','#fff'];for(let i=0;i<n;i++)FX.push({x:Math.random()*W,y:-20-Math.random()*200,vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:Math.random()*6,vr:Math.random()*.3-.15,c:cols[i%6],w:8+Math.random()*10,life:5+Math.random()*2});}
@@ -819,14 +836,14 @@ let DUET=true;try{DUET=localStorage.getItem('darlDuet')!=='0';}catch(e){}
 let LEAD='elma',SIT=false,SING2={elma:false,jane:false};   // who leads when not duet, lead sits on a stool, side singer sings along
 try{const o=JSON.parse(localStorage.getItem('darlSeat')||'{}');if(o.lead==='jane')LEAD='jane';SIT=!!o.sit;if(o.sing)Object.assign(SING2,o.sing);}catch(e){}
 function seatSave(){try{localStorage.setItem('darlSeat',JSON.stringify({lead:LEAD,sit:SIT,sing:SING2}));}catch(e){}}
-function perfUI(){const d=$('perfrow');if(!d)return;const items=JM?(CO.peer?[['band','🎸','Band',MUSOS.some(memOn)],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET],['lead','👑',(LEAD==='elma'?'Lead Elma':'Lead Jane'),!DUET,1],['sit','🪑','Duduk',SIT],['sjane','🎙️','Jane ikut',SING2.jane]]
+function perfUI(){const d=$('perfrow');if(!d)return;const items=JM?(CO.peer?[['band','🎸','Band (ikut DARL)',MUSOS.some(memOn),1],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET],['lead','👑',(LEAD==='elma'?'Lead Elma':'Lead Jane'),!DUET,1],['sit','🪑','Duduk',SIT],['sjane','🎙️','Jane ikut',SING2.jane]]
   :[['band','🎸','Band',MUSOS.some(memOn)],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['sit','🪑','Duduk',SIT]]):[['band','🎸','Band',MUSOS.some(memOn)],['elma','🎤','Elma',memOn('elma')],['jane','💗','Jane',!!(JG&&JG.st!=='walkout')],['duet','🎶','Duet',DUET],
   ['lead','👑',(LEAD==='elma'?'Lead Elma':'Lead Jane'),!DUET,1],['sit','🪑','Duduk',SIT],['selma','🎙️','Elma ikut',SING2.elma],['sjane','🎙️','Jane ikut',SING2.jane]];
  if(!d.children.length)items.forEach(([id,em,lab])=>{const b=document.createElement('button');b.className='ab s';b.dataset.p=id;b.innerHTML=`<b>${em}</b><span></span>`;b.onclick=()=>{audio();perfTap(id);};d.appendChild(b);});
  if(d.children.length!==items.length)d.innerHTML='';
  items.forEach(([id,em,lab,on,plain])=>{let b=d.querySelector(`[data-p="${id}"]`);if(!b){b=document.createElement('button');b.className='ab s';b.dataset.p=id;b.innerHTML=`<b>${em}</b><span></span>`;b.onclick=()=>{audio();perfTap(id);};d.appendChild(b);}
  if(!JM&&id==='jane'&&CO.peer){lab='Jane (dari live dia)';plain=1;}b.querySelector('span').textContent=plain?lab:lab+(on?' ON':' OFF');b.classList.toggle('on',!!on);});}
-function perfTap(id){if(!JM&&id==='jane'&&CO.peer)return;   // Jane is driven from her own stage while collab is on
+function perfTap(id){if(!JM&&id==='jane'&&CO.peer)return;if(JM&&id==='band'&&CO.peer)return;   // Jane is driven from her own stage while collab is on
  if(['duet','lead','sit','selma','sjane'].includes(id))setTimeout(coCfg,0);
  if(id==='band'){if(MUSOS.some(memOn))MUSOS.forEach((k,i)=>memWalkOut(k,i));else{MUSOS.forEach((k,i)=>memWalkIn(k,i));SHOW.on=true;showUI();}}
  else if(id==='elma'){if(memOn('elma'))memWalkOut('elma');else{memWalkIn('elma');SHOW.on=true;showUI();}}
@@ -841,7 +858,7 @@ function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;if(JM)
 // ================= REHAT: what the band does between songs =================
 // a member leaves its instrument (perf -> standing frame), runs a small script of steps, then returns
 const BUB={};
-function say(k,text,secs=2.2){if(JM&&k==='elma'&&!RMT)k='jane';BUB[k]={text,until:performance.now()+secs*1000};}
+function say(k,text,secs=2.2){if(EVR&&k==='elma')return;if(JM&&CO.peer&&!RMT&&MUSOS.includes(k))return;if(JM&&k==='elma'&&!RMT)k='jane';BUB[k]={text,until:performance.now()+secs*1000};}
 function drawBubbles(){const now=performance.now();
  {const b=BUB.jane;if(b&&b.until>=now&&JG)bubbleAt(b,JG.x,JG.y-290*JG.s);}
  for(const m of BAND){const b=BUB[m.k];if(!b||b.until<now)continue;const w=WK[m.k];if(w.st==='out')continue;
@@ -852,7 +869,7 @@ function drawBubbles(){const now=performance.now();
 function bubbleAt(b,x,y){ctx.save();ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);const bx=Math.max(8,Math.min(W-tw-8,x-tw/2));
  ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
  ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.text,bx+tw/2,y-23,tw-20);ctx.restore();}
-function roam(k,steps){const w=WK[k];if(w.st!=='in'||(JM&&k==='elma'))return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.y=BAND.find(b=>b.k===k).y;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
+function roam(k,steps){const w=WK[k];if(w.st!=='in'||(JM&&(k==='elma'||CO.peer)))return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.y=BAND.find(b=>b.k===k).y;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
 function roamStep(m,w,dt){const st=w.script[w.si];if(!st){w.st='in';w.a=1;return;}const next=()=>{w.si++;w.t=0;w.said=0;};
  if(st[0]==='pose'&&st[4]&&!w.said){say(m.k,st[4],st[2]);w.said=1;}
  switch(st[0]){
@@ -967,8 +984,8 @@ function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.fl
  const side=janeSide(),seatL=SIT&&!side;
  if(side||seatL){const act=J.act&&J.act.until>clk()?J.act.f:null;if(!act)J.act=null;
   if(act==='reach')return 'ss_mA';
-  return seatFrame(act,JM&&FL.elma>0,side?SING2.jane&&P.playing:P.playing&&(DUET||!memOn('elma')||LEAD==='jane'),!side);}
- const flw=JM&&FL.elma>0&&META.jane.fl_m0;
+  return seatFrame(act,FL.jane>0,side?SING2.jane&&P.playing:P.playing&&(DUET||!memOn('elma')||LEAD==='jane'),!side);}
+ const flw=FL.jane>0&&META.jane.fl_m0;
  if(J.act&&J.act.until>clk()){const a=J.act.f;if(!flw||/^fl_/.test(a))return a;return {heart:'fl_hug',emo:'fl_hug',clap:'fl_hug',bow:'fl_thx',thanks:'fl_thx',reach:'fl_up',wwave:'fl_wave',bye:'fl_wave',peace:'fl_wave'}[a]||'fl_m0';}J.act=null;
  if(flw){const ef=ST.elma&&ST.elma.f;return P.playing&&/^m[0A-Z]$/.test(ef||'')?'fl_'+ef:'fl_m0';}
  if(P.playing&&(DUET||!memOn('elma')||LEAD==='jane')){const ef=ST.elma&&ST.elma.f;return /^m[0A-Z]$/.test(ef||'')&&META.jane[ef]?ef:'m0';}   // duet: Jane sings along with Elma's mouth shapes
@@ -976,7 +993,8 @@ function jFrame(){const J=JG;if(J.st!=='in')return ['w1','w2','w3','w2'][Math.fl
 function drawJane(){const J=JG;if(!J||!META.jane)return;const f=jFrame(),meta=META.jane[f],img=spr('jane',f);if(!meta||!img)return;
  const walking=f[0]==='w'&&f.length===2,s0=J.s,bob=walking?Math.abs(Math.sin(J.ph*Math.PI/2))*4:J.bob*J.bob*4;
  ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(J.x,J.y-2,70*s0,12*s0,0,0,7);ctx.fill();
- ctx.save();ctx.translate(J.x,J.y-bob*s0);ctx.scale((walking&&J.dir<0?-1:1)*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+ ctx.save();ctx.translate(J.x,J.y-bob*s0);ctx.scale((walking&&J.dir<0?-1:1)*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
+ if(FL.standJ>0&&J.st==='in')for(let i=0;i<Math.min(FL.standJ,4);i++)drawTulip(J.x+58*s0-i*22*s0,J.y-6,s0*.8);}
 const JANEACT=[['🚶','Masuk',()=>JG&&JG.st!=='walkout'?jLeave():jEnter(),'tog'],
  ['👋','Lambai',()=>jAct('wwave')],['👉','Tunjuk',()=>jAct('wpoint')],['🙌','Lompat',()=>jAct('wjump',1.2)],['🎶','Nyanyi',()=>jAct('reach',2.4)],
  ['🫶','Hati',()=>jAct('heart',2.2)],['👏','Tepuk',()=>jAct('clap',2)],['✌️','Peace',()=>jAct('peace',2)],['🥹','Emosi',()=>jAct('emo',2.6)],
@@ -1055,7 +1073,7 @@ function drawProp(m,alpha){if(alpha<=0.01)return;if(m.k==='elma'&&(JG&&JG.st!=='
 function drawMember(m,I,pulse){const w=WK[m.k];
  const pa=w.st==='in'?0:(w.st==='fadein'||w.st==='leave'||w.st==='roam')?1-w.a:1;
  drawMemberInner(m,I,pulse);drawProp(m,pa);
- if(m.k==='elma'&&!JM&&FL.elma>0&&w.st==='in'&&!META.elma.fl_m0){const sc=m.s;drawTulip(m.x+44*sc,m.y-92*sc,sc*.95);}
+ if(m.k==='elma'&&FL.elma>0&&w.st==='in'&&!META.elma.fl_m0){const sc=m.s;drawTulip(m.x+44*sc,m.y-92*sc,sc*.95);}
  if(m.k==='elma'&&FL.stand>0){for(let i=0;i<Math.min(FL.stand,4);i++)drawTulip(m.x-58*m.s+i*22*m.s,m.y-6,m.s*.8);}}
 function drawMemberInner(m,I,pulse){const w=WK[m.k];
  if(w.st==='out')return;
@@ -1076,8 +1094,8 @@ function drawPerf(m,I,pulse,alpha){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&
     ctx.translate(m.x,m.y-bob);ctx.scale((m._dir<0?-1:1)*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}return;}
   const side=elmaSide(),seatL=SIT&&!side;
   if((side||seatL)&&META.elma.st_idle){const act=s.pri>0&&s.until>clk()&&!VIS.test(s.f)&&s.f!=='sing'?s.f:null;
-   f=seatFrame(act,!JM&&FL.elma>0,side?SING2.elma&&P.playing:P.playing,!side);}
-  else if(!JM&&FL.elma>0&&META.elma.fl_m0)f=flFrame(f);}
+   f=seatFrame(act,FL.elma>0,side?SING2.elma&&P.playing:P.playing,!side);}
+  else if(FL.elma>0&&META.elma.fl_m0)f=flFrame(f);}
  ctx.save();ctx.globalAlpha=alpha;
  const meta=META[m.k]&&META[m.k][f]?META[m.k][f]:META[m.k][m.base],img=spr(m.k,META[m.k][f]?f:m.base);if(!meta||!img){ctx.restore();return;}
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(.1+.16*I+.14*pulse)*alpha;const pg=ctx.createRadialGradient(m.x,m.y,6,m.x,m.y,170*m.s);pg.addColorStop(0,'#ffd9a0');pg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=pg;ctx.fillRect(m.x-200,m.y-90,400,150);ctx.restore();
@@ -1120,7 +1138,7 @@ function drawCrowd2(t,I){const now=performance.now();const {G,Lk}=topLists();con
   if(!c.u){ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.fill();}}
  for(const c of order){if(!c.u)continue;const s=c.slot,hy=c._hy,r=c._r,bg=bigOf(c.u);
   ctx.save();ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.closePath();ctx.fillStyle=c._body;ctx.fill();ctx.clip();ctx.drawImage(avatar(c.u),s.x-r,hy-r,r*2,r*2);
-   ctx.restore();ctx.lineWidth=3;ctx.strokeStyle=c.u.vip?'#ffd23f':'#ffffff55';ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.stroke();if(isHM(c.u))hmRing(s.x,hy,r);
+   ctx.restore();ctx.lineWidth=3;ctx.strokeStyle=c.u.vip?'#ffd23f':'#ffffff55';ctx.beginPath();ctx.arc(s.x,hy,r,0,7);ctx.stroke();if(isHM(c.u))hmRing(s.x,hy,r);if(CO.peer&&c.u.live==='jane'){ctx.lineWidth=5;ctx.strokeStyle='#ff6fae';ctx.beginPath();ctx.arc(s.x,hy,r+4,0,7);ctx.stroke();}
    if(c.u.vip)dtxt('👑',`${Math.round(22*s.s*bg)}px system-ui`,'#fff',s.x,hy-r-10*s.s);
    dtxt(c.u.name.slice(0,12),`bold ${Math.round(17*s.s*Math.min(1.3,bg))}px system-ui`,'#fff',s.x,hy+r+20*s.s,'#000a',4);}
  drawVIP(t,I,G,Lk);
@@ -1164,7 +1182,7 @@ function draw(){
  // top bar: song
  const top=[...USERS.values()].filter(u=>u.coins>0).sort((a,b)=>b.coins-a.coins).slice(0,3);
  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,L.hud);
- ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='44px Lilita One, Arial Black, system-ui';ctx.lineWidth=6;ctx.strokeStyle='#3a1500';const tt='♪ '+(SONGS[P.i]?SONGS[P.i].t:'');const tw=top.length?700:1010;ctx.strokeText(tt,24,30,tw);ctx.fillStyle='#ffd23f';ctx.fillText(tt,24,30,tw);
+ ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='44px Lilita One, Arial Black, system-ui';ctx.lineWidth=6;ctx.strokeStyle='#3a1500';const tt='♪ '+songTitle()+(P.remote?'  🤝':'');const tw=top.length?700:1010;ctx.strokeText(tt,24,30,tw);ctx.fillStyle='#ffd23f';ctx.fillText(tt,24,30,tw);
  const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');ctx.font='bold 26px system-ui';ctx.fillStyle='rgba(255,255,255,.8)';
  ctx.fillText(P.buf?fmt(Math.min(t,P.buf.duration))+' / '+fmt(P.buf.duration)+'   ·   '+Math.round(60/(P.beat||.5))+' BPM   ·   '+ledLabel()+' LIVE':ledLabel()+' LIVE',24,66);
  ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(0,L.hud-4,W,4);if(P.buf){ctx.fillStyle='#ffd23f';ctx.fillRect(0,L.hud-4,W*Math.min(1,t/P.buf.duration),4);}
@@ -1174,7 +1192,8 @@ function draw(){
  if(gCard){const k=Math.min(1,(now-gCard.t0)/250),out=Math.min(1,(gCard.until-now)/300),a=Math.min(k,out);const y=L.hud+8+(1-k)*-40;ctx.save();ctx.globalAlpha=a;
   ctx.fillStyle='rgba(10,6,20,.86)';ctx.strokeStyle=gCard.col;ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(120,y,840,124,30);ctx.fill();ctx.stroke();
   ctx.drawImage(avatar(gCard.u),152,y+17,96,96);
-  ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';ctx.fillText(gCard.u.name.slice(0,22),270,y+46,660);ctx.fillStyle=gCard.col;ctx.font='bold 34px system-ui';ctx.fillText(gCard.text,270,y+94,660);ctx.restore();}
+  ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';ctx.fillText(gCard.u.name.slice(0,22),270,y+46,660);ctx.fillStyle=gCard.col;ctx.font='bold 34px system-ui';ctx.fillText(gCard.text,270,y+94,660);
+  if(gCard.from){ctx.textAlign='right';ctx.font='bold 24px system-ui';ctx.fillStyle=gCard.from[0]==='💗'?'#ff9ccc':'#ffd23f';ctx.fillText(gCard.from,940,y+40);}ctx.restore();}
  ctx.restore();
  // (no pause overlay: the band idles on screen while no song plays)
 }
@@ -1246,7 +1265,7 @@ function analyzeLocal(buf){
 async function addLocalSong(file){const key='local:'+file.name;$('lmsg').textContent='Menganalisis '+file.name+' …';
  try{const ab=await file.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
   await new Promise(r=>setTimeout(r,30));const t0=performance.now();const C=analyzeLocal(buf);
-  P.cache[key]={buf,C};let i=SONGS.findIndex(s=>s.k===key);if(i<0){SONGS.push({k:key,t:file.name.replace(/\.[^.]+$/,''),local:true});i=SONGS.length-1;}
+  P.cache[key]={buf,C,file};let i=SONGS.findIndex(s=>s.k===key);if(i<0){SONGS.push({k:key,t:file.name.replace(/\.[^.]+$/,''),local:true});i=SONGS.length-1;}
   $('lmsg').textContent=`✔ Siap dalam ${((performance.now()-t0)/1000).toFixed(1)} s · ${C.bpm} BPM. Lagu ditambah ke senarai.`;renderSongs();playSong(i);
  }catch(e){console.warn(e);$('lmsg').textContent='Tak dapat baca fail ini. Cuba MP3/WAV lain.';}}
 $('lfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)addLocalSong(f);};
@@ -1285,7 +1304,7 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
  let C=null;if(S.getJson){try{C=JSON.parse(await (await S.getJson()).text());}catch(e){C=null;}}if(!C)C=analyzeLocal(buf);return {buf,C};}
 
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
  const a=document.createElement('button');a.className='btn qadd'+(QUEUE.includes(s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
 // ================= NEXT-SONG QUEUE (drag to reorder) =================
 const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE));}catch(e){}};
@@ -1371,7 +1390,7 @@ const ACTIONS={
 // ----- group 2: KAMERA -----
 const CAM={x:W/2,y:540,z:1,tx:W/2,ty:540,tz:1,until:0,auto:false,next:0,shake:0,last:performance.now()};
 const CZ=1.7;  // close-up zoom (sprites are small; higher gets soft)
-function camFocus(k){if(JM&&k==='elma')k='jane';
+function camFocus(k){if(k==='elma'&&!memIn('elma')&&JG)k='jane';
  if(k==='jane'){if(!JG)return;const meta=META.jane&&META.jane.m0;CAM.tx=JG.x;CAM.ty=JG.y+POS.band-(meta?meta.ay:250)*JG.s*.5;CAM.tz=CZ;return;}
  const m=BAND.find(b=>b.k===k);if(!m)return;const meta=META[k]&&META[k][m.base];const hh=(meta?meta.ay:260)*m.s;
  CAM.tx=m.x;CAM.ty=m.y+POS.band-hh*.5;CAM.tz=CZ;}
@@ -1451,34 +1470,70 @@ function coConnect(){if(!CO.want||!CO.code)return;clearTimeout(CO.retry);try{CO.
   coRecv(m);};
  ws.onclose=()=>{if(CO.ws!==ws)return;CO.ws=null;if(CO.peer)coLost();if(CO.want)CO.retry=setTimeout(coConnect,3000);coUI();};
  ws.onerror=()=>{};}
-function coPeer(){CO.peer=true;CO.state='linked';DL=null;coHello();if(!JM)coCfg();perfUI();jUI();}
-function coLost(){CO.peer=false;CO.other='';DL=null;
+function coPeer(){CO.peer=true;CO.state='linked';DL=null;coHello();if(!JM)coCfg();perfUI();jUI();if(JM&&$('bandui'))$('bandui').style.opacity=.45;
+ if(P.playing&&!P.remote)setTimeout(coSongStart,600);}
+function coLost(){CO.peer=false;CO.other='';DL=null;CO.dl=null;if($('bandui'))$('bandui').style.opacity=1;
  if(JM){if(memOn('elma')){RMT=true;memWalkOut('elma');RMT=false;}}else if(JG&&JG.st!=='walkout')jLeave();
  perfUI();jUI();coUI();}
-function coHello(){coSend({c:'p',name:LEDNAME,el:memOn('elma'),jn:!!(JG&&JG.st!=='walkout')});}
+function coHello(){coSend({c:'p',name:LEDNAME,el:memOn('elma'),jn:!!(JG&&JG.st!=='walkout'),band:JM?null:MUSOS.filter(memOn)});}
+// ---- song sync: whoever starts a song leads; the other stage gets the file + choreo once, then plays along ----
+CO.songs={};CO.dl=null;
+function u8b64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function curSongId(){const S=SONGS[P.i];return S&&P.buf?S.k+'|'+Math.round(P.buf.duration*10):'';}
+function coSongStart(){const S=SONGS[P.i];if(!S)return;const id=curSongId();CO.songs[id]=S;coSend({c:'song',id,t:S.t,pos:songT(),own:MYS});
+ if(!DUET&&LEAD!==MYS){LEAD=MYS;seatSave();coCfg();perfUI();}}   // the owner's singer leads her own songs
+async function rawFor(S){if(S.dir)return (await S.getFile()).arrayBuffer();if(S.local&&P.cache[S.k]&&P.cache[S.k].file)return P.cache[S.k].file.arrayBuffer();return (await fetch('/stage/music/'+S.k+'.mp3')).arrayBuffer();}
+function cSer(C){const o=Object.assign({},C);if(o.vlA){o.vl=u8b64(o.vlA);delete o.vlA;}if(o.vvA){o.vv=u8b64(o.vvA);delete o.vvA;}return o;}
+const CHUNK=180000;
+async function coStream(id){const S=CO.songs[id];if(!S||CO.sending===id)return;CO.sending=id;
+ try{const C=curSongId()===id?P.C:(P.cache[S.k]||{}).C;if(!C)return;const ab=new Uint8Array(await rawFor(S)),cj=JSON.stringify(cSer(C));
+  for(const [part,data] of [['a',ab],['c',cj]]){const n=Math.max(1,Math.ceil(data.length/CHUNK));
+   for(let i=0;i<n;i++){if(!CO.peer)return;while(CO.ws&&CO.ws.bufferedAmount>1500000)await new Promise(r=>setTimeout(r,40));
+    const sl=data.slice(i*CHUNK,(i+1)*CHUNK);coSend({c:'blob',id,part,i,n,d:part==='a'?u8b64(sl):sl});}}
+ }catch(e){console.warn('collab stream',e);}finally{CO.sending=null;}}
+function coBlob(m){const D=CO.dl;if(!D||D.id!==m.id||D.done)return;const arr=D[m.part]||(D[m.part]=new Array(m.n));if(arr[m.i]==null){arr[m.i]=m.d;D.got[m.part]=(D.got[m.part]||0)+1;}D.n[m.part]=m.n;
+ const pc=Math.round(100*(D.got.a||0)/(D.n.a||1));if(pc!==D.pc){D.pc=pc;coUI();}
+ if(D.n.a&&D.n.c&&D.got.a===D.n.a&&D.got.c===D.n.c){D.done=true;coFinish(D);}}
+async function coFinish(D){try{const parts=D.a.map(b64u8);let len=0;for(const x of parts)len+=x.length;const u=new Uint8Array(len);let o=0;for(const x of parts){u.set(x,o);o+=x.length;}
+  const C=JSON.parse(D.c.join(''));const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(u.buffer,res,rej);if(p&&p.then)p.then(res,rej);});
+  P.peer={id:D.id,t:D.t,buf,C};CO.dl=null;coUI();CO.askT=performance.now();coSend({c:'pos?'});}
+ catch(e){console.warn('collab song',e);CO.dl=null;coUI();}}
+function coFollow(pos){if(!P.peer)return;RMT=true;try{
+  if(!P.remote||!P.buf||P.rid!==P.peer.id){applySong(P.peer.buf,P.peer.C);P.remote=true;P.rt=P.peer.t;P.rid=P.peer.id;renderSongs();}
+  if(P.playing){if(Math.abs(songT()-pos)<.35)return;pause();}
+  P.fol={pos,t:performance.now()};P.folGo=true;play();}finally{RMT=false;}}
 function coCfg(){if(CO.peer)coSend({c:'cfg',DUET,LEAD,SIT,SING2});}
 function coRecv(m){
+ if(m.c==='ev'&&m.ev){evIn(m.ev,true);return;}
+ if(m.c==='song'){if(P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+.08);else if(!CO.dl||CO.dl.id!==m.id){CO.dl={id:m.id,t:String(m.t||'Lagu').slice(0,60),got:{},n:{},pc:0};coSend({c:'need',id:m.id});coUI();}return;}
+ if(m.c==='need'){coStream(m.id);return;}
+ if(m.c==='pos?'){coSend({c:'pos',id:curSongId(),pos:songT(),playing:P.playing&&!P.remote});return;}
+ if(m.c==='pos'){const rtt=(performance.now()-(CO.askT||performance.now()))/1000;if(m.playing&&P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+rtt/2);return;}
+ if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
+ if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
+ if(m.c==='blob'){coBlob(m);return;}
  if(m.c==='p'){if(m.name&&m.name!==CO.other){CO.other=String(m.name).slice(0,14);DL=null;coUI();}
   RMT=true;try{
-   if(JM){if(m.el&&!memOn('elma')){memWalkIn('elma');SHOW.on=true;showUI();}else if(!m.el&&memOn('elma'))memWalkOut('elma');}
-   else{const on=!!(JG&&JG.st!=='walkout');if(m.jn&&!on){jEnter();SHOW.on=true;showUI();}else if(!m.jn&&on)jLeave();}
+   if(JM){if(m.el&&!memOn('elma'))memWalkIn('elma');else if(!m.el&&memOn('elma'))memWalkOut('elma');
+    if(Array.isArray(m.band))MUSOS.forEach((k,i)=>{const want=m.band.includes(k);if(want&&!memOn(k))memWalkIn(k,i);else if(!want&&memOn(k))memWalkOut(k,i);});}
+   else{const on=!!(JG&&JG.st!=='walkout');if(m.jn&&!on)jEnter();else if(!m.jn&&on)jLeave();}
   }finally{RMT=false;}perfUI();return;}
  if(m.c==='cfg'){DUET=!!m.DUET;LEAD=m.LEAD==='jane'?'jane':'elma';SIT=!!m.SIT;if(m.SING2)Object.assign(SING2,m.SING2);
   try{localStorage.setItem('darlDuet',DUET?'1':'0');}catch(e){}seatSave();perfUI();return;}
  if(m.c==='fn'){RMT=true;try{
-   if(JM){if(m.n==='setF'&&m.a[0]==='elma'&&memIn('elma'))setF('elma',m.a[1],m.a[2],m.a[3]);
-    else if(m.n==='say'&&m.a[0]==='elma')say('elma',String(m.a[1]).slice(0,80),m.a[2]);}
+   if(JM){const k=m.a[0];if(m.n==='setF'&&(k==='elma'||MUSOS.includes(k))&&memIn(k))setF(k,m.a[1],m.a[2],m.a[3]);
+    else if(m.n==='say'&&(k==='elma'||MUSOS.includes(k)))say(k,String(m.a[1]).slice(0,80),m.a[2]);}
    else if(m.n==='jAct')jAct(m.a[0],m.a[1]);
    else if(m.n==='jsay'&&JG)BUB.jane={text:String(m.a[0]).slice(0,80),until:performance.now()+(m.a[1]||2.2)*1000};
   }finally{RMT=false;}}}
 // forward my own singer's actions to the other stage
 (function(){const hook=(name,pred,send)=>{const orig=window[name];window[name]=function(...a){const r=orig.apply(this,a);if(CO.peer&&!RMT&&pred(...a))coSend({c:'fn',n:send||name,a});return r;};};
  if(JM){hook('jAct',()=>true);
-  const os=window.say;window.say=function(k,text,secs){os.apply(this,arguments);if(CO.peer&&!RMT&&(k==='elma'||k==='jane'))coSend({c:'fn',n:'jsay',a:[text,secs]});};}
- else{hook('setF',(k,f,d,pri)=>k==='elma'&&(pri||1)>=2&&!/^m[0A-Z]$/.test(f));hook('say',k=>k==='elma');}})();
+  const os=window.say;window.say=function(k,text,secs){os.apply(this,arguments);if(CO.peer&&!RMT&&!EVR&&(k==='elma'||k==='jane'))coSend({c:'fn',n:'jsay',a:[text,secs]});};}
+ else{hook('setF',(k,f,d,pri)=>(k==='elma'?!EVR:MUSOS.includes(k))&&(pri||1)>=3&&!/^m[0A-Z]$/.test(f));hook('say',(k)=>k==='elma'?!EVR:MUSOS.includes(k));}})();
 setInterval(()=>{if(CO.peer)coHello();else if(CO.ws&&CO.ws.readyState===1)CO.ws.send('ping');},1000);
 function coUI(){const d=$('cobox');if(!d)return;
- const st=!CO.want?['OFF','']:CO.peer?['✓ Bersambung'+(CO.other?' dengan '+CO.other:''),'ok']:CO.err==='peer-unavailable'?['Bilik tak dijumpai — semak kod / DARL belum buka bilik','bad']:CO.err==='room-full'?['Bilik dah penuh','bad']:CO.err==='unavailable-id'?['Kod sedang digunakan — cuba lagi…','bad']:
+ const st=!CO.want?['OFF','']:CO.peer&&CO.dl?['⬇️ Memuat lagu "'+CO.dl.t+'" '+(CO.dl.pc||0)+'%','']:CO.peer?['✓ Bersambung'+(CO.other?' dengan '+CO.other:''),'ok']:CO.err==='peer-unavailable'?['Bilik tak dijumpai — semak kod / DARL belum buka bilik','bad']:CO.err==='room-full'?['Bilik dah penuh','bad']:CO.err==='unavailable-id'?['Kod sedang digunakan — cuba lagi…','bad']:
   CO.ws&&CO.ws.readyState===1?[JM?'Menyambung…':'Menunggu '+'Jane sertai…','']:['Menyambung…',''];
  let h=`<div class="cot"><b>🤝 COLLAB</b><span class="cos ${st[1]}">${st[0]}</span></div>`;
  if(!JM){h+=CO.want?`<div class="coc"><span class="code">${CO.code.toUpperCase()}</span><button class="btn" id="coX">Tutup collab</button></div><div class="coh">Beri kod ini kepada Jane. Dia masukkan di stage dia (bahagian COLLAB).</div>`
