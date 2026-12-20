@@ -144,6 +144,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
   <h3>SUSUN ATUR PENTAS</h3>
   <div class="row"><button class="btn" id="lay1">⬛ Pentas 1:1</button><button class="btn" id="lay43">▭ Pentas 4:3</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn" id="liteBtn" style="flex:1"></button></div>
+  <div class="small" style="opacity:.7;margin-top:3px">Mod ringan: untuk PC lama — resolusi 80%, tanpa kesan bayang, separuh konfeti &amp; hati.</div>
   <h3>KEDUDUKAN (naik ↑ / turun ↓)</h3>
   <div id="posui"></div>
   <button class="btn" id="posreset" style="margin-top:4px">↺ Set semula kedudukan</button>
@@ -204,12 +206,16 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
 let QUEUE=[];try{QUEUE=JSON.parse(localStorage.getItem('darlQueue')||'[]').filter(x=>typeof x==='string');}catch(e){}   // next-song queue: my song titles; during collab also {t,o} items of the other stage
 const QME=JM?'jane':'darl';const qT=x=>typeof x==='string'?x:x.t,qO=x=>typeof x==='string'?QME:x.o;
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
+// Mod ringan (old PCs): draw at 80% resolution, no glow/shadow blur, half the confetti / hearts / fireworks
+let LITE=false;try{LITE=localStorage.getItem('stageLite')==='1';}catch(e){}
+{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');Object.defineProperty(ctx,'shadowBlur',{get(){return d.get.call(this);},set(v){d.set.call(this,LITE?0:v);}});}
 const $=id=>document.getElementById(id);
 // stage is centred in the window; the left panel fills everything to its left; right of the stage = space for the TikTok chat widget + settings panel
 function fit(){const pw=360,minL=300;let h=innerHeight,w=h*W/H;const maxW=innerWidth-pw-minL;if(w>maxW){w=Math.max(200,maxW);h=w*H/W;}
  let x=Math.round((innerWidth-w)/2);if(x+w>innerWidth-pw)x=Math.round(innerWidth-pw-w);if(x<minL)x=minL;
- cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='flex';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=Math.min(2,devicePixelRatio||1)*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+ cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='flex';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=(LITE?.8:Math.min(2,devicePixelRatio||1))*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
 addEventListener('resize',fit);
+function liteUI(){const b=$('liteBtn');if(b){b.textContent='🐢 Mod ringan: '+(LITE?'ON':'OFF');b.classList.toggle('on',LITE);}}
 const SONGS_DARL=[
  {k:'sorak-kampung-tergadai',t:'Sorak Kampung Tergadai'},
  {k:'lampu-di-lebuhraya',t:'Lampu Di Lebuhraya'},
@@ -414,7 +420,7 @@ let likeTotal=0,likeNext=100;
 // ===== interactive gifts: specific TikTok gifts trigger their own scene (name matched, case-insensitive) =====
 const SND={};function sfxFile(name){if(!AC)return;let b=SND[name];if(b==='loading')return;if(!b){SND[name]='loading';fetch('/stage/music/'+name+'.mp3').then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);})).then(x=>{SND[name]=x;sfxFile(name);}).catch(()=>{SND[name]=null;});return;}
  const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=.97+Math.random()*.06;s.connect(bus('sfx'));s.start();}
-function emoRain(e,n,fromCrowd){for(let i=0;i<n;i++)setTimeout(()=>{const c=fromCrowd&&CROWD.length?CROWD[Math.random()*CROWD.length|0]:null;
+function emoRain(e,n,fromCrowd){if(LITE)n=Math.ceil(n/2);for(let i=0;i<n;i++)setTimeout(()=>{const c=fromCrowd&&CROWD.length?CROWD[Math.random()*CROWD.length|0]:null;
  hearts.push({e,x:c?c.slot.x:60+Math.random()*(W-120),y:c?c.slot.y-60:SH+40+Math.random()*200,vy:-2.5-Math.random()*2.5,vx:Math.random()*1.6-.8,life:2+Math.random(),r:.2+Math.random()*.7});},i*35);}
 // ================= TULIP BOX: a viewer walks up and gives Elma flowers =================
 // TEMP visuals: fan body drawn in code, tulip box drawn in code (to be replaced by sprite sheets)
@@ -780,8 +786,8 @@ function fake(type){const n=FAKE[Math.random()*FAKE.length|0]+(Math.random()*99|
  localEv(Object.assign({user},map[type]));}
 // ================= effects =================
 const FX=[],hearts=[],FW=[];let flashA=0;let led=null;
-function burst(n){const cols=['#ffd23f','#ff5a3c','#3cb4ff','#9be564','#ff8fd0','#fff'];for(let i=0;i<n;i++)FX.push({x:Math.random()*W,y:-20-Math.random()*200,vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:Math.random()*6,vr:Math.random()*.3-.15,c:cols[i%6],w:8+Math.random()*10,life:5+Math.random()*2});}
-function fireworks(n){for(let i=0;i<n;i++)setTimeout(()=>{const x=150+Math.random()*(W-300),y=L.sy+40+Math.random()*(SH*.5),c=`hsl(${Math.random()*360|0},90%,65%)`;for(let j=0;j<46;j++){const a=j/46*Math.PI*2,v=4+Math.random()*5;FW.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,life:1.4});}},i*350);}
+function burst(n){if(LITE)n=Math.ceil(n/2);const cols=['#ffd23f','#ff5a3c','#3cb4ff','#9be564','#ff8fd0','#fff'];for(let i=0;i<n;i++)FX.push({x:Math.random()*W,y:-20-Math.random()*200,vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:Math.random()*6,vr:Math.random()*.3-.15,c:cols[i%6],w:8+Math.random()*10,life:5+Math.random()*2});}
+function fireworks(n){if(LITE)n=Math.ceil(n/2);for(let i=0;i<n;i++)setTimeout(()=>{const x=150+Math.random()*(W-300),y=L.sy+40+Math.random()*(SH*.5),c=`hsl(${Math.random()*360|0},90%,65%)`;for(let j=0;j<46;j++){const a=j/46*Math.PI*2,v=4+Math.random()*5;FW.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,life:1.4});}},i*350);}
 function ledShow(text,col,secs,u){led={text,col,until:performance.now()+secs*1000,u};}
 // crowd cheer synthesised once (stereo): clapping hands + crowd roar + "woo!" voices; a few variants, picked at random
 const CHEERS=[];
@@ -1386,7 +1392,7 @@ posUI();$('posreset').onclick=()=>{for(const [k] of POSL)setPos(k,0);};
 // ================= host action buttons (left panel) =================
 function seq(k,frames,stepS,pri=3){frames.forEach((f,i)=>setTimeout(()=>setF(k,f,stepS+.05,pri),i*stepS*1000));}
 let strobeUntil=0;
-function heartRain(n){for(let i=0;i<n;i++)setTimeout(()=>hearts.push({x:60+Math.random()*(W-120),y:SH+40+Math.random()*200,vy:-3-Math.random()*3,vx:Math.random()*2-1,life:2.4+Math.random(),r:Math.random()*.9}),i*40);}
+function heartRain(n){if(LITE)n=Math.ceil(n/2);for(let i=0;i<n;i++)setTimeout(()=>hearts.push({x:60+Math.random()*(W-120),y:SH+40+Math.random()*200,vy:-3-Math.random()*3,vx:Math.random()*2-1,life:2.4+Math.random(),r:Math.random()*.9}),i*40);}
 const ACTIONS={
  hype(){rise(songT());for(const c of CROWD)c.jump=1;cheer(1);ledShow('🔥 HYPE! 🔥','#ff5a3c',3);},
  wave(){for(const [k,f] of [['elma','wave'],['nat','wave'],['ard','thumb'],['padin','point'],['mike','point']])setF(k,f,2,3);for(const c of CROWD)if(c.u)c.hand=1;},
@@ -1463,6 +1469,7 @@ const BANDACT=[
    b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});d.appendChild(r);}})();
 function fxGo(a){const f=ACTIONS[a];if(!f)return;if(CO.peer)coSend({c:'fx',a,t:a==='led'?$('ledtxt').value.trim().slice(0,28):''});f();}   // effects play on both stages during collab
 document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();fxGo(b.dataset.a);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
+$('liteBtn').onclick=()=>{LITE=!LITE;try{localStorage.setItem('stageLite',LITE?'1':'0');}catch(e){}fit();DL=null;liteUI();};liteUI();
 $('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')fxGo('led');});
 try{$('mctitle').value=localStorage.getItem('darlMcTitle')||'';}catch(e){}
 $('mctitle').oninput=()=>{try{localStorage.setItem('darlMcTitle',$('mctitle').value);}catch(e){}};
