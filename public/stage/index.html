@@ -1460,8 +1460,9 @@ const BANDACT=[
   r.innerHTML=`<div class="mname" style="background:${col}">${name}</div><div class="mbtns"></div>`;const g=r.querySelector('.mbtns');
   acts.forEach(([em,lab,fn])=>{const b=document.createElement('button');b.className='ab s';b.innerHTML=`<b>${em}</b>${lab}`;
    b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});d.appendChild(r);}})();
-document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();const f=ACTIONS[b.dataset.a];if(f)f();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
-$('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')ACTIONS.led();});
+function fxGo(a){const f=ACTIONS[a];if(!f)return;if(CO.peer)coSend({c:'fx',a,t:a==='led'?$('ledtxt').value.trim().slice(0,28):''});f();}   // effects play on both stages during collab
+document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();fxGo(b.dataset.a);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
+$('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')fxGo('led');});
 try{$('mctitle').value=localStorage.getItem('darlMcTitle')||'';}catch(e){}
 $('mctitle').oninput=()=>{try{localStorage.setItem('darlMcTitle',$('mctitle').value);}catch(e){}};
 $('mctitle').addEventListener('keydown',e=>{if(e.key==='Enter')KRU.leychi();});
@@ -1540,6 +1541,8 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='fx'&&ACTIONS[m.a]){if(m.a==='led'){if(m.t)ledShow(String(m.t).slice(0,28),'#ffd23f',6);return;}
+  if(JM)RMT=true;try{ACTIONS[m.a]();}finally{RMT=false;}return;}   // DARL runs it as its own (so band moves reach Jane's stage)
  if(m.c==='kru'){if(!JM&&KRU[m.k])KRU[m.k]();return;}
  if(m.c==='cr'&&JM){const now=performance.now(),a=m.a||{};
   for(const k in a){if(!META.crew||!META.crew[k])continue;const v=a[k];let c=CRW[k];if(!c||!c.remote)c=CRW[k]={st:'run',remote:1,x:v[0],script:[],si:0,t:0};
