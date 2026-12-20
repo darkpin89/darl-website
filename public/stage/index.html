@@ -192,7 +192,7 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
  // DARL-only: SociaBuzz, Elma voice, Elma/MC mixer channels
  const sb=q('sbStat');if(sb){let h=sb.closest('h3');const stop=h.parentNode.querySelector('h3:nth-of-type(n)');let n=h;const kill=[];while(n){kill.push(n);n=n.nextElementSibling;if(n&&n.tagName==='H3')break;}kill.forEach(e=>e.style.display='none');}
  const et=q('elTxt');if(et){let n=et.previousElementSibling;const kill=[n];let m=et;while(m&&!(m.textContent||'').includes('BALAS KOMEN')){kill.push(m);m=m.nextElementSibling;}kill.forEach(e=>e&&(e.style.display='none'));}
- for(const id of ['elmavol','voicevol']){const r=q(id)&&q(id).closest('.ch');if(r){r.style.display='none';if(r.nextElementSibling)r.nextElementSibling.style.display='none';}}
+ for(const id of ['voicevol']){const r=q(id)&&q(id).closest('.ch');if(r){r.style.display='none';if(r.nextElementSibling)r.nextElementSibling.style.display='none';}}
  const tm=[...document.querySelectorAll('#lp h3')].find(h=>h.textContent.includes('TETAMU'));if(tm)tm.textContent='💗 JANE';
  document.querySelectorAll('a[href="/stage/logout"]').forEach(a=>a.href='/collab/jane/logout');
  {const a=q('dlStage');if(a){a.href='/stage/dl/JANE-Stage.zip';a.querySelector('span').textContent='🖥️ Stage Jane (app PC)';}}
@@ -617,17 +617,17 @@ const ELBUF=new Float32Array(512);
 async function elSpeak(){const t=$('elTxt').value.trim();if(!t||EL.busy)return;EL.busy=true;$('elStat').textContent='… menjana suara';
  const say=t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
  try{const ac=audio();let buf=null;
-  if(say){try{const r=await fetch('/stage/elma?q='+encodeURIComponent(say),{cache:'force-cache'});if(!r.ok)throw new Error(await r.text());buf=await ac.decodeAudioData(await r.arrayBuffer());$('elStat').textContent='';}
+  if(say){try{const r=await fetch('/stage/elma?q='+encodeURIComponent(say),{cache:'force-cache'});if(!r.ok)throw new Error(await r.text());const ab=await r.arrayBuffer();EL.raw=ab.slice(0);buf=await ac.decodeAudioData(ab);$('elStat').textContent='';}
    catch(e){console.warn('Elma voice failed, fallback',e);$('elStat').textContent='(suara Elma belum disambung — guna suara ganti)';
-    const r=await fetch('/stage/tts?tl=ms&q='+encodeURIComponent(say.slice(0,190)));if(r.ok)buf=await ac.decodeAudioData(await r.arrayBuffer());}}
-  $('elTxt').value='';EL.last={t,buf};elPlay(t,buf);
+    const r=await fetch('/stage/tts?tl=ms&q='+encodeURIComponent(say.slice(0,190)));if(r.ok){const ab=await r.arrayBuffer();EL.raw=ab.slice(0);buf=await ac.decodeAudioData(ab);}}}
+  $('elTxt').value='';EL.last={t,buf,raw:EL.raw};elPlay(t,buf,EL.raw);EL.raw=null;
  }catch(e){console.warn(e);$('elStat').textContent='(gagal)';}EL.busy=false;}
 try{const o=JSON.parse(localStorage.getItem('darlElma')||'{}');if(o.dlg!=null)EL.dlg=o.dlg;if(o.cam!=null)EL.cam=o.cam;if(o.duck!=null)EL.duck=o.duck;}catch(e){}
 function elUI(){const d=$('elDlg'),c=$('elCam');if(!d)return;d.textContent=EL.dlg?'💬 Dialog ON':'💬 Dialog OFF';d.classList.toggle('y',EL.dlg);
  {const k=$('elDuck');k.textContent=EL.duck?'🔉 Muzik ON':'🔉 Muzik OFF';k.classList.toggle('y',EL.duck);}
  c.textContent=EL.cam?'🎥 Zoom ON':'🎥 Zoom Auto';c.classList.toggle('y',EL.cam);try{localStorage.setItem('darlElma',JSON.stringify({dlg:EL.dlg,cam:EL.cam,duck:EL.duck}));}catch(e){}}
 function elCamTick(){if(EL.cam&&memIn('elma'))closeUp('elma',.6);}
-function elPlay(t,buf){elStop();EL.text=t;EL.t0=clk();const ac=audio();
+function elPlay(t,buf,raw){elStop();EL.text=t;EL.t0=clk();const ac=audio();if(!JM&&!RMT&&CO.peer)coElma(t,raw);
  if(buf){const s=ac.createBufferSource();s.buffer=buf;s.connect(bus('elma'));EL.src=s;EL.talking=true;mixApply();s.onended=()=>{if(EL.src===s)elDone();};s.start();EL.end=clk()+buf.duration;}
  else EL.end=clk()+Math.min(10,2.5+t.length*.07);
  if(memIn('elma')&&!EL.cam)closeUp('elma',Math.max(3,EL.end-clk()+.8));}
@@ -648,15 +648,15 @@ function elMicUp(){ELM.held=false;clearTimeout(ELM.timer);if(!ELM.rec)return;try
 async function elMicSend(){const rec=ELM.rec;ELM.rec=null;const dur=Date.now()-ELM.t0;if(dur<500||!ELM.chunks.length){$('elStat').textContent='(terlalu pendek)';return;}
  const blob=new Blob(ELM.chunks,{type:(rec&&rec.mimeType)||'audio/webm'});EL.busy=true;$('elStat').textContent='… menukar ke suara Elma';
  try{const r=await fetch('/stage/elma-sts'+(ELM.mode==='text'?'?mode=text':''),{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob});if(!r.ok)throw new Error(await r.text());
-  const txt=decodeURIComponent(r.headers.get('x-elma-text')||'');const buf=await audio().decodeAudioData(await r.arrayBuffer());$('elStat').textContent='';EL.last={t:txt,buf};elPlay(txt,buf);}
+  const txt=decodeURIComponent(r.headers.get('x-elma-text')||'');const ab=await r.arrayBuffer(),raw=ab.slice(0);const buf=await audio().decodeAudioData(ab);$('elStat').textContent='';EL.last={t:txt,buf,raw};elPlay(txt,buf,raw);}
  catch(e){console.warn('STS failed',e);const es=String(e);$('elStat').textContent=/no speech/i.test(es)?'(tak dengar suara — cuba lagi)':/401|403|permission|missing/i.test(es)?(ELM.mode==='text'?'(API key perlu akses Speech to Text)':'(API key perlu akses Speech to Speech)'):'(gagal tukar suara)';}
  EL.busy=false;}
 function elDone(){EL.talking=false;EL.src=null;mixApply();EL.bubbleUntil=clk()+1.6;}
-function elStop(){if(EL.src){try{EL.src.onended=null;EL.src.stop();}catch(e){}}EL.src=null;if(EL.talking){EL.talking=false;mixApply();}EL.end=0;}
+function elStop(){if(!JM&&!RMT&&CO.peer&&EL.talking)coSend({c:'elstop'});if(EL.src){try{EL.src.onended=null;EL.src.stop();}catch(e){}}EL.src=null;if(EL.talking){EL.talking=false;mixApply();}EL.end=0;}
 // mouth: pick a viseme from the live loudness of her voice
 function elMouth(){if(!EL.talking||!MIX.an_elma||!memIn('elma'))return;const a=MIX.an_elma;a.getFloatTimeDomainData(ELBUF);let r=0;for(let i=0;i<ELBUF.length;i++)r+=ELBUF[i]*ELBUF[i];r=Math.sqrt(r/ELBUF.length);
  EL.lvl=EL.lvl*.5+r*.5;const now=clk();if(now-EL.vt<.075)return;EL.vt=now;const v=EL.lvl;
- const pool=v<.015?['m0','mM']:v<.05?['mE','mI','mF','mU']:v<.11?['mA','mE','mO']:['mA','mO'];const f=pool[Math.random()*pool.length|0];setF('elma',f,.2,5);}
+ const pool=v<.015?['m0','mM']:v<.05?['mE','mI','mF','mU']:v<.11?['mA','mE','mO']:['mA','mO'];const f=pool[Math.random()*pool.length|0];RMT=true;try{setF('elma',f,.2,5);}finally{RMT=false;}}
 function camPt(x,y){const z=CAM.z;const hw=W/2/z,hh=SH/2/z;const cx=Math.max(hw,Math.min(W-hw,CAM.x)),cy=Math.max(hh,Math.min(SH-hh,CAM.y));return [W/2+(x-cx)*z,SH/2+(y-cy)*z];}
 function drawElmaBubble(){if(!EL.dlg)return;const live=EL.talking||(EL.end&&clk()<EL.end)||(EL.bubbleUntil&&clk()<EL.bubbleUntil);if(!live||!EL.text||!memIn('elma'))return;
  const m=BAND.find(b=>b.k==='elma'),[x0,yc]=camPt(memX('elma'),POS.band+memY(m)-268*m.s),yH=POS.stage+yc;const F='700 26px system-ui';const lines=wrapLines(EL.text,F,420,4);ctx.font=F;
@@ -1338,7 +1338,7 @@ function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.len
   L.appendChild(d);});}
 $('pp').onclick=()=>{if(!P.buf){playSong(P.i);return;}P.playing?pause():play();};
 $('nx').onclick=nextSong;$('qClr').onclick=()=>{QUEUE=[];qSave();renderSongs();};
-$('rcGo').onclick=rcSend;jUI();$('elGo').onclick=elSpeak;{const b=$('elMic');b.addEventListener('pointerdown',elMicDown);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,elMicUp));$('elMode').onclick=()=>{ELM.mode=ELM.mode==='text'?'sts':'text';elModeUI();};elModeUI();$('elMicDev').onchange=async()=>{if($('elMicDev').value==='__ask'){$('elMicDev').value='';await elMicAsk();return;}try{localStorage.setItem('darlElmaMic',$('elMicDev').value);}catch(e){}};$('elMicDev').addEventListener('pointerdown',()=>{if(!ELM.asked)navigator.mediaDevices.enumerateDevices().then(ds=>{if(!ds.some(d=>d.kind==='audioinput'&&d.label))elMicAsk();});});elMicList();try{navigator.mediaDevices.addEventListener('devicechange',elMicList);}catch(e){}}$('elRep').onclick=()=>{if(EL.last&&!EL.busy)elPlay(EL.last.t,EL.last.buf);};$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elDuck').onclick=()=>{EL.duck=!EL.duck;elUI();mixApply();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
+$('rcGo').onclick=rcSend;jUI();$('elGo').onclick=elSpeak;{const b=$('elMic');b.addEventListener('pointerdown',elMicDown);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,elMicUp));$('elMode').onclick=()=>{ELM.mode=ELM.mode==='text'?'sts':'text';elModeUI();};elModeUI();$('elMicDev').onchange=async()=>{if($('elMicDev').value==='__ask'){$('elMicDev').value='';await elMicAsk();return;}try{localStorage.setItem('darlElmaMic',$('elMicDev').value);}catch(e){}};$('elMicDev').addEventListener('pointerdown',()=>{if(!ELM.asked)navigator.mediaDevices.enumerateDevices().then(ds=>{if(!ds.some(d=>d.kind==='audioinput'&&d.label))elMicAsk();});});elMicList();try{navigator.mediaDevices.addEventListener('devicechange',elMicList);}catch(e){}}$('elRep').onclick=()=>{if(EL.last&&!EL.busy)elPlay(EL.last.t,EL.last.buf,EL.last.raw);};$('elDlg').onclick=()=>{EL.dlg=!EL.dlg;elUI();};$('elDuck').onclick=()=>{EL.duck=!EL.duck;elUI();mixApply();};$('elCam').onclick=()=>{EL.cam=!EL.cam;if(!EL.cam){CAM.until=performance.now()-1;}elUI();};elUI();$('elStop').onclick=()=>{elStop();EL.bubbleUntil=0;};$('elTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();elSpeak();}});$('sbNow').onclick=()=>{if(SB.q.length){SB.force=true;SB.next=0;}};$('sbClr').onclick=()=>{SB.q=[];sbSave();};$('sbTest').onclick=()=>{SB.q.push({id:'t'+Date.now(),name:['Aina','Farid','Kak Long','Zack'][Math.random()*4|0],amount:[5,10,20,50][Math.random()*4|0],currency:'MYR',message:'Lagu ni best sangat! Teruskan DARL 🔥',t:Date.now()});sbSave();};try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();}catch(e){}rcEmoUI();$('rcX').onclick=()=>{RC.cur=null;};$('rcTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rcSend();}});$('rcId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcSend();}});rcRender();
 
 $('wsgo').onclick=wsConnect;$('wsoff').onclick=()=>{wsWant=false;try{ws&&ws.close();}catch(e){}st('Diputuskan.','');};
 $('wsurl').value=localStorage.getItem('darlStageWS')||'';
@@ -1491,6 +1491,8 @@ function coPeer(){CO.peer=true;CO.state='linked';DL=null;coHello();if(!JM)coCfg(
 function coLost(){CO.peer=false;CO.other='';DL=null;CO.dl=null;QUEUE=QUEUE.filter(x=>typeof x==='string');renderSongs();if($('bandui'))$('bandui').style.opacity=1;
  if(JM){if(memOn('elma')){RMT=true;memWalkOut('elma');RMT=false;}}else if(JG&&JG.st!=='walkout')jLeave();
  perfUI();jUI();coUI();}
+function coElma(t,raw){const id=Date.now()+''+Math.random().toString(36).slice(2,6);if(!raw){coSend({c:'el',id,t,i:0,n:0});return;}
+ const u=new Uint8Array(raw),n=Math.max(1,Math.ceil(u.length/CHUNK));for(let i=0;i<n;i++)coSend({c:'el',id,t,i,n,d:u8b64(u.subarray(i*CHUNK,(i+1)*CHUNK))});}
 function coLag(){return Math.min(1.5,(CO.ping||160)/2000);}   // one-way delay (s) ≈ half the measured ping
 function coHello(){coSend({c:'p',name:LEDNAME,el:memOn('elma'),jn:!!(JG&&JG.st!=='walkout'),band:JM?null:MUSOS.filter(memOn)});}
 // ---- song sync: whoever starts a song leads; the other stage gets the file + choreo once, then plays along ----
@@ -1534,6 +1536,12 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='el'&&!m.n){RMT=true;try{elPlay(String(m.t||'').slice(0,400),null);}finally{RMT=false;}return;}
+ if(m.c==='el'){const k=CO.el&&CO.el.id===m.id?CO.el:(CO.el={id:m.id,a:new Array(m.n),got:0,t:String(m.t||'').slice(0,400)});if(k.a[m.i]==null){k.a[m.i]=m.d;k.got++;}
+  if(k.got===m.n){CO.el=null;(async()=>{let buf=null;if(m.n&&k.a[0]){try{const parts=k.a.map(b64u8);let len=0;for(const x of parts)len+=x.length;const u=new Uint8Array(len);let o=0;for(const x of parts){u.set(x,o);o+=x.length;}
+     buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(u.buffer,res,rej);if(p&&p.then)p.then(res,rej);});}catch(e){console.warn('collab elma voice',e);}}
+    RMT=true;try{elPlay(k.t,buf);}finally{RMT=false;}})();}return;}
+ if(m.c==='elstop'){RMT=true;try{elStop();}finally{RMT=false;}return;}
  if(m.c==='rc'&&m.text){const text=String(m.text).slice(0,300),who=/^(elma|jane|padin|ard|mike|nat|darl)$/.test(m.who)?m.who:'darl';
   let u=null;if(m.u&&m.u.id){u=USERS.get(String(m.u.id))||userOf({id:String(m.u.id),name:String(m.u.name||m.u.id).slice(0,30)});if(!u.live&&m.u.live)u.live=m.u.live;u.pop=performance.now();}
   const q=String(m.q||'').slice(0,200);RC.cur={u,q,text,who,t0:clk(),dur:Math.min(16,6+text.length*.09+(q?2:0))};return;}
