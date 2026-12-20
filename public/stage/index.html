@@ -198,7 +198,8 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
   h2.after(w);const inp=w.firstChild;inp.value=LEDNAME;inp.oninput=()=>{LEDNAME=inp.value.trim()||'JANE';try{localStorage.setItem('ledName',LEDNAME);}catch(e){}DL=null;};}
 })();
 // ================= setup =================
-let QUEUE=[];try{QUEUE=JSON.parse(localStorage.getItem('darlQueue')||'[]');}catch(e){}   // next-song queue (song titles)
+let QUEUE=[];try{QUEUE=JSON.parse(localStorage.getItem('darlQueue')||'[]').filter(x=>typeof x==='string');}catch(e){}   // next-song queue: my song titles; during collab also {t,o} items of the other stage
+const QME=JM?'jane':'darl';const qT=x=>typeof x==='string'?x:x.t,qO=x=>typeof x==='string'?QME:x.o;
 const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
 const $=id=>document.getElementById(id);
 // stage is centred in the window; the left panel fills everything to its left; right of the stage = space for the TikTok chat widget + settings panel
@@ -289,7 +290,9 @@ function play(){if(!P.buf||P.playing)return;if(P.remote&&CO.peer&&!RMT&&!P.folGo
 function pause(){if(!P.playing)return;if(CO.peer&&!RMT)coSend({c:'pause'});P.off=songT();P.playing=false;try{P.src.stop();}catch(e){}P.src=null;ppUI();}
 function stop(){pause();P.off=0;}
 async function playSong(i){await loadSong(i);play();}
-function nextSong(){while(QUEUE.length){const t=QUEUE.shift();qSave();const i=SONGS.findIndex(s=>s.t===t);if(i>=0){renderSongs();return playSong(i).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}}renderSongs();playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
+function nextSong(){while(QUEUE.length){const x=QUEUE.shift();qSave();const t=qT(x);
+  if(qO(x)!==QME){if(CO.peer){coSend({c:'playq',t});renderSongs();return;}continue;}   // the other stage's song: it plays it and leads
+  const i=SONGS.findIndex(s=>s.t===t);if(i>=0){renderSongs();return playSong(i).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}}renderSongs();playSong((P.i+1)%SONGS.length).catch(e=>{P.loading=false;renderSongs();console.warn('song load failed',e);});}
 function ppUI(){$('pp').textContent=P.playing?'⏸ HENTI':'▶ MAIN';}
 // ================= choreography → frames =================
 const ZONE=['low','mid','hi'],NZ=['L','C','R'];
@@ -1309,14 +1312,18 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
 
 // ================= UI =================
 function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
- const a=document.createElement('button');a.className='btn qadd'+(QUEUE.includes(s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
+ const a=document.createElement('button');a.className='btn qadd'+(QUEUE.some(x=>qO(x)===QME&&qT(x)===s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
 // ================= NEXT-SONG QUEUE (drag to reorder) =================
-const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE));}catch(e){}};
+const qList=()=>QUEUE.map(x=>({t:qT(x),o:qO(x)}));
+const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE.filter(x=>typeof x==='string')));}catch(e){}if(CO.peer)coSend({c:'q',list:qList()});};
+function qApply(list){QUEUE=(list||[]).filter(x=>x&&x.t).slice(0,60).map(x=>x.o===QME?String(x.t):{t:String(x.t).slice(0,80),o:x.o==='jane'?'jane':'darl'});
+ try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE.filter(x=>typeof x==='string')));}catch(e){}renderSongs();}
 function qAdd(t){QUEUE.push(t);qSave();renderSongs();const l=$('qList');l.scrollTop=l.scrollHeight;}
 function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.length;L.innerHTML='';
  if(!QUEUE.length){L.innerHTML='<div class="small" style="opacity:.7">Kosong — tekan <b>+</b> sebelah lagu untuk tambah. Bila kosong, lagu main ikut senarai.</div>';return;}
- QUEUE.forEach((t,i)=>{const d=document.createElement('div');d.className='qi';d.draggable=true;d.dataset.i=i;const miss=!SONGS.some(s=>s.t===t);
-  d.innerHTML=`<span style="opacity:.5">⠿</span><span class="qn">${i+1}</span><span class="qt"></span><button class="qx" title="Buang">✕</button>`;d.querySelector('.qt').textContent=(miss?'⚠ ':'')+t;if(miss)d.title='Lagu ini tiada dalam senarai sekarang';
+ QUEUE.forEach((x,i)=>{const t=qT(x),mine=qO(x)===QME;const d=document.createElement('div');d.className='qi';d.draggable=true;d.dataset.i=i;const miss=mine&&!SONGS.some(s=>s.t===t);
+  d.innerHTML=`<span style="opacity:.5">⠿</span><span class="qn">${i+1}</span><span class="qt"></span><button class="qx" title="Buang">✕</button>`;
+  d.querySelector('.qt').textContent=(miss?'⚠ ':'')+(CO.peer||!mine?(qO(x)==='jane'?'💗 ':'🎸 '):'')+t;if(!mine)d.title='Lagu dari stage '+(qO(x)==='jane'?'Jane':'DARL')+' — dimainkan dari PC mereka';if(miss)d.title='Lagu ini tiada dalam senarai sekarang';
   d.querySelector('.qx').onclick=e=>{e.stopPropagation();QUEUE.splice(i,1);qSave();renderSongs();};
   d.addEventListener('dragstart',e=>{d.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));});
   d.addEventListener('dragend',()=>{d.classList.remove('drag');L.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));});
@@ -1474,9 +1481,9 @@ function coConnect(){if(!CO.want||!CO.code)return;clearTimeout(CO.retry);try{CO.
   coRecv(m);};
  ws.onclose=()=>{if(CO.ws!==ws)return;CO.ws=null;if(CO.peer)coLost();if(CO.want)CO.retry=setTimeout(coConnect,3000);coUI();};
  ws.onerror=()=>{};}
-function coPeer(){CO.peer=true;CO.state='linked';DL=null;coHello();if(!JM)coCfg();perfUI();jUI();if(JM&&$('bandui'))$('bandui').style.opacity=.45;
+function coPeer(){CO.peer=true;CO.state='linked';DL=null;coHello();if(!JM)coCfg();if(JM)coSend({c:'qmerge',list:qList()});else coSend({c:'q',list:qList()});perfUI();jUI();if(JM&&$('bandui'))$('bandui').style.opacity=.45;
  if(P.playing&&!P.remote)setTimeout(coSongStart,600);}
-function coLost(){CO.peer=false;CO.other='';DL=null;CO.dl=null;if($('bandui'))$('bandui').style.opacity=1;
+function coLost(){CO.peer=false;CO.other='';DL=null;CO.dl=null;QUEUE=QUEUE.filter(x=>typeof x==='string');renderSongs();if($('bandui'))$('bandui').style.opacity=1;
  if(JM){if(memOn('elma')){RMT=true;memWalkOut('elma');RMT=false;}}else if(JG&&JG.st!=='walkout')jLeave();
  perfUI();jUI();coUI();}
 function coHello(){coSend({c:'p',name:LEDNAME,el:memOn('elma'),jn:!!(JG&&JG.st!=='walkout'),band:JM?null:MUSOS.filter(memOn)});}
@@ -1516,6 +1523,9 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='q'){qApply(m.list);return;}
+ if(m.c==='qmerge'){const mine=qList(),add=(m.list||[]).filter(x=>x&&x.t&&!mine.some(y=>y.t===x.t&&y.o===x.o));qApply(mine.concat(add));coSend({c:'q',list:qList()});return;}
+ if(m.c==='playq'){const i=SONGS.findIndex(s=>s.t===m.t);if(i>=0)playSong(i).catch(()=>{P.loading=false;renderSongs();});else nextSong();return;}
  if(m.c==='p'){if(m.name&&m.name!==CO.other){CO.other=String(m.name).slice(0,14);DL=null;coUI();}
   RMT=true;try{
    if(JM){if(m.el&&!memOn('elma'))memWalkIn('elma');else if(!m.el&&memOn('elma'))memWalkOut('elma');
