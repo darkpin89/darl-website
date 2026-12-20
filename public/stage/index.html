@@ -28,7 +28,7 @@
 #mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
 #mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
-#dlbox{flex:none;background:#120d1f;border-top:1px solid #ffd23f55;padding:8px 12px 10px}
+#dlbox{margin-top:18px;padding-top:12px;border-top:1px solid #ffffff22}
 #dlbox .dlrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 #dlbox a.dl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none;padding:8px 10px;text-align:left}
 #dlbox a.dl span{font-size:13px;font-weight:700}#dlbox a.dl small{font-size:10.5px;opacity:.65;line-height:1.25}
@@ -158,14 +158,15 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="small"><kbd>Space</kbd> main/henti · <kbd>N</kbd> lagu seterusnya · <kbd>1</kbd>–<kbd>4</kbd> gift ujian · <kbd>F</kbd> skrin penuh</div>
   <h3>LOG EVENT</h3>
   <div id="log" class="small" style="max-height:160px;overflow:auto"></div>
+  <div id="dlbox"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⬇️ DOWNLOAD</b>
+ <div class="dlrow"><a class="btn dl" id="dlStage" href="/stage/dl/DARL-Stage.zip" download><span>🖥️ Stage (app PC)</span><small>Buka stage dalam tetingkap sendiri</small></a>
+ <a class="btn dl" href="/stage/dl/DARL-Choreo-Maker.zip" download><span>🎼 DARL Choreo Maker</span><small>Proses lagu jadi koreografi (.json)</small></a></div>
+ <div class="dlnote">Untuk PC Windows. Unzip, kemudian baca "BACA SAYA.txt".</div></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
 </div>
 <div id="queue"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⏭️ LAGU SETERUSNYA (<span id="qN">0</span>)</b><button class="btn" id="qClr" style="margin:0;padding:3px 8px;font-size:11px" title="Kosongkan giliran">🗑 Kosong</button></div>
  <div id="qList"></div></div>
-<div id="dlbox"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⬇️ DOWNLOAD</b>
- <div class="dlrow"><a class="btn dl" id="dlStage" href="/stage/dl/DARL-Stage.zip" download><span>🖥️ Stage (app PC)</span><small>Buka stage dalam tetingkap sendiri</small></a>
- <a class="btn dl" href="/stage/dl/DARL-Choreo-Maker.zip" download><span>🎼 DARL Choreo Maker</span><small>Proses lagu jadi koreografi (.json)</small></a></div>
- <div class="dlnote">Untuk PC Windows. Unzip, kemudian baca "BACA SAYA.txt".</div></div>
+
 </div>
 <script>
 // ================= mode: DARL stage (/stage) or Jane's own stage (/collab/jane) =================
