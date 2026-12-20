@@ -399,7 +399,7 @@ function userOf(raw){const id=raw.id||raw.name||('u'+Math.random());let u=USERS.
  if(raw.avatar)u.avatar=raw.avatar;if(raw.name)u.name=raw.name;u.seen=performance.now();return u;}
 const GQ=[];let gCard=null;
 function evIn(ev,remote){EVR=!!remote;EVW=remote?PEERS:MYS;try{onEvent(ev);}finally{EVR=false;EVW=MYS;}}
-function localEv(ev){evIn(ev,false);if(CO.peer){EVQ.push(ev);if(EVQ.length>=40)evFlush();}}   // my live's events also play on the other stage (sent in batches)
+function localEv(ev){if(CO.peer){EVQ.push(ev);CO.out=(CO.out||0)+1;if(EVQ.length>=40)evFlush();}try{evIn(ev,false);}catch(e){console.warn('event',ev&&ev.type,e);}}   // my live's events also play on the other stage (sent in batches)
 const EVQ=[];function evFlush(){if(!EVQ.length)return;const list=EVQ.splice(0,EVQ.length);if(CO.peer)coSend({c:'evs',list});}setInterval(evFlush,250);
 function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance.now();if(!u.live)u.live=EVW==='jane'?'jane':'darl';
  if(ev.type==='join'){seat(u);}
@@ -1533,8 +1533,8 @@ function coFollow(pos){if(!P.peer)return;RMT=true;try{
   P.fol={pos,t:performance.now()};P.folGo=true;play();}finally{RMT=false;coUI();}}
 function coCfg(){if(CO.peer)coSend({c:'cfg',DUET,LEAD,SIT,SING2});}
 function coRecv(m){
- if(m.c==='ev'&&m.ev){evIn(m.ev,true);return;}
- if(m.c==='evs'&&Array.isArray(m.list)){for(const ev of m.list.slice(0,200))evIn(ev,true);return;}
+ if(m.c==='ev'&&m.ev){CO.inn=(CO.inn||0)+1;try{evIn(m.ev,true);}catch(e){console.warn('peer event',e);}return;}
+ if(m.c==='evs'&&Array.isArray(m.list)){for(const ev of m.list.slice(0,200)){CO.inn=(CO.inn||0)+1;try{evIn(ev,true);}catch(e){console.warn('peer event',ev&&ev.type,e);}}return;}
  if(m.c==='song'){CO.handT=0;if(P.peer&&P.peer.id===m.id)coFollow((+m.pos||0)+coLag());else if(!CO.dl||CO.dl.id!==m.id){CO.dl={id:m.id,t:String(m.t||'Lagu').slice(0,60),got:{},n:{},pc:0};
    if(m.cl&&/^(darl|jane)$/.test(m.cl.o))coCloudGet(m);else coSend({c:'need',id:m.id});coUI();}return;}
  if(m.c==='need'){coStream(m.id);return;}
@@ -1595,7 +1595,7 @@ setInterval(()=>{if(CO.peer)coHello();else if(CO.ws&&CO.ws.readyState===1)CO.ws.
 let CR_LAST=0;setInterval(()=>{if(!CO.peer||JM)return;const a={};let any=false;for(const k in CRW){const c=CRW[k];if(c&&c.st){any=true;a[k]=[Math.round(c.x),c.y==null?null:Math.round(c.y),c.dir,c.frame,c.face||1,c.carry||0,+(c.ph||0).toFixed(2)];}}
  const now=performance.now();if(!any&&now-CR_LAST<1000)return;CR_LAST=now;coSend({c:'cr',a,fl:[FL.elma,FL.jane,FL.stand,FL.standJ],r:ROSES.length,bq:BOUQ});},170);
 setInterval(()=>{if(CO.peer&&P.playing&&!P.remote)coSend({c:'tk',id:curSongId(),pos:songT()});if(CO.handT&&performance.now()-CO.handT>90000){CO.handT=0;coUI();if(!P.playing)nextSong();}},3000);
-setInterval(()=>{if(CO.peer){coSend({c:'pi',t:performance.now()});const e=$('coPing');if(e&&CO.ping){const v=Math.round(CO.ping);e.textContent='ping '+v+' ms';e.style.color=v<150?'#5be38a':v<400?'#ffd23f':'#ff8a8a';}}},2000);
+setInterval(()=>{if(CO.peer){coSend({c:'pi',t:performance.now()});const e=$('coPing');if(e&&CO.ping){const v=Math.round(CO.ping);e.textContent='ping '+v+' ms · 📤 '+(CO.out||0)+' event · 📥 '+(CO.inn||0)+' event';e.style.color=v<150?'#5be38a':v<400?'#ffd23f':'#ff8a8a';}}},2000);
 function coUI(){const d=$('cobox');if(!d)return;
  CO.ping=CO.peer?CO.ping:0;const st=!CO.want?['OFF','']:CO.peer&&CO.handT?['⏳ Menunggu '+(CO.other||'stage satu lagi')+' mula lagu…','']:CO.peer&&CO.dl&&CO.dl.cloud?['☁️ Memuat lagu "'+CO.dl.t+'" dari cloud…','']:CO.peer&&CO.up?['⬆️ Menghantar lagu "'+CO.up.t+'" '+CO.up.pc+'%','']:CO.peer&&CO.dl?['⬇️ Memuat lagu "'+CO.dl.t+'" '+(CO.dl.pc||0)+'%','']:CO.peer?['✓ Bersambung'+(CO.other?' dengan '+CO.other:''),'ok']:CO.err==='peer-unavailable'?['Bilik tak dijumpai — semak kod / DARL belum buka bilik','bad']:CO.err==='room-full'?['Bilik dah penuh','bad']:CO.err==='unavailable-id'?['Kod sedang digunakan — cuba lagi…','bad']:
   CO.ws&&CO.ws.readyState===1?[JM?'Menyambung…':'Menunggu '+'Jane sertai…','']:['Menyambung…',''];
