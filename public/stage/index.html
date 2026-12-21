@@ -144,7 +144,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
   <h3>SUSUN ATUR PENTAS</h3>
   <div class="row"><button class="btn" id="lay1">⬛ Pentas 1:1</button><button class="btn" id="lay43">▭ Pentas 4:3</button></div>
-  <div class="row" style="margin-top:6px"><button class="btn" id="liteBtn" style="flex:1"></button></div>
+  <div class="row" style="margin-top:6px"><button class="btn" id="liteBtn" style="flex:1"></button><button class="btn" id="hsetBtn" style="flex:1"></button></div>
   <div class="small" style="opacity:.7;margin-top:3px">Mod ringan: untuk PC lama — resolusi 80%, tanpa kesan bayang, separuh konfeti &amp; hati.</div>
   <h3>KEDUDUKAN (naik ↑ / turun ↓)</h3>
   <div id="posui"></div>
@@ -864,6 +864,20 @@ function gardenFX(){const t=clk();if(!FIREFLY.length)for(let i=0;i<26;i++)FIREFL
  const n=LITE?12:FIREFLY.length;for(let i=0;i<n;i++){const f=FIREFLY[i];const xx=f.x+Math.sin(t*f.s+f.p)*40,yy=f.y+Math.cos(t*f.s*.8+f.p*2)*26,k=.5+.5*Math.sin(t*3*f.s+f.p*3);
   ctx.globalAlpha=.35+.65*k;ctx.fillStyle='#d9ff8a';ctx.beginPath();ctx.arc(xx,yy,2.4,0,7);ctx.fill();if(!LITE){ctx.globalAlpha=.18*k;ctx.beginPath();ctx.arc(xx,yy,9,0,7);ctx.fill();}}
  ctx.restore();}
+// 🎧 "USE HEADSET" badge, right of the LED (stays put when the camera zooms)
+let HSET=true;try{HSET=localStorage.getItem('headsetBadge')!=='0';}catch(e){}
+function drawHeadset(){const bw=Math.min(210,W-(L.sx+L.sw)-44),bh=Math.round(L.sh*.62),x=W-24-bw,y=L.sy+Math.round(L.sh*.19);if(bw<120)return;
+ const gold=JM?'#ff9ccc':'#ffd23f',t=clk(),k=.5+.5*Math.sin(t*2);
+ ctx.save();ctx.globalAlpha=.92;ctx.fillStyle='rgba(10,6,22,.78)';rr(x,y,bw,bh,18);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=gold;ctx.globalAlpha=.55+.35*k;rr(x,y,bw,bh,18);ctx.stroke();ctx.globalAlpha=1;
+ // headphones icon
+ const cx=x+bh*.52,cy=y+bh*.54,r=bh*.3;ctx.lineCap='round';ctx.strokeStyle=gold;ctx.lineWidth=Math.max(4,r*.2);ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+ ctx.fillStyle=gold;for(const sx of [-1,1]){rr(cx+sx*r-(sx<0?r*.32:0)-(sx>0?r*.08:0),cy-r*.08,r*.4,r*.72,r*.16);ctx.fill();}
+ // little sound waves
+ ctx.lineWidth=2.2;ctx.globalAlpha=.35+.5*k;for(const [rad,a] of [[r*.55,.9],[r*.85,.5]]){ctx.beginPath();ctx.arc(cx,cy+r*.25,rad,-.6,.6);ctx.stroke();}ctx.globalAlpha=1;
+ const tx=x+bh*1.02,tw=bw-bh*1.02-10;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+ ctx.font=`bold ${Math.round(bh*.22)}px system-ui, Arial`;ctx.fillText('USE HEADSET',tx,y+bh*.36,tw);
+ ctx.fillStyle='#ffffffb0';ctx.font=`${Math.round(bh*.155)}px system-ui, Arial`;ctx.fillText('for better',tx,y+bh*.61,tw);ctx.fillText('experience',tx,y+bh*.8,tw);
+ ctx.restore();}
 function stageBG(){if(BGC)return BGC;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');if(JM){gardenBG(x);BGC=c;return c;}
  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06030d');g.addColorStop(.5,'#170b2c');g.addColorStop(1,'#05020a');x.fillStyle=g;x.fillRect(0,0,W,H);
  // truss + lamps (top, like DARL Fighter)
@@ -1236,6 +1250,7 @@ function draw(){
  ctx.restore();
  ctx.save();ctx.translate(0,POS.band);roseStep();drawBouquet();drawRosesFloor();drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
+ if(HSET)drawHeadset();
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
  // confetti, fireworks
  for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=1/60;if(p.life<=0||p.y>H){FX.splice(i,1);continue;}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-3,p.w,6);ctx.restore();}
@@ -1516,6 +1531,8 @@ const BANDACT=[
    b.onclick=()=>{audio();fn();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);};g.appendChild(b);});d.appendChild(r);}})();
 function fxGo(a){const f=ACTIONS[a];if(!f)return;if(CO.peer)coSend({c:'fx',a,t:a==='led'?$('ledtxt').value.trim().slice(0,28):''});f();}   // effects play on both stages during collab
 document.querySelectorAll('.ab[data-a]').forEach(b=>b.onclick=()=>{audio();fxGo(b.dataset.a);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);});
+function hsetUI(){const b=$('hsetBtn');if(b){b.textContent='🎧 Logo headset: '+(HSET?'ON':'OFF');b.classList.toggle('on',HSET);}}
+$('hsetBtn').onclick=()=>{HSET=!HSET;try{localStorage.setItem('headsetBadge',HSET?'1':'0');}catch(e){}hsetUI();};hsetUI();
 $('liteBtn').onclick=()=>{LITE=!LITE;try{localStorage.setItem('stageLite',LITE?'1':'0');}catch(e){}fit();DL=null;liteUI();};liteUI();
 $('ledtxt').addEventListener('keydown',e=>{if(e.key==='Enter')fxGo('led');});
 try{$('mctitle').value=localStorage.getItem('darlMcTitle')||'';}catch(e){}
