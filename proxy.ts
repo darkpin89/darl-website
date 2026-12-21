@@ -29,11 +29,16 @@ const janeOk = (req: NextRequest) => {
   const jpw = process.env.JANE_STAGE_PASSWORD;
   return !!jpw && same(req.cookies.get(JCOOKIE)?.value || "", jTokenFor(jpw));
 };
+// Jane's own address: janeinheaven.langkahsuka.art (domain added to this Vercel project). There the stage is at "/",
+// login at "/login"; the old darl.langkahsuka.art/collab/jane address keeps working too.
+const isJaneHost = (req: NextRequest) => (req.headers.get("host") || "").toLowerCase().split(":")[0].startsWith("janeinheaven.");
 async function janeStage(req: NextRequest, path: string) {
+  const B = isJaneHost(req) && !path.startsWith("/collab/") ? "" : "/collab/jane";   // where Jane's pages live on this address
+  if (B === "") path = path === "/" ? "/collab/jane" : "/collab/jane" + path;
   const jpw = process.env.JANE_STAGE_PASSWORD;
   if (!jpw) return page(`<h1>JANE LIVE STAGE</h1><p>Kata laluan belum ditetapkan. Tambah JANE_STAGE_PASSWORD dalam tetapan Vercel.</p>`, 503);
   if (path === "/collab/jane/logout") {
-    const r = NextResponse.redirect(new URL("/collab/jane/login", req.url));
+    const r = NextResponse.redirect(new URL(B + "/login", req.url));
     r.cookies.delete({ name: JCOOKIE, path: "/" });
     return r;
   }
@@ -41,19 +46,19 @@ async function janeStage(req: NextRequest, path: string) {
     if (req.method === "POST") {
       const tried = String((await req.formData()).get("password") || "");
       if (tried && same(jTokenFor(tried), jTokenFor(jpw))) {
-        const r = NextResponse.redirect(new URL("/collab/jane", req.url), 303);
+        const r = NextResponse.redirect(new URL(B || "/", req.url), 303);
         r.cookies.set({ name: JCOOKIE, value: jTokenFor(jpw), httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 180 });
         return r;
       }
       await new Promise((r) => setTimeout(r, 900));
-      return NextResponse.redirect(new URL("/collab/jane/login?e=1", req.url), 303);
+      return NextResponse.redirect(new URL(B + "/login?e=1", req.url), 303);
     }
     const err = req.nextUrl.searchParams.get("e") ? `<div class="err">Kata laluan salah.</div>` : "";
     return page(`<h1>JANE LIVE STAGE</h1><p>Kawasan peribadi. Masukkan kata laluan.</p>
-<form method="post" action="/collab/jane/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
+<form method="post" action="${B}/login"><input type="password" name="password" placeholder="Kata laluan" autofocus autocomplete="current-password"><button type="submit">MASUK</button></form>${err}`);
   }
-  if (!janeOk(req)) return NextResponse.redirect(new URL("/collab/jane/login", req.url));
-  if (path === "/collab/jane/songtoken") return NextResponse.next();
+  if (!janeOk(req)) return NextResponse.redirect(new URL(B + "/login", req.url));
+  if (path === "/collab/jane/songtoken") return B ? NextResponse.next() : NextResponse.rewrite(new URL("/collab/jane/songtoken", req.url));
   if (path !== "/collab/jane" && path !== "/collab/jane/") return new NextResponse("Not found", { status: 404 });
   const r = NextResponse.rewrite(new URL("/stage/index.html", req.url));
   r.headers.set("cache-control", "private, no-store");
@@ -64,6 +69,7 @@ async function janeStage(req: NextRequest, path: string) {
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   if (path.startsWith("/collab/")) return janeStage(req, path);
+  if (!path.startsWith("/stage")) return isJaneHost(req) ? janeStage(req, path) : NextResponse.next();   // "/", "/login", "/logout" on janeinheaven.langkahsuka.art
   const pw = process.env.STAGE_PASSWORD;
   if (!pw) return page(`<h1>DARL LIVE STAGE</h1><p>Kata laluan belum ditetapkan. Tambah STAGE_PASSWORD dalam tetapan Vercel.</p>`, 503);
   const good = tokenFor(pw);
@@ -101,4 +107,4 @@ export async function proxy(req: NextRequest) {
   return r;
 }
 
-export const config = { matcher: ["/stage", "/stage/:path*", "/collab/:path*"] };
+export const config = { matcher: ["/", "/login", "/logout", "/stage", "/stage/:path*", "/collab/:path*"] };

@@ -182,7 +182,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
 </div>
 <script>
 // ================= mode: DARL stage (/stage) or Jane's own stage (/collab/jane) =================
-const JM=location.pathname.startsWith('/collab/');
+const JM=location.pathname.startsWith('/collab/')||location.hostname.startsWith('janeinheaven.');
 if(JM){const SP=Storage.prototype,g=SP.getItem,st=SP.setItem,rm=SP.removeItem;   // Jane's settings never mix with DARL's on the same browser
  SP.getItem=function(k){return g.call(this,'jane:'+k);};SP.setItem=function(k,v){return st.call(this,'jane:'+k,v);};SP.removeItem=function(k){return rm.call(this,'jane:'+k);};}
 var CLOUD={tok:null,exp:0,list:{darl:new Map(),jane:new Map()},busy:false,ok:null};   // song cloud (see SONG CLOUD below)
@@ -196,7 +196,7 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
  const et=q('elTxt');if(et){let n=et.previousElementSibling;const kill=[n];let m=et;while(m&&!(m.textContent||'').includes('BALAS KOMEN')){kill.push(m);m=m.nextElementSibling;}kill.forEach(e=>e&&(e.style.display='none'));}
  for(const id of ['voicevol']){const r=q(id)&&q(id).closest('.ch');if(r){r.style.display='none';if(r.nextElementSibling)r.nextElementSibling.style.display='none';}}
  const tm=[...document.querySelectorAll('#lp h3')].find(h=>h.textContent.includes('TETAMU'));if(tm)tm.textContent='💗 JANE';
- document.querySelectorAll('a[href="/stage/logout"]').forEach(a=>a.href='/collab/jane/logout');
+ document.querySelectorAll('a[href="/stage/logout"]').forEach(a=>a.href=location.pathname.startsWith('/collab/')?'/collab/jane/logout':'/logout');
  {const a=q('dlStage');if(a){a.href='/stage/dl/JANE-Stage.zip';a.querySelector('span').textContent='🖥️ Stage Jane (app PC)';}}
  // LED name box
  if(h2){const w=document.createElement('div');w.style.cssText='margin:6px 0';w.innerHTML='<input id="ledname" maxlength="14" placeholder="Nama di LED (cth: JANE)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #ff6fae88;background:#00000066;color:#fff;font-size:14px">';
