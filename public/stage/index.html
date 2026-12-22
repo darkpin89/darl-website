@@ -40,6 +40,14 @@
 #cobox .code{font:700 22px 'Lilita One',system-ui;letter-spacing:.18em;color:#ffd23f;background:#00000055;border-radius:8px;padding:2px 10px}
 #cobox input{flex:1;min-width:0;padding:7px 8px;border-radius:8px;border:1px solid #ff6fae88;background:#00000066;color:#fff;font:700 16px system-ui;letter-spacing:.15em;text-transform:uppercase}
 #cobox .coh{font-size:11px;opacity:.6;margin-top:5px;line-height:1.35}
+#reqList .rq{display:flex;gap:6px;align-items:center;background:#1a1030;border:1px solid #ffffff1a;border-radius:8px;padding:6px 8px;margin-bottom:5px;font-size:12px}
+#reqList .rq.new{border-color:#ff4f9a;box-shadow:0 0 0 1px #ff4f9a55}#reqList .rq.done{opacity:.45}
+#reqList .rq .rt{flex:1;min-width:0}#reqList .rq .rt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#reqList .rq .rt span{opacity:.65}
+#reqList .rq button{padding:4px 7px;font-size:12px}
+#ytwrap{position:absolute;z-index:2;display:none;overflow:hidden;background:#000}#ytwrap iframe{width:100%;height:100%;border:0;display:block}
+#ytcard{position:absolute;left:3%;bottom:5%;max-width:70%;display:none;align-items:center;gap:.6em;background:rgba(12,6,24,.82);border:2px solid #ffd23f;border-radius:.8em;padding:.45em .8em;color:#fff;font-family:system-ui,Arial;pointer-events:none;box-shadow:0 4px 18px #0008}
+#ytcard .av{width:2.3em;height:2.3em;border-radius:50%;background:#ff4f9a;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}#ytcard .av img{width:100%;height:100%;object-fit:cover}
+#ytcard .tl{font-size:.72em;letter-spacing:.12em;color:#ffd23f;font-weight:800}#ytcard .tt{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ytcard .nm{font-size:.78em;opacity:.8}
 #queue{flex:none;max-height:34vh;display:flex;flex-direction:column;background:#120d1f;border-top:1px solid #ffd23f55;padding:8px 12px 10px}
 #qList{overflow:auto;display:flex;flex-direction:column;gap:3px;min-height:34px}
 .qi{display:flex;align-items:center;gap:6px;background:#ffffff10;border:1px solid #ffffff1a;border-radius:8px;padding:6px 8px;font-size:12.5px;cursor:grab;flex-shrink:0;user-select:none}
@@ -116,8 +124,20 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <button class="ab" data-a="led"><b>📺</b>Papar di LED</button>
  </div>
  <input id="ledtxt" placeholder="Teks LED… (Enter untuk papar)" maxlength="28" style="margin-top:6px">
+ <h3>📽️ SKRIN &amp; REQUEST LAGU</h3>
+ <div id="scrbox">
+  <div class="row"><input id="ytUrl" placeholder="Tampal link YouTube…" style="flex:1;min-width:0"><button class="btn" id="ytGo">▶ Tayang</button></div>
+  <div class="row" style="margin-top:6px"><button class="btn" id="scrIn" style="flex:1">📽️ Tolak skrin masuk</button><button class="btn" id="scrOut" style="flex:1">↩ Tolak keluar</button></div>
+  <div class="row" style="margin-top:6px;align-items:center;gap:8px"><button class="btn" id="ytPP">⏯ Main / Jeda</button><span>🔊</span><input type="range" id="ytVol" min="0" max="100" value="80" style="flex:1"></div>
+  <div class="small" id="scrSt" style="margin-top:4px;opacity:.8">Skrin di luar pentas.</div>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><b style="font-size:12px;letter-spacing:.12em;color:#ffd23f">🎵 PERMINTAAN LAGU</b><span id="reqBadge" style="background:#ff4f9a;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;display:none"></span></div>
+  <div class="row" style="margin-top:6px;align-items:center;gap:6px"><button class="btn" id="reqOn"></button><span class="small">Gift:</span><input id="reqGift" style="width:110px" maxlength="30"></div>
+  <div class="small" style="opacity:.7;margin-top:3px">1 gift = 1 kredit (maks 3). Penonton taip <b>!req tajuk - channel</b>. Tiada kredit = diabaikan.</div>
+  <div id="reqList" style="margin-top:6px"></div>
+  <details style="margin-top:6px"><summary class="small" style="cursor:pointer">Kredit penonton</summary><div id="reqCred" class="small" style="margin-top:4px"></div></details>
+ </div>
 </div>
-<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="ytwrap"><div id="ytplayer"></div><div id="ytcard"><div class="av"></div><div style="min-width:0"><div class="tl">🎵 REQUEST</div><div class="tt"></div><div class="nm"></div></div></div></div></div>
 <div id="load">Memuatkan DARL LIVE Stage…</div>
 <div id="panel"><div id="mixer">
   <div class="mt"><span>🎛️ MIXER</span><span id="mixclip" style="color:#ff5a3c;opacity:0">● PUNCAK</span></div>
@@ -235,7 +255,7 @@ async function bgmStart(){if(!AC||BGM.src||BGM.loading)return;BGM.loading=true;
  try{if(!BGM.buf){const ab=await fetch('/stage/music/bgm-radio.mp3').then(r=>r.arrayBuffer());BGM.buf=await new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}
   BGM.gain=AC.createGain();BGM.gain.gain.value=0;BGM.gain.connect(bus('bgm'));const s=AC.createBufferSource();s.buffer=BGM.buf;s.loop=true;s.connect(BGM.gain);s.start();BGM.src=s;}catch(e){}
  BGM.loading=false;bgmTick();}
-function bgmTick(){if(!AC||!BGM.gain)return;const want=(P.playing?0:1);const g=BGM.gain.gain;const now=AC.currentTime;
+function bgmTick(){if(!AC||!BGM.gain)return;const want=(P.playing||SCR.st!=='off'?0:1);const g=BGM.gain.gain;const now=AC.currentTime;
  if(Math.abs((BGM.target??-1)-want)<.001)return;BGM.target=want;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(want,now+(want>0?2.5:1.2));}
 setInterval(bgmTick,250);
 // ================= sprites =================
@@ -327,7 +347,7 @@ function step(dt){
  if(t>=P.buf.duration-.05||P.ended){if(!P.ended){P.ended=true;P.endT=performance.now();if(FL.elma+FL.stand+FL.jane+FL.standJ>0)setTimeout(tinaCollect,2600);for(const [k,f] of [['padin','bow'],['ard','bow'],['nat','bow'],['mike','stand'],['elma','bow']])setF(k,f,4.5,9);
    burst(120);cheer(1);ledShow('TERIMA KASIH! 🎉','#ffd23f',4);}
   if(performance.now()-P.endT>5000)idle(dt);   // after the bow, back to idle (also while the next song loads)
-  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading&&!P.remote&&!SB.busy&&!(SB.q.length&&$('sbHold').checked)){P.ended=false;nextSong();}
+  if($('auto').checked&&performance.now()-P.endT>6000&&!P.loading&&!P.remote&&SCR.st==='off'&&!SB.busy&&!(SB.q.length&&$('sbHold').checked)){P.ended=false;nextSong();}
   return;}
  if(t<t0-.2)P.ptr={};
  const bi=C.beats.findIndex(b=>b>t),beatN=bi<0?C.beats.length:bi-1,inBar=((beatN-C.down)%4+4)%4,bar=Math.floor((beatN-C.down)/4);
@@ -409,12 +429,12 @@ function localEv(ev){if(CO.peer){EVQ.push(ev);CO.out=(CO.out||0)+1;if(EVQ.length
 const EVQ=[];function evFlush(){if(!EVQ.length)return;const list=EVQ.splice(0,EVQ.length);if(CO.peer)coSend({c:'evs',list});}setInterval(evFlush,250);
 function onEvent(ev){logEv(ev);const u=userOf(ev.user||{});const now=performance.now();if(!u.live)u.live=EVW==='jane'?'jane':'darl';
  if(ev.type==='join'){seat(u);}
- else if(ev.type==='chat'){const c=seat(u);c.bubble={text:(ev.text||'').slice(0,34),until:now+4500};rcAdd(u,ev.text||'');}
+ else if(ev.type==='chat'){const c=seat(u);c.bubble={text:(ev.text||'').slice(0,34),until:now+4500};rcAdd(u,ev.text||'');reqChat(u,ev.text||'');}
  else if(ev.type==='like'){const c=seat(u);u.likes=(u.likes||0)+(ev.count||1);const vip=u._vt>now-300,hx=vip?u._vx:c.slot.x,hyy=vip?u._vy:c.slot.y-60*c.slot.s;const n=Math.min(4,Math.ceil((ev.count||1)/4),Math.max(0,70-hearts.length));for(let i=0;i<n;i++)hearts.push({x:hx+(Math.random()*40-20),y:hyy,vy:-2-Math.random()*2,vx:Math.random()*1.4-.7,life:2+Math.random(),r:Math.random()*.6});
   likeTotal+=ev.count||1;if(likeTotal>=likeNext){likeNext+=100;setF('nat','wave',1.4,3);}}
  else if(ev.type==='follow'){const c=seat(u,true);c.hand=1;setF('elma','point',1.6,3);toast(u,'➕ follow '+(EVR&&CO.other?CO.other:LEDNAME)+'!','#3cb4ff');}
  else if(ev.type==='share'){seat(u);setF('ard','thumb',1.5,3);toast(u,'↗ kongsi live ini!','#9be564');}
- else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;const fx=giftFx(u,ev);if(fx!=='quiet'||coins>=10)GQ.push({u,ev,coins,fx:!!fx,who:EVW});}   // gift card for every gift of 10+ coins
+ else if(ev.type==='gift'){const coins=(ev.coins||1)*(ev.count||1);u.coins+=coins;const c=seat(u,coins>=10);if(coins>=100)u.vip=true;c.hand=1;reqGift(u,ev);const fx=giftFx(u,ev);if(fx!=='quiet'||coins>=10)GQ.push({u,ev,coins,fx:!!fx,who:EVW});}   // gift card for every gift of 10+ coins
 }
 let likeTotal=0,likeNext=100;
 // ===== interactive gifts: specific TikTok gifts trigger their own scene (name matched, case-insensitive) =====
@@ -939,15 +959,12 @@ function showOff(){if(!SHOW.on)return;SHOW.on=false;pause();P.ended=false;if(JM)
 const BUB={};
 function say(k,text,secs=2.2){if(EVR&&k==='elma')return;if(JM&&CO.peer&&!RMT&&META.crew&&META.crew[k])return;if(JM&&CO.peer&&!RMT&&MUSOS.includes(k))return;if(JM&&k==='elma'&&!RMT)k='jane';BUB[k]={text,until:performance.now()+secs*1000};}
 function drawBubbles(){const now=performance.now();
- {const b=BUB.jane;if(b&&b.until>=now&&JG)bubbleAt(b,JG.x,JG.y-290*JG.s);}
+ {const b=BUB.jane;if(b&&b.until>=now&&JG)bubbleAt(JG.x,JG.y-290*JG.s,b.text);}
  for(const m of BAND){const b=BUB[m.k];if(!b||b.until<now)continue;const w=WK[m.k];if(w.st==='out')continue;
  const x=(w.st==='in'||w.st==='fadein')?m.x:w.x,y=memY(m)-(m.k==='mike'||m.k==='nat'?250:290)*memS(m);
  ctx.save();ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);const bx=Math.max(8,Math.min(W-tw-8,x-tw/2));
  ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
  ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.text,bx+tw/2,y-23,tw-20);ctx.restore();}}
-function bubbleAt(b,x,y){ctx.save();ctx.font='bold 26px system-ui';const tw=Math.min(380,ctx.measureText(b.text).width+30);const bx=Math.max(8,Math.min(W-tw-8,x-tw/2));
- ctx.fillStyle='#fffffff0';ctx.beginPath();ctx.roundRect(bx,y-46,tw,46,16);ctx.fill();ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+14);ctx.fill();
- ctx.fillStyle='#1a1030';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.text,bx+tw/2,y-23,tw-20);ctx.restore();}
 function roam(k,steps){const w=WK[k];if(w.st!=='in'||(JM&&(k==='elma'||CO.peer)))return false;w.st='roam';w.script=steps.concat([['home'],['fadein']]);w.si=0;w.t=0;w.a=1;w.x=BAND.find(b=>b.k===k).x;w.y=BAND.find(b=>b.k===k).y;w.frame='idle';w.dir=FACE[k];w.ph=0;return true;}
 function roamStep(m,w,dt){const st=w.script[w.si];if(!st){w.st='in';w.a=1;return;}const next=()=>{w.si++;w.t=0;w.said=0;};
  if(st[0]==='pose'&&st[4]&&!w.said){say(m.k,st[4],st[2]);w.said=1;}
@@ -1032,8 +1049,8 @@ const STX={elma:405,jane:675};   // side stools: Elma left of centre, Jane right
 const janeHere=()=>!!(JG&&JG.st!=='walkout');
 const elmaSide=()=>janeHere()&&!DUET&&LEAD==='jane';            // Elma rests on her stool while Jane leads
 const janeSide=()=>memIn('elma')&&!DUET&&LEAD==='elma';          // Jane rests on her stool while Elma leads
-const JANE_SPOT=()=>!memIn('elma')?EX0:DUET?EX0+DUO:LEAD==='elma'?STX.jane:EX0;
-function jLayout(dt){const e=jRef();if(JM&&!memOn('elma')){e.x=EX0;e._walk=0;return;}const want=!janeHere()?EX0:DUET?EX0-DUO:LEAD==='jane'?STX.elma:EX0;const d=want-e.x;
+const JANE_SPOT=()=>SCR.st!=='off'?SCR_POS.jane:!memIn('elma')?EX0:DUET?EX0+DUO:LEAD==='elma'?STX.jane:EX0;
+function jLayout(dt){const e=jRef();if(JM&&!memOn('elma')){e.x=EX0;e._walk=0;return;}const want=SCR.st!=='off'?SCR_POS.elma:!janeHere()?EX0:DUET?EX0-DUO:LEAD==='jane'?STX.elma:EX0;const d=want-e.x;
  if(Math.abs(d)<.5||!memIn('elma')){e.x=want;e._walk=0;return;}
  const sp=WSPD*.55*dt;e._walk=1;e._dir=Math.sign(d);e._ph=(e._ph||0)+dt*6.5;if(Math.abs(d)<=sp){e.x=want;e._walk=0;}else e.x+=Math.sign(d)*sp;}
 // ---- stool frames (sheets: st_* sitting, ss_* sitting with a handheld mic) ----
@@ -1085,7 +1102,7 @@ function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.f
  t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);
  const lock=!JM&&CO.peer;g.style.opacity=lock?.35:1;g.style.pointerEvents=lock?'none':'';g.title=lock?'Jane dikawal dari stage dia sendiri semasa collab':'';perfUI();}
 function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
- for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([L.yF-6,drawScreen]);
  const e=jRef();if(elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
  if(janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
  L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
@@ -1284,7 +1301,7 @@ function draw(){
 }
 // Browsers stop requestAnimationFrame when the page is hidden (other tab, minimized). Keep animating with a timer then.
 // (Use the DARL-Stage launcher so Chrome doesn't slow those timers down either.)
-let pt=0;function tick(ts){const dt=pt?Math.min(.1,(ts-pt)/1000):1/60;pt=ts;step(dt);runGifts();draw();}
+let pt=0;function tick(ts){const dt=pt?Math.min(.1,(ts-pt)/1000):1/60;pt=ts;step(dt);scrStep(dt);runGifts();draw();ytPlace();}
 function loop(ts){requestAnimationFrame(loop);if(!document.hidden)tick(performance.now());}
 setInterval(()=>{if(document.hidden)tick(performance.now());},16);
 // ================= local song: in-browser analysis (approximate) =================
@@ -1488,7 +1505,7 @@ function closeUp(k,secs=4){camFocus(k);CAM.until=performance.now()+secs*1000;CAM
 function camPick(){const t=songT();if(JM&&JG&&JG.st==='in'&&Math.random()<.55)return 'jane';if(P.playing){if(t<ACT.soloUntil)return 'padin';if(ST.mike.f==='fill'||/^(cr|both)/.test(ST.mike.f))return 'mike';
   const vi=Math.floor(t/.04);if(P.vl&&(P.vl[vi]||0)>60&&Math.random()<.5)return 'elma';}
  return ['elma','mike','padin','ard','nat'][Math.random()*5|0];}
-function camStep(){const now=performance.now(),dt=Math.min(.1,(now-CAM.last)/1000);CAM.last=now;
+function camStep(){const now=performance.now(),dt=Math.min(.1,(now-CAM.last)/1000);CAM.last=now;if(SCR.st!=='off'){CAM.tx=W/2;CAM.ty=SH/2;CAM.tz=1;CAM.until=0;CAM.next=now+3000;}
  if(CAM.until&&now>CAM.until){camWide();CAM.manual=false;if(CAM.auto)CAM.next=now+2500+Math.random()*2000;}
  if(CAM.auto&&!CAM.until&&now>CAM.next){closeUp(camPick(),3+Math.random()*2);CAM.manual=false;}
  const k=1-Math.pow(.02,dt);CAM.x+=(CAM.tx-CAM.x)*k;CAM.y+=(CAM.ty-CAM.y)*k;CAM.z+=(CAM.tz-CAM.z)*k;CAM.shake=Math.max(0,CAM.shake-dt);}
@@ -1614,6 +1631,7 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='scr'){RMT=true;try{if(m.a==='in')scrIn();else if(m.a==='out')scrOut();else if(m.a==='play'&&m.vid)ytShow(m.vid,m.req||null,m.t|0);else if(m.a==='pp')ytPP();}finally{RMT=false;}return;}
  if(m.c==='fx'&&ACTIONS[m.a]){if(m.a==='led'){if(m.t)ledShow(String(m.t).slice(0,28),'#ffd23f',6);return;}
   if(JM)RMT=true;try{ACTIONS[m.a]();}finally{RMT=false;}return;}   // DARL runs it as its own (so band moves reach Jane's stage)
  if(m.c==='kru'){if(!JM&&KRU[m.k])KRU[m.k]();return;}
@@ -1682,6 +1700,89 @@ function coUI(){const d=$('cobox');if(!d)return;
  if(go)go.onclick=()=>{if(JM){const v=($('coIn').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==6){$('coIn').focus();return;}coOpen(v);}
   else{let c='';for(let i=0;i<6;i++)c+=CO_ABC[Math.floor(Math.random()*CO_ABC.length)];coOpen(c);}};
  const inp=$('coIn');if(inp)inp.onkeydown=e=>{if(e.key==='Enter')go.click();};}
+// ================= 📽️ PROJECTOR SCREEN (YouTube) + 🎵 SONG REQUESTS =================
+// A crew member (Keon) wheels a projector screen to the middle of the stage; the band steps aside. A YouTube video plays on it
+// (an iframe placed exactly over the screen — the camera stays wide meanwhile). Requests: a viewer who sent the request gift
+// (default Doughnut) gets 1 credit (max 3); "!req title - channel" uses one and lands in the panel list; no credit = ignored.
+const SCR={st:'off',x:W+700,vid:'',req:null,pp:{x:W+800,dir:-1,ph:0,go:false},t0:0};
+const SCR_POS={elma:236,jane:846,ard:92,padin:990};
+let YTP=null,YTV=80,YT_PENDING=null;try{YTV=+localStorage.getItem('ytVol')||80;}catch(e){}
+function scrDims(){const k=.84+.16*Math.max(0,Math.min(1,(SH-810)/270)),w=Math.round(560*k),h=Math.round(w*9/16),bottom=L.yF-Math.round(112*k);return {w,h,bottom,top:bottom-h,k};}
+function scrMsg(t){const e=$('scrSt');if(e)e.textContent=t;}
+function scrSend(o){if(CO.peer&&!RMT)coSend(Object.assign({c:'scr'},o));}
+function scrIn(){if(SCR.st==='on'||SCR.st==='pushin')return;if(SCR.st==='off'){SCR.x=W+scrDims().w/2+160;}SCR.st='pushin';SCR.pp.go=true;SCR.pp.x=SCR.x+scrDims().w/2+34;scrMsg('Keon sedang menolak skrin ke tengah…');scrSend({a:'in'});
+ for(const k of ['ard','padin']){const m=BAND.find(b=>b.k===k);if(m.bx==null)m.bx=m.x;}if(P.playing&&!P.remote)pause();}
+function scrOut(){if(SCR.st==='off'||SCR.st==='pushout')return;ytStop();SCR.st='pushout';SCR.pp.go=true;SCR.pp.phase=0;if(SCR.pp.x>W+60)SCR.pp.x=W+120;scrMsg('Skrin sedang ditolak keluar…');scrSend({a:'out'});}
+function scrStep(dt){const d=scrDims(),sp=240*dt,P2=SCR.pp;
+ for(const k of ['ard','padin']){const m=BAND.find(b=>b.k===k);if(m.bx==null)m.bx=m.x;const want=SCR.st!=='off'?SCR_POS[k]:m.bx;m.x+=(want-m.x)*Math.min(1,dt*3);}
+ if(SCR.st==='off')return;
+ if(SCR.st==='pushin'){SCR.x=Math.max(W/2,SCR.x-sp);P2.x=SCR.x+d.w/2+34;P2.dir=-1;P2.ph+=dt*6;if(SCR.x<=W/2){SCR.st='on';P2.dir=1;scrMsg('Skrin sedia. Tampal link YouTube dan tekan ▶ Tayang.');if(YT_PENDING){const q=YT_PENDING;YT_PENDING=null;ytShow(q.vid,q.req,q.t);}}}
+ else if(SCR.st==='on'){if(P2.x<W+120){P2.x+=sp*1.1;P2.dir=1;P2.ph+=dt*6;}}
+ else if(SCR.st==='pushout'){const grab=SCR.x+d.w/2+34;if(!P2.phase){P2.dir=-1;P2.x-=sp*1.2;P2.ph+=dt*6;if(P2.x<=grab){P2.x=grab;P2.phase=1;}}
+  else{SCR.x+=sp;P2.x=SCR.x+d.w/2+34;P2.dir=1;P2.ph+=dt*6;if(SCR.x>W+d.w/2+200){SCR.st='off';P2.phase=0;scrMsg('Skrin di luar pentas.');}}}}
+function drawScreen(){const d=scrDims(),x0=SCR.x-d.w/2,y0=d.top,k=d.k;
+ // stand: two A-frames on wheels
+ ctx.save();ctx.strokeStyle='#2b2733';ctx.lineWidth=7*k;ctx.lineCap='round';
+ for(const sx of [x0+d.w*.18,x0+d.w*.82]){ctx.beginPath();ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx-26*k,L.yF-14*k);ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx+26*k,L.yF-14*k);ctx.stroke();
+  for(const wx of [sx-26*k,sx+26*k]){ctx.fillStyle='#111';ctx.beginPath();ctx.arc(wx,L.yF-8*k,8*k,0,7);ctx.fill();ctx.fillStyle='#555';ctx.beginPath();ctx.arc(wx,L.yF-8*k,3*k,0,7);ctx.fill();}}
+ ctx.strokeStyle='#3a3542';ctx.lineWidth=6*k;ctx.beginPath();ctx.moveTo(x0+d.w*.18,L.yF-40*k);ctx.lineTo(x0+d.w*.82,L.yF-40*k);ctx.stroke();
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(SCR.x,L.yF-4,d.w*.5,14*k,0,0,7);ctx.fill();
+ // frame + screen surface
+ ctx.fillStyle='#14121a';rr(x0-12*k,y0-12*k,d.w+24*k,d.h+24*k,10*k);ctx.fill();ctx.strokeStyle='#3d3848';ctx.lineWidth=3;rr(x0-12*k,y0-12*k,d.w+24*k,d.h+24*k,10*k);ctx.stroke();
+ const live=SCR.st==='on'&&SCR.vid;if(live){ctx.fillStyle='#000';ctx.fillRect(x0,y0,d.w,d.h);}
+ else{const g=ctx.createLinearGradient(x0,y0,x0,y0+d.h);g.addColorStop(0,'#f4f1f8');g.addColorStop(1,'#cfcad8');ctx.fillStyle=g;ctx.fillRect(x0,y0,d.w,d.h);
+  ctx.fillStyle='#8a84968c';ctx.font=`bold ${Math.round(30*k)}px system-ui, Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(SCR.st==='on'?'▶':'',SCR.x,y0+d.h/2);}
+ ctx.restore();
+ // the crew member pushing it (Keon's walk sheet)
+ const P2=SCR.pp;if(P2.x>-150&&P2.x<W+150&&META.crew&&META.crew.keon){const f='w'+(1+(Math.floor(P2.ph)%4)),meta=META.crew.keon[f],img=cimg('keon',f);const s0=BAND.find(b=>b.k==='padin').s,bob=Math.abs(Math.sin(P2.ph*Math.PI/2))*4;
+  if(meta&&img){ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(P2.x,L.yF-2,55*s0,10*s0,0,0,7);ctx.fill();ctx.translate(P2.x,L.yF-bob);ctx.scale(P2.dir*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}}}
+// ---- YouTube on the screen ----
+function ytId(u){u=String(u||'').trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(u))return u;return '';}
+function ytT(u){const m=String(u||'').match(/[?&]t=(\d+)/);return m?+m[1]:0;}
+function ytApi(){return new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res();};
+ if(!document.getElementById('ytapi')){const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);}});}
+async function ytShow(vid,req,t){if(!vid)return;scrSend({a:'play',vid,req,t});if(SCR.st!=='on'){YT_PENDING={vid,req,t};scrIn();return;}
+ SCR.vid=vid;SCR.req=req||null;ytCard();if(P.playing&&!P.remote)pause();scrMsg('Memuat video…');
+ try{await ytApi();}catch(e){scrMsg('❌ YouTube tak dapat dimuat.');return;}
+ if(YTP&&YTP.loadVideoById){YTP.loadVideoById({videoId:vid,startSeconds:t||0});YTP.setVolume(YTV);return;}
+ YTP=new YT.Player('ytplayer',{videoId:vid,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,controls:0,rel:0,modestbranding:1,playsinline:1,iv_load_policy:3,start:t||0},
+  events:{onReady:e=>{e.target.setVolume(YTV);e.target.playVideo();scrMsg('▶ Sedang tayang.');},
+   onStateChange:e=>{if(e.data===0)scrMsg('Video tamat. Tekan ↩ Tolak keluar bila selesai.');else if(e.data===1)scrMsg('▶ Sedang tayang.');else if(e.data===2)scrMsg('⏸ Dijeda.');},
+   onError:e=>scrMsg('❌ Video ini tak boleh dimainkan di luar YouTube (kod '+e.data+'). Cuba video lain.')}});}
+function ytStop(){SCR.vid='';SCR.req=null;try{YTP&&YTP.stopVideo&&YTP.stopVideo();}catch(e){}ytCard();}
+function ytPP(){scrSend({a:'pp'});try{if(!YTP||!YTP.getPlayerState)return;YTP.getPlayerState()===1?YTP.pauseVideo():YTP.playVideo();}catch(e){}}
+function ytCard(){const c=$('ytcard');if(!c)return;const r=SCR.req;if(!r){c.style.display='none';return;}c.style.display='flex';
+ c.style.borderColor=r.live==='jane'?'#ff6fae':'#ffd23f';c.querySelector('.tt').textContent=r.text||'';c.querySelector('.nm').textContent='oleh @'+(r.name||'');
+ const av=c.querySelector('.av');av.textContent='';const u=USERS.get(String(r.uid||''));const pic=u&&u.avatar;if(pic){const im=new Image();im.src=pic;av.appendChild(im);}else av.textContent=(r.name||'?').slice(0,1).toUpperCase();}
+function ytPlace(){const w=$('ytwrap');if(!w)return;const show=SCR.st==='on'&&!!SCR.vid;if(!show){if(w.style.display!=='none')w.style.display='none';return;}
+ const d=scrDims(),sc=cv.clientHeight/H,left=parseFloat(cv.style.left)||0;
+ w.style.display='block';w.style.left=(left+(SCR.x-d.w/2)*sc)+'px';w.style.top=((POS.stage+POS.band+d.top)*sc)+'px';w.style.width=(d.w*sc)+'px';w.style.height=(d.h*sc)+'px';w.style.fontSize=Math.max(9,d.w*sc/26)+'px';}
+// ---- requests ----
+const REQ={on:true,gift:'Doughnut',max:3,cred:{},list:[]};try{Object.assign(REQ,JSON.parse(localStorage.getItem('reqState')||'{}'));}catch(e){}
+function reqSave(){try{localStorage.setItem('reqState',JSON.stringify({on:REQ.on,gift:REQ.gift,cred:REQ.cred,list:REQ.list.slice(-60)}));}catch(e){}}
+function reqIsGift(name){const g=String(name||'').toLowerCase().trim(),w=String(REQ.gift||'').toLowerCase().trim();return !!w&&(g===w||(w==='doughnut'&&g==='donut'));}
+function reqGift(u,ev){if(!REQ.on||!reqIsGift(ev.gift))return;const id=String(u.id),c=REQ.cred[id]||(REQ.cred[id]={n:0,name:u.name});c.n=Math.min(REQ.max,c.n+(ev.count||1));c.name=u.name;c.live=u.live;reqSave();reqUI();}
+function reqChat(u,text){const m=String(text||'').match(/^\s*!req\b\s*(.*)$/i);if(!m||!REQ.on)return;const id=String(u.id),c=REQ.cred[id];if(!c||c.n<=0)return;   // no credit: ignored, no notification
+ const t=m[1].trim().slice(0,120);if(!t)return;c.n--;REQ.list.push({id:Date.now()+''+Math.random().toString(36).slice(2,5),uid:id,name:u.name,text:t,live:u.live,ts:Date.now(),seen:false,done:false});reqSave();reqUI();reqDing();}
+function reqDing(){try{const ac=audio(),o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(880,ac.currentTime);o.frequency.setValueAtTime(1320,ac.currentTime+.12);
+ g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.18,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.4);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.42);}catch(e){}}
+function reqUI(){const L2=$('reqList');if(!L2)return;const items=REQ.list.slice(-30).reverse();const nw=REQ.list.filter(r=>!r.done&&!r.seen).length;const b=$('reqBadge');b.style.display=nw?'inline-block':'none';b.textContent=nw+' baru';
+ L2.innerHTML=items.length?'':'<div class="small" style="opacity:.55">Belum ada permintaan.</div>';
+ for(const r of items){const d=document.createElement('div');d.className='rq'+(r.done?' done':'')+(!r.done&&!r.seen?' new':'');const tm=new Date(r.ts);
+  d.innerHTML=`<div class="rt"><b></b><span></span></div><button title="Tayang di skrin (tampal link dulu)">▶</button><button title="Siap">✓</button><button title="Buang">✕</button>`;
+  d.querySelector('b').textContent=r.text;d.querySelector('span').textContent=(r.live==='jane'?'💗 ':CO.peer?'🎸 ':'')+'@'+r.name+' · '+tm.getHours()+':'+String(tm.getMinutes()).padStart(2,'0');
+  const [bp,bd,bx]=d.querySelectorAll('button');d.onclick=e=>{if(e.target.tagName!=='BUTTON'&&!r.seen){r.seen=true;reqSave();reqUI();}};
+  bp.onclick=()=>{r.seen=true;const vid=ytId($('ytUrl').value);if(!vid){$('ytUrl').focus();$('ytUrl').placeholder='Tampal link YouTube untuk "'+r.text.slice(0,30)+'" dulu…';reqUI();return;}audio();ytShow(vid,{uid:r.uid,name:r.name,text:r.text,live:r.live},ytT($('ytUrl').value));reqSave();reqUI();};
+  bd.onclick=()=>{r.done=!r.done;r.seen=true;reqSave();reqUI();};bx.onclick=()=>{REQ.list=REQ.list.filter(x=>x!==r);reqSave();reqUI();};L2.appendChild(d);}
+ const cr=$('reqCred');if(cr){const rows=Object.entries(REQ.cred).filter(([,c])=>c.n>0).sort((a,b)=>b[1].n-a[1].n);cr.innerHTML=rows.length?rows.map(([,c])=>`${c.live==='jane'?'💗':'🎸'} @${String(c.name).replace(/</g,'&lt;')} — ${c.n}`).join('<br>'):'<span style="opacity:.55">Tiada kredit.</span>';}
+ const on=$('reqOn');on.textContent='Request: '+(REQ.on?'ON':'OFF');on.classList.toggle('on',REQ.on);}
+$('reqOn').onclick=()=>{REQ.on=!REQ.on;reqSave();reqUI();};
+$('reqGift').value=REQ.gift;$('reqGift').onchange=()=>{REQ.gift=$('reqGift').value.trim()||'Doughnut';$('reqGift').value=REQ.gift;reqSave();};
+$('scrIn').onclick=()=>{audio();scrIn();};$('scrOut').onclick=()=>scrOut();$('ytPP').onclick=()=>ytPP();
+$('ytGo').onclick=()=>{audio();const v=ytId($('ytUrl').value);if(!v){scrMsg('❌ Link YouTube tak sah.');return;}ytShow(v,null,ytT($('ytUrl').value));};
+$('ytUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('ytGo').click();});
+$('ytVol').value=YTV;$('ytVol').oninput=()=>{YTV=+$('ytVol').value;try{localStorage.setItem('ytVol',YTV);YTP&&YTP.setVolume&&YTP.setVolume(YTV);}catch(e){}};
+reqUI();
 // ================= SONG CLOUD (private R2 behind the relay Worker) =================
 // "☁️ UPLOAD LAGU KE CLOUD" sends every song of this stage once (WAV/other → MP3 192 kbps, encoded in the browser) plus its
 // choreography. During collab the other stage then loads the song from the cloud instead of from this PC.
