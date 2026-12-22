@@ -1102,7 +1102,7 @@ function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.f
  t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);
  const lock=!JM&&CO.peer;g.style.opacity=lock?.35:1;g.style.pointerEvents=lock?'none':'';g.title=lock?'Jane dikawal dari stage dia sendiri semasa collab':'';perfUI();}
 function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
- for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([L.yF-6,drawScreen]);
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([crewY(),drawScreen]);
  const e=jRef();if(elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
  if(janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
  L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
@@ -1707,7 +1707,7 @@ function coUI(){const d=$('cobox');if(!d)return;
 const SCR={st:'off',x:W+700,vid:'',req:null,pp:{x:W+800,dir:-1,ph:0,go:false},t0:0};
 const SCR_POS={elma:236,jane:846,ard:92,padin:990};
 let YTP=null,YTV=80,YT_PENDING=null;try{YTV=+localStorage.getItem('ytVol')||80;}catch(e){}
-function scrDims(){const k=.84+.16*Math.max(0,Math.min(1,(SH-810)/270)),w=Math.round(560*k),h=Math.round(w*9/16),bottom=L.yF-Math.round(112*k);return {w,h,bottom,top:bottom-h,k};}
+function scrDims(){const k=.84+.16*Math.max(0,Math.min(1,(SH-810)/270)),fy=crewY(),w=Math.round(900*k),h=Math.round(w*9/16),bottom=fy-Math.round(48*k);return {w,h,bottom,top:bottom-h,k,fy};}   // big screen standing in the crew row
 function scrMsg(t){const e=$('scrSt');if(e)e.textContent=t;}
 function scrSend(o){if(CO.peer&&!RMT)coSend(Object.assign({c:'scr'},o));}
 function scrIn(){if(SCR.st==='on'||SCR.st==='pushin')return;if(SCR.st==='off'){SCR.x=W+scrDims().w/2+160;}SCR.st='pushin';SCR.pp.go=true;SCR.pp.x=SCR.x+scrDims().w/2+34;scrMsg('Keon sedang menolak skrin ke tengah…');scrSend({a:'in'});
@@ -1720,13 +1720,13 @@ function scrStep(dt){const d=scrDims(),sp=240*dt,P2=SCR.pp;
  else if(SCR.st==='on'){if(P2.x<W+120){P2.x+=sp*1.1;P2.dir=1;P2.ph+=dt*6;}}
  else if(SCR.st==='pushout'){const grab=SCR.x+d.w/2+34;if(!P2.phase){P2.dir=-1;P2.x-=sp*1.2;P2.ph+=dt*6;if(P2.x<=grab){P2.x=grab;P2.phase=1;}}
   else{SCR.x+=sp;P2.x=SCR.x+d.w/2+34;P2.dir=1;P2.ph+=dt*6;if(SCR.x>W+d.w/2+200){SCR.st='off';P2.phase=0;scrMsg('Skrin di luar pentas.');}}}}
-function drawScreen(){const d=scrDims(),x0=SCR.x-d.w/2,y0=d.top,k=d.k;
+function drawScreen(){const d=scrDims(),x0=SCR.x-d.w/2,y0=d.top,k=d.k,FY=d.fy;
  // stand: two A-frames on wheels
  ctx.save();ctx.strokeStyle='#2b2733';ctx.lineWidth=7*k;ctx.lineCap='round';
- for(const sx of [x0+d.w*.18,x0+d.w*.82]){ctx.beginPath();ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx-26*k,L.yF-14*k);ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx+26*k,L.yF-14*k);ctx.stroke();
-  for(const wx of [sx-26*k,sx+26*k]){ctx.fillStyle='#111';ctx.beginPath();ctx.arc(wx,L.yF-8*k,8*k,0,7);ctx.fill();ctx.fillStyle='#555';ctx.beginPath();ctx.arc(wx,L.yF-8*k,3*k,0,7);ctx.fill();}}
- ctx.strokeStyle='#3a3542';ctx.lineWidth=6*k;ctx.beginPath();ctx.moveTo(x0+d.w*.18,L.yF-40*k);ctx.lineTo(x0+d.w*.82,L.yF-40*k);ctx.stroke();
- ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(SCR.x,L.yF-4,d.w*.5,14*k,0,0,7);ctx.fill();
+ for(const sx of [x0+d.w*.18,x0+d.w*.82]){ctx.beginPath();ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx-26*k,FY-14*k);ctx.moveTo(sx,d.bottom-6);ctx.lineTo(sx+26*k,FY-14*k);ctx.stroke();
+  for(const wx of [sx-26*k,sx+26*k]){ctx.fillStyle='#111';ctx.beginPath();ctx.arc(wx,FY-8*k,8*k,0,7);ctx.fill();ctx.fillStyle='#555';ctx.beginPath();ctx.arc(wx,FY-8*k,3*k,0,7);ctx.fill();}}
+ ctx.strokeStyle='#3a3542';ctx.lineWidth=6*k;ctx.beginPath();ctx.moveTo(x0+d.w*.18,FY-30*k);ctx.lineTo(x0+d.w*.82,FY-30*k);ctx.stroke();
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(SCR.x,FY-4,d.w*.5,14*k,0,0,7);ctx.fill();
  // frame + screen surface
  ctx.fillStyle='#14121a';rr(x0-12*k,y0-12*k,d.w+24*k,d.h+24*k,10*k);ctx.fill();ctx.strokeStyle='#3d3848';ctx.lineWidth=3;rr(x0-12*k,y0-12*k,d.w+24*k,d.h+24*k,10*k);ctx.stroke();
  const live=SCR.st==='on'&&SCR.vid;if(live){ctx.fillStyle='#000';ctx.fillRect(x0,y0,d.w,d.h);}
@@ -1734,8 +1734,8 @@ function drawScreen(){const d=scrDims(),x0=SCR.x-d.w/2,y0=d.top,k=d.k;
   ctx.fillStyle='#8a84968c';ctx.font=`bold ${Math.round(30*k)}px system-ui, Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(SCR.st==='on'?'▶':'',SCR.x,y0+d.h/2);}
  ctx.restore();
  // the crew member pushing it (Keon's walk sheet)
- const P2=SCR.pp;if(P2.x>-150&&P2.x<W+150&&META.crew&&META.crew.keon){const f='w'+(1+(Math.floor(P2.ph)%4)),meta=META.crew.keon[f],img=cimg('keon',f);const s0=BAND.find(b=>b.k==='padin').s,bob=Math.abs(Math.sin(P2.ph*Math.PI/2))*4;
-  if(meta&&img){ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(P2.x,L.yF-2,55*s0,10*s0,0,0,7);ctx.fill();ctx.translate(P2.x,L.yF-bob);ctx.scale(P2.dir*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}}}
+ const P2=SCR.pp;if(P2.x>-150&&P2.x<W+150&&META.crew&&META.crew.keon){const f='w'+(1+(Math.floor(P2.ph)%4)),meta=META.crew.keon[f],img=cimg('keon',f);const s0=crewS(),bob=Math.abs(Math.sin(P2.ph*Math.PI/2))*4;
+  if(meta&&img){ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(P2.x,FY-2,55*s0,10*s0,0,0,7);ctx.fill();ctx.translate(P2.x,FY-bob);ctx.scale(P2.dir*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}}}
 // ---- YouTube on the screen ----
 function ytId(u){u=String(u||'').trim();let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(u))return u;return '';}
 function ytT(u){const m=String(u||'').match(/[?&]t=(\d+)/);return m?+m[1]:0;}
