@@ -1112,10 +1112,10 @@ function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.f
  const t=g.querySelector('[data-j="tog"]');const on=JG&&JG.st!=='walkout';
  t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);
  const lock=!JM&&CO.peer;g.style.opacity=lock?.35:1;g.style.pointerEvents=lock?'none':'';g.title=lock?'Jane dikawal dari stage dia sendiri semasa collab':'';perfUI();}
-function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];for(const m of BAND)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
- for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([crewY(),drawScreen]);
- const e=jRef();if(elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
- if(janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
+function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];const seated=SCR.sit>.35;for(const m of BAND)if(!seated)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
+ for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG&&!seated)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([crewY(),drawScreen]);
+ const e=jRef();if(!seated&&elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
+ if(!seated&&janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
  L2.sort((a,b)=>a[0]-b[0]);for(const [,f] of L2)f();}
 function drawCrew(bubbles){const y=crewY(),s0=crewS();const now=performance.now();const placed=[];
  for(const k in CRW){const c=CRW[k];if(!c||!c.st)continue;
@@ -1287,6 +1287,7 @@ function draw(){
 }
 function draw2(t,I){const now=performance.now();
  ctx.save();ctx.translate(0,POS.stage);
+ if(SCR.sit>.01){ctx.save();ctx.beginPath();ctx.rect(0,0,W,SH);ctx.clip();camApply();ctx.translate(0,POS.band);drawSeated();ctx.restore();}
  if(HSET)drawHeadset();   // headset badge: above the stage/screen, under confetti, gifts and effects
  // confetti, fireworks
  for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=1/60;if(p.life<=0||p.y>H){FX.splice(i,1);continue;}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-3,p.w,6);ctx.restore();}
@@ -1723,8 +1724,19 @@ function coUI(){const d=$('cobox');if(!d)return;
 // A crew member (Keon) wheels a projector screen to the middle of the stage; the band steps aside. A YouTube video plays on it
 // (an iframe placed exactly over the screen — the camera stays wide meanwhile). Requests: a viewer who sent the request gift
 // (default Doughnut) gets 1 credit (max 3); "!req title - channel" uses one and lands in the panel list; no credit = ignored.
-const SCR={st:'off',x:W+700,vid:'',req:null,pp:{x:W+800,dir:-1,ph:0,go:false},t0:0};
+const SCR={sit:0,sitT:0,st:'off',x:W+700,vid:'',req:null,pp:{x:W+800,dir:-1,ph:0,go:false},t0:0};
 const SCR_POS={elma:236,jane:846,ard:92,padin:990};
+// band sits cross-legged on the floor, backs to the audience, watching the screen (drawn on the top layer so heads overlap the video)
+const SITM={"elma_a":[125,204],"elma_b":[125,202],"padin_a":[128,207],"padin_b":[127,204],"ard_a":[128,206],"ard_b":[127,204],"mike_a":[128,207],"mike_b":[127,207],"nat_a":[128,206],"nat_b":[127,204],"jane_a":[128,206],"jane_b":[126,202]};
+const SITI={};function sitImg(n){if(!SITI[n]){const im=new Image();im.src='/stage/spr/sit_'+n+'.webp';SITI[n]=im;}return SITI[n];}
+for(const n in SITM)sitImg(n);
+function seatedWho(){const L=[];for(const k of ['ard','elma','jane','nat','mike','padin']){if(k==='jane'?janeHere():memOn(k))L.push(k);}return L;}
+function drawSeated(){if(SCR.sit<=.01)return;const who=seatedWho();if(!who.length)return;const e=BAND.find(b=>b.k==='elma');const y=e.y+22,sc=e.s*1.02;
+ const n=who.length,gap=Math.min(165,(W-180)/Math.max(1,n-1)),cx=Math.max(90+gap*(n-1)/2,Math.min(W-90-gap*(n-1)/2,scrCX()));
+ const a=Math.max(0,Math.min(1,(SCR.sit-.35)/.65)),drop=(1-a)*26,t=clk();
+ who.forEach((k,i)=>{const x=cx+(i-(n-1)/2)*gap,ph=Math.floor((t+i*.83)/(1.7+(i%3)*.4))%2,nm=k+(ph?'_b':'_a'),d=SITM[nm],im=sitImg(nm);if(!im.complete||!im.naturalWidth)return;
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y-3,62*sc,12*sc,0,0,7);ctx.fill();
+  ctx.drawImage(im,x-d[0]*sc/2,y-d[1]*sc-drop,d[0]*sc,d[1]*sc);ctx.restore();});}
 let YTP=null,YTV=80,YT_PENDING=null;try{YTV=+localStorage.getItem('ytVol')||80;}catch(e){}
 let SADJ={s:100,x:0,y:0,cs:100,cx:3,cy:5};try{Object.assign(SADJ,JSON.parse(localStorage.getItem('scrAdj')||'{}'));}catch(e){}
 function scrCX(){return W/2+SADJ.x;}
@@ -1746,7 +1758,7 @@ function scrSend(o){if(CO.peer&&!RMT)coSend(Object.assign({c:'scr'},o));}
 function scrIn(){if(SCR.st==='on'||SCR.st==='pushin')return;if(SCR.st==='off'){SCR.x=W+scrDims().w/2+160;}SCR.st='pushin';SCR.pp.go=true;SCR.pp.x=SCR.x+scrDims().w/2+34;scrMsg('Keon sedang menolak skrin ke tengah…');scrSend({a:'in'});
  for(const k of ['ard','padin']){const m=BAND.find(b=>b.k===k);if(m.bx==null)m.bx=m.x;}if(P.playing&&!P.remote)pause();}
 function scrOut(){if(SCR.st==='off'||SCR.st==='pushout')return;ytStop();SCR.st='pushout';SCR.pp.go=true;SCR.pp.phase=0;if(SCR.pp.x>W+60)SCR.pp.x=W+120;scrMsg('Skrin sedang ditolak keluar…');scrSend({a:'out'});}
-function scrStep(dt){const d=scrDims(),sp=240*dt,P2=SCR.pp;
+function scrStep(dt){const d=scrDims(),sp=240*dt,P2=SCR.pp;{const want=SCR.st==='on'?1:0;if(SCR.st==='on'&&SCR.sit===0)SCR.sitT=clk();SCR.sit=Math.max(0,Math.min(1,SCR.sit+(want?dt*1.6:-dt*2.4)));}
  for(const k of ['ard','padin']){const m=BAND.find(b=>b.k===k);if(m.bx==null)m.bx=m.x;const want=SCR.st!=='off'?SCR_POS[k]:m.bx;m.x+=(want-m.x)*Math.min(1,dt*3);}
  if(SCR.st==='off')return;
  if(SCR.st==='pushin'){SCR.x=Math.max(scrCX(),SCR.x-sp);P2.x=SCR.x+d.w/2+34;P2.dir=-1;P2.ph+=dt*6;if(SCR.x<=scrCX()){SCR.st='on';P2.dir=1;scrMsg('Skrin sedia. Tampal link YouTube dan tekan ▶ Tayang.');if(YT_PENDING){const q=YT_PENDING;YT_PENDING=null;ytShow(q.vid,q.req,q.t);}}}
