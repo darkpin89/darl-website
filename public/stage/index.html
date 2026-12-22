@@ -44,6 +44,7 @@
 #reqList .rq.new{border-color:#ff4f9a;box-shadow:0 0 0 1px #ff4f9a55}#reqList .rq.done{opacity:.45}
 #reqList .rq .rt{flex:1;min-width:0}#reqList .rq .rt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#reqList .rq .rt span{opacity:.65}
 #reqList .rq button{padding:4px 7px;font-size:12px}
+#cvTop{position:absolute;top:0;z-index:3;pointer-events:none;display:none}
 #ytwrap{position:absolute;z-index:2;display:none;overflow:hidden;background:#000}#ytwrap iframe{width:100%;height:100%;border:0;display:block}
 #ytcard{position:absolute;left:3%;bottom:5%;max-width:70%;display:none;align-items:center;gap:.6em;background:rgba(12,6,24,.82);border:2px solid #ffd23f;border-radius:.8em;padding:.45em .8em;color:#fff;font-family:system-ui,Arial;pointer-events:none;box-shadow:0 4px 18px #0008}
 #ytcard .av{width:2.3em;height:2.3em;border-radius:50%;background:#ff4f9a;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}#ytcard .av img{width:100%;height:100%;object-fit:cover}
@@ -129,6 +130,16 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="row"><input id="ytUrl" placeholder="Tampal link YouTube…" style="flex:1;min-width:0"><button class="btn" id="ytGo">▶ Tayang</button></div>
   <div class="row" style="margin-top:6px"><button class="btn" id="scrIn" style="flex:1">📽️ Tolak skrin masuk</button><button class="btn" id="scrOut" style="flex:1">↩ Tolak keluar</button></div>
   <div class="row" style="margin-top:6px;align-items:center;gap:8px"><button class="btn" id="ytPP">⏯ Main / Jeda</button><span>🔊</span><input type="range" id="ytVol" min="0" max="100" value="80" style="flex:1"></div>
+  <div class="scradj" style="margin-top:6px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12px">
+   <span>📐 Saiz</span><input type="range" id="scrS" min="50" max="140" value="100"><b id="scrSv">100%</b>
+   <span>↔ Kiri/Kanan</span><input type="range" id="scrX" min="-320" max="320" value="0"><b id="scrXv">0</b>
+   <span>↕ Atas/Bawah</span><input type="range" id="scrY" min="-60" max="320" value="0"><b id="scrYv">0</b>
+   <span style="grid-column:1/4;margin-top:4px;font-weight:700">🏷️ Kad tajuk request</span>
+   <span>📐 Saiz</span><input type="range" id="cdS" min="50" max="200" value="100"><b id="cdSv">100%</b>
+   <span>↔ Kiri/Kanan</span><input type="range" id="cdX" min="0" max="100" value="3"><b id="cdXv">3</b>
+   <span>↕ Atas/Bawah</span><input type="range" id="cdY" min="0" max="100" value="5"><b id="cdYv">5</b>
+  </div>
+  <div class="row" style="margin-top:4px;gap:6px"><button class="btn" id="cdPrev">👁 Pratonton kad</button><button class="btn" id="scrRst">↺ Reset saiz &amp; kedudukan</button></div>
   <div class="small" id="scrSt" style="margin-top:4px;opacity:.8">Skrin di luar pentas.</div>
   <div style="margin-top:12px;display:flex;align-items:center;gap:8px"><b style="font-size:12px;letter-spacing:.12em;color:#ffd23f">🎵 PERMINTAAN LAGU</b><span id="reqBadge" style="background:#ff4f9a;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;display:none"></span></div>
   <div class="row" style="margin-top:6px;align-items:center;gap:6px"><button class="btn" id="reqOn"></button><span class="small">Gift:</span><input id="reqGift" style="width:110px" maxlength="30"></div>
@@ -137,7 +148,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <details style="margin-top:6px"><summary class="small" style="cursor:pointer">Kredit penonton</summary><div id="reqCred" class="small" style="margin-top:4px"></div></details>
  </div>
 </div>
-<div id="wrap"><canvas id="cv"></canvas><div id="ytwrap"><div id="ytplayer"></div><div id="ytcard"><div class="av"></div><div style="min-width:0"><div class="tl">🎵 REQUEST</div><div class="tt"></div><div class="nm"></div></div></div></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="ytwrap"><div id="ytplayer"></div><div id="ytcard"><div class="av"></div><div style="min-width:0"><div class="tl">🎵 REQUEST</div><div class="tt"></div><div class="nm"></div></div></div></div><canvas id="cvTop"></canvas></div>
 <div id="load">Memuatkan DARL LIVE Stage…</div>
 <div id="panel"><div id="mixer">
   <div class="mt"><span>🎛️ MIXER</span><span id="mixclip" style="color:#ff5a3c;opacity:0">● PUNCAK</span></div>
@@ -225,15 +236,15 @@ if(JM)(function(){document.title='JANE LIVE Stage';const q=id=>document.getEleme
 // ================= setup =================
 let QUEUE=[];try{QUEUE=JSON.parse(localStorage.getItem('darlQueue')||'[]').filter(x=>typeof x==='string');}catch(e){}   // next-song queue: my song titles; during collab also {t,o} items of the other stage
 const QME=JM?'jane':'darl';const qT=x=>typeof x==='string'?x:x.t,qO=x=>typeof x==='string'?QME:x.o;
-const W=1080,H=1920;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let DPR=1;
+const W=1080,H=1920;const cv=document.getElementById('cv'),ctx0=cv.getContext('2d'),cvTop=document.getElementById('cvTop'),ctxTop=cvTop.getContext('2d');let ctx=ctx0,DPR=1;   // ctxTop = layer above the YouTube video (headset badge + effects) while the screen is out
 // Mod ringan (old PCs): draw at 80% resolution, no glow/shadow blur, half the confetti / hearts / fireworks
 let LITE=false;try{LITE=localStorage.getItem('stageLite')==='1';}catch(e){}
-{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');Object.defineProperty(ctx,'shadowBlur',{get(){return d.get.call(this);},set(v){d.set.call(this,LITE?0:v);}});}
+{const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');for(const c of [ctx0,ctxTop])Object.defineProperty(c,'shadowBlur',{get(){return d.get.call(this);},set(v){d.set.call(this,LITE?0:v);}});}
 const $=id=>document.getElementById(id);
 // stage is centred in the window; the left panel fills everything to its left; right of the stage = space for the TikTok chat widget + settings panel
 function fit(){const pw=360,minL=300;let h=innerHeight,w=h*W/H;const maxW=innerWidth-pw-minL;if(w>maxW){w=Math.max(200,maxW);h=w*H/W;}
  let x=Math.round((innerWidth-w)/2);if(x+w>innerWidth-pw)x=Math.round(innerWidth-pw-w);if(x<minL)x=minL;
- cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='flex';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=(LITE?.8:Math.min(2,devicePixelRatio||1))*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+ cv.style.left=x+'px';cv.style.width=w+'px';cv.style.height=h+'px';$('lp').style.width=x+'px';{const rb=$('rcbox'),gap=innerWidth-pw-(x+w);if(rb){if(gap>=170){rb.style.display='flex';rb.style.left=(x+w+10)+'px';rb.style.width=Math.min(380,gap-20)+'px';}else rb.style.display='none';}}DPR=(LITE?.8:Math.min(2,devicePixelRatio||1))*h/H;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cvTop.style.left=cv.style.left;cvTop.style.width=cv.style.width;cvTop.style.height=cv.style.height;cvTop.width=cv.width;cvTop.height=cv.height;}
 addEventListener('resize',fit);
 function liteUI(){const b=$('liteBtn');if(b){b.textContent='🐢 Mod ringan: '+(LITE?'ON':'OFF');b.classList.toggle('on',LITE);}}
 const SONGS_DARL=[
@@ -1267,8 +1278,16 @@ function draw(){
  ctx.restore();
  ctx.save();ctx.translate(0,POS.band);roseStep();drawBouquet();drawRosesFloor();drawStage(I,pulse);drawCrew();drawBubbles();drawCrew(true);ctx.restore();
  ctx.restore(); // camera
- if(HSET)drawHeadset();
  if(SHOW.light<.999){ctx.fillStyle=`rgba(0,0,0,${.6*(1-SHOW.light)})`;ctx.fillRect(0,0,W,SH);}
+ ctx.restore();
+ // everything from here sits above the stage; while the projector screen is out it goes on the top canvas so it covers the YouTube video
+ const topL=SCR.st!=='off';cvTop.style.display=topL?'block':'none';
+ if(topL){ctxTop.setTransform(DPR,0,0,DPR,0,0);ctxTop.clearRect(0,0,W,H);ctx=ctxTop;}
+ try{draw2(t,I);}finally{ctx=ctx0;}
+}
+function draw2(t,I){const now=performance.now();
+ ctx.save();ctx.translate(0,POS.stage);
+ if(HSET)drawHeadset();   // headset badge: above the stage/screen, under confetti, gifts and effects
  // confetti, fireworks
  for(let i=FX.length-1;i>=0;i--){const p=FX[i];p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=1/60;if(p.life<=0||p.y>H){FX.splice(i,1);continue;}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-3,p.w,6);ctx.restore();}
  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=FW.length-1;i>=0;i--){const p=FW[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.life-=1/60;if(p.life<=0){FW.splice(i,1);continue;}ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();}ctx.restore();
@@ -1707,7 +1726,21 @@ function coUI(){const d=$('cobox');if(!d)return;
 const SCR={st:'off',x:W+700,vid:'',req:null,pp:{x:W+800,dir:-1,ph:0,go:false},t0:0};
 const SCR_POS={elma:236,jane:846,ard:92,padin:990};
 let YTP=null,YTV=80,YT_PENDING=null;try{YTV=+localStorage.getItem('ytVol')||80;}catch(e){}
-function scrDims(){const k=.84+.16*Math.max(0,Math.min(1,(SH-810)/270)),fy=crewY(),w=Math.round(900*k),h=Math.round(w*9/16),bottom=fy-Math.round(48*k);return {w,h,bottom,top:bottom-h,k,fy};}   // big screen standing in the crew row
+let SADJ={s:100,x:0,y:0,cs:100,cx:3,cy:5};try{Object.assign(SADJ,JSON.parse(localStorage.getItem('scrAdj')||'{}'));}catch(e){}
+function scrCX(){return W/2+SADJ.x;}
+function scrDims(){const k=.84+.16*Math.max(0,Math.min(1,(SH-810)/270)),fy=crewY(),w=Math.round(900*k*SADJ.s/100),h=Math.round(w*9/16),bottom=Math.min(fy-Math.round(24*k),fy-Math.round(48*k)-SADJ.y);return {w,h,bottom,top:bottom-h,k,fy};}   // screen always sorted in the crew row; sliders only move/scale it
+function cardApply(){const c=document.getElementById('ytcard');if(!c)return;c.style.right='auto';c.style.left=SADJ.cx+'%';c.style.bottom=SADJ.cy+'%';
+ c.style.transformOrigin=SADJ.cx+'% '+(100-SADJ.cy)+'%';c.style.transform='translate(-'+SADJ.cx+'%,'+SADJ.cy+'%) scale('+SADJ.cs/100+')';}   // 0 = left/bottom edge, 100 = right/top edge, stays inside the screen
+function scrAdjUI(){const g=id=>document.getElementById(id);if(!g('scrS'))return;cardApply();
+ [['cdS','cs','%'],['cdX','cx',''],['cdY','cy','']].forEach(([i,k,u])=>{g(i).value=SADJ[k];g(i+'v').textContent=SADJ[k]+u;});g('scrS').value=SADJ.s;g('scrX').value=SADJ.x;g('scrY').value=SADJ.y;g('scrSv').textContent=SADJ.s+'%';g('scrXv').textContent=SADJ.x;g('scrYv').textContent=SADJ.y;}
+function scrAdjSet(o){Object.assign(SADJ,o);try{localStorage.setItem('scrAdj',JSON.stringify(SADJ));}catch(e){}if(SCR.st==='on')SCR.x=scrCX();scrAdjUI();}
+setTimeout(()=>{const g=id=>document.getElementById(id);if(!g('scrS'))return;scrAdjUI();
+ g('scrS').oninput=e=>scrAdjSet({s:+e.target.value});g('scrX').oninput=e=>scrAdjSet({x:+e.target.value});g('scrY').oninput=e=>scrAdjSet({y:+e.target.value});
+ g('cdS').oninput=e=>scrAdjSet({cs:+e.target.value});g('cdX').oninput=e=>scrAdjSet({cx:+e.target.value});g('cdY').oninput=e=>scrAdjSet({cy:+e.target.value});
+ g('cdPrev').onclick=()=>{const c=document.getElementById('ytcard');const on=c.dataset.prev!=='1';c.dataset.prev=on?'1':'';
+  if(on){if(!c.querySelector('.tt').textContent){c.querySelector('.tt').textContent='Tajuk Lagu - Nama Channel';c.querySelector('.nm').textContent='oleh @penonton';}c.style.display='flex';}else if(!(SCR.req))c.style.display='none';
+  g('cdPrev').textContent=on?'🙈 Tutup pratonton':'👁 Pratonton kad';};
+ g('scrRst').onclick=()=>scrAdjSet({s:100,x:0,y:0,cs:100,cx:3,cy:5});},0);   // big screen standing in the crew row
 function scrMsg(t){const e=$('scrSt');if(e)e.textContent=t;}
 function scrSend(o){if(CO.peer&&!RMT)coSend(Object.assign({c:'scr'},o));}
 function scrIn(){if(SCR.st==='on'||SCR.st==='pushin')return;if(SCR.st==='off'){SCR.x=W+scrDims().w/2+160;}SCR.st='pushin';SCR.pp.go=true;SCR.pp.x=SCR.x+scrDims().w/2+34;scrMsg('Keon sedang menolak skrin ke tengah…');scrSend({a:'in'});
@@ -1716,7 +1749,7 @@ function scrOut(){if(SCR.st==='off'||SCR.st==='pushout')return;ytStop();SCR.st='
 function scrStep(dt){const d=scrDims(),sp=240*dt,P2=SCR.pp;
  for(const k of ['ard','padin']){const m=BAND.find(b=>b.k===k);if(m.bx==null)m.bx=m.x;const want=SCR.st!=='off'?SCR_POS[k]:m.bx;m.x+=(want-m.x)*Math.min(1,dt*3);}
  if(SCR.st==='off')return;
- if(SCR.st==='pushin'){SCR.x=Math.max(W/2,SCR.x-sp);P2.x=SCR.x+d.w/2+34;P2.dir=-1;P2.ph+=dt*6;if(SCR.x<=W/2){SCR.st='on';P2.dir=1;scrMsg('Skrin sedia. Tampal link YouTube dan tekan ▶ Tayang.');if(YT_PENDING){const q=YT_PENDING;YT_PENDING=null;ytShow(q.vid,q.req,q.t);}}}
+ if(SCR.st==='pushin'){SCR.x=Math.max(scrCX(),SCR.x-sp);P2.x=SCR.x+d.w/2+34;P2.dir=-1;P2.ph+=dt*6;if(SCR.x<=scrCX()){SCR.st='on';P2.dir=1;scrMsg('Skrin sedia. Tampal link YouTube dan tekan ▶ Tayang.');if(YT_PENDING){const q=YT_PENDING;YT_PENDING=null;ytShow(q.vid,q.req,q.t);}}}
  else if(SCR.st==='on'){if(P2.x<W+120){P2.x+=sp*1.1;P2.dir=1;P2.ph+=dt*6;}}
  else if(SCR.st==='pushout'){const grab=SCR.x+d.w/2+34;if(!P2.phase){P2.dir=-1;P2.x-=sp*1.2;P2.ph+=dt*6;if(P2.x<=grab){P2.x=grab;P2.phase=1;}}
   else{SCR.x+=sp;P2.x=SCR.x+d.w/2+34;P2.dir=1;P2.ph+=dt*6;if(SCR.x>W+d.w/2+200){SCR.st='off';P2.phase=0;scrMsg('Skrin di luar pentas.');}}}}
@@ -1751,7 +1784,7 @@ async function ytShow(vid,req,t){if(!vid)return;scrSend({a:'play',vid,req,t});if
    onError:e=>scrMsg('❌ Video ini tak boleh dimainkan di luar YouTube (kod '+e.data+'). Cuba video lain.')}});}
 function ytStop(){SCR.vid='';SCR.req=null;try{YTP&&YTP.stopVideo&&YTP.stopVideo();}catch(e){}ytCard();}
 function ytPP(){scrSend({a:'pp'});try{if(!YTP||!YTP.getPlayerState)return;YTP.getPlayerState()===1?YTP.pauseVideo():YTP.playVideo();}catch(e){}}
-function ytCard(){const c=$('ytcard');if(!c)return;const r=SCR.req;if(!r){c.style.display='none';return;}c.style.display='flex';
+function ytCard(){const c=$('ytcard');if(!c)return;const r=SCR.req;if(!r){c.style.display=c.dataset.prev==='1'?'flex':'none';return;}c.style.display='flex';
  c.style.borderColor=r.live==='jane'?'#ff6fae':'#ffd23f';c.querySelector('.tt').textContent=r.text||'';c.querySelector('.nm').textContent='oleh @'+(r.name||'');
  const av=c.querySelector('.av');av.textContent='';const u=USERS.get(String(r.uid||''));const pic=u&&u.avatar;if(pic){const im=new Image();im.src=pic;av.appendChild(im);}else av.textContent=(r.name||'?').slice(0,1).toUpperCase();}
 function ytPlace(){const w=$('ytwrap');if(!w)return;const show=SCR.st==='on'&&!!SCR.vid;if(!show){if(w.style.display!=='none')w.style.display='none';return;}
