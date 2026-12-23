@@ -36,7 +36,14 @@ img { display: block; }
 .nav-links a { padding-bottom: .5rem; border-bottom: 2px solid transparent; transition: color .2s; }
 .nav-links a:hover { color: var(--pink); }
 .nav-links a.active { color: var(--pink); border-color: var(--pink); }
+.nav-support {
+  display: inline-flex; align-items: center; gap: .45rem; flex: none; white-space: nowrap;
+  padding: .55rem .95rem; border: 1px solid var(--pink); border-radius: 999px;
+  color: var(--pink); font-size: .8rem; font-weight: 600; transition: background .2s, color .2s;
+}
+.nav-support:hover { background: var(--pink); color: var(--bg); }
 .socials { display: flex; gap: 1.1rem; }
+.socials a { display: flex; align-items: center; }
 .socials svg { width: 1.3rem; height: 1.3rem; }
 .socials a:hover { color: var(--pink); }
 
@@ -205,10 +212,15 @@ main { padding-bottom: 2rem; }
   .gallery { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 700px) {
-  .nav { padding: 1.25rem 1rem; }
+  .nav { padding: 1.25rem 1rem; gap: .5rem; }
+  .nav .logo { gap: .4rem; }
+  .nav .logo-star { width: 1.25rem; height: 1.25rem; }
+  .nav-support { padding: .5rem .5rem; font-size: .7rem; gap: .3rem; }
+  .nav-socials { gap: .5rem; }
+  .nav-socials a { padding: .6rem 0; }
   .logo { font-size: 1.9rem; }
   .logo-star { width: 1.6rem; height: 1.6rem; }
-  .socials { gap: .9rem; }
+  .socials:not(.nav-socials) { gap: .9rem; }
   .socials svg { width: 1.1rem; height: 1.1rem; }
   .ls-strip { height: auto; }
   .ls-strip img { width: 100%; height: auto; -webkit-mask-image: none; mask-image: none; }
@@ -238,4 +250,19 @@ main { padding-bottom: 2rem; }
   .mail-form { max-width: none; flex-basis: auto; }
   .mail-form .btn { padding: .9rem 1.1rem; }
   .footer-meta { margin-left: 0; flex-direction: column; gap: .75rem; }
+}
+/* Telefon kecil: bagi ruang untuk butang Support us + 6 ikon */
+@media (max-width: 385px) {
+  .nav .logo-star { display: none; }
+}
+@media (max-width: 345px) {
+  .nav { padding-inline: .75rem; gap: .35rem; }
+  .nav .logo { font-size: 1.6rem; }
+  .nav-support { padding-inline: .5rem; font-size: .65rem; }
+  .nav-socials { gap: .45rem; }
+  .nav-socials svg { width: 1rem; height: 1rem; }
+}
+@media (min-width: 1101px) and (max-width: 1500px) {
+  .nav { gap: 1.25rem; }
+  .nav-links { gap: clamp(.8rem, 1.5vw, 1.6rem); font-size: .78rem; }
 }
