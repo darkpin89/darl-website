@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { site } from "@/data/site";
+import EmailLink from "@/components/EmailLink";
 import MailingList from "@/components/MailingList";
-import { Apple, Arrow, Heart, Instagram, Mail, Play, Sparkle, Spotify, TikTok, WhatsApp, YouTube } from "@/components/Icons";
+import { Apple, Arrow, Heart, Instagram, Play, Sparkle, Spotify, TikTok, WhatsApp, YouTube } from "@/components/Icons";
 
 const nav = ["Home", "Music", "Video", "About", "Game", "Support", "Gallery"];
 const gallery = [
@@ -22,7 +23,7 @@ function Socials({ className = "" }: { className?: string }) {
       <a href={s.instagram} target="_blank" rel="noopener" aria-label="Instagram"><Instagram /></a>
       <a href={s.tiktok} target="_blank" rel="noopener" aria-label="TikTok"><TikTok /></a>
       <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener" aria-label="WhatsApp"><WhatsApp /></a>
-      <a href={`mailto:${site.contact.email}`} aria-label="Email"><Mail /></a>
+      <EmailLink />
     </div>
   );
 }
