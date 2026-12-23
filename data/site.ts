@@ -6,6 +6,11 @@ export const site = {
   tagline: ["We make songs", "for the late nights", "and daydreams."],
   quote: "Melodies that stay with you long after the lights go out.",
   email: "", // email band untuk booking (kosong = tak ditunjuk)
+  // Ikon WhatsApp & emel di bar atas dan footer
+  contact: {
+    whatsapp: "601165750014", // format antarabangsa, tanpa "+" atau "-"
+    email: "langkahsuka.art@gmail.com",
+  },
   socials: {
     spotify: "https://open.spotify.com/artist/3cQ5kRxMkaMGi2vjz5hQnB",
     youtube: "https://youtube.com/@darl-official",

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { site } from "@/data/site";
 import MailingList from "@/components/MailingList";
-import { Apple, Arrow, Heart, Instagram, Play, Sparkle, Spotify, TikTok, YouTube } from "@/components/Icons";
+import { Apple, Arrow, Heart, Instagram, Mail, Play, Sparkle, Spotify, TikTok, WhatsApp, YouTube } from "@/components/Icons";
 
 const nav = ["Home", "Music", "Video", "About", "Game", "Support", "Gallery"];
 const gallery = [
@@ -21,6 +21,8 @@ function Socials({ className = "" }: { className?: string }) {
       <a href={s.youtube} target="_blank" rel="noopener" aria-label="YouTube"><YouTube /></a>
       <a href={s.instagram} target="_blank" rel="noopener" aria-label="Instagram"><Instagram /></a>
       <a href={s.tiktok} target="_blank" rel="noopener" aria-label="TikTok"><TikTok /></a>
+      <a href={`https://wa.me/${site.contact.whatsapp}`} target="_blank" rel="noopener" aria-label="WhatsApp"><WhatsApp /></a>
+      <a href={`mailto:${site.contact.email}`} aria-label="Email"><Mail /></a>
     </div>
   );
 }
@@ -31,6 +33,7 @@ export default function Home() {
       <div className="topbar">
       <header className="nav">
         <a href="#home" className="logo">DARL <Sparkle className="logo-star" /></a>
+        <a href={site.donate.url} target="_blank" rel="noopener" className="nav-support"><Heart className="i" /> Support us</a>
         <nav className="nav-links">
           {nav.map((n) => (
             <a key={n} href={`#${n.toLowerCase()}`} className={n === "Home" ? "active" : ""}>{n}</a>
