@@ -26,7 +26,7 @@
 #mixer .vu i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fae5a,#ffd23f 70%,#ff5a3c)}
 #mixer .mute{border:1px solid #ffffff33;background:#ffffff10;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;padding:2px 0}
 #mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
-#livebox .btn.on{background:#ffd23f;color:#111;border-color:#ffd23f}
+#livebox .btn.on,#vsBox .btn.on{background:#ffd23f;color:#111;border-color:#ffd23f}
 #mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
 #dlbox{margin-top:18px;padding-top:12px;border-top:1px solid #ffffff22}
@@ -131,6 +131,16 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div class="row" style="gap:6px"><button class="btn" id="liveOn">🎤 Mod Live: OFF</button><button class="btn" id="liveOut">🙌 Hulur mic ke penonton: OFF</button></div>
   <label class="small" style="display:block;margin-top:4px"><input type="checkbox" id="liveAuto"> Auto ON bila tajuk lagu ada “Live”</label>
   <div class="small" id="liveSt" style="opacity:.75">Elma ambil mic dari stand dan berjalan sekitar pentas.</div>
+ </div>
+ <div id="vsBox" style="margin-top:8px">
+  <div class="small" style="font-weight:700;margin-bottom:4px">🎙️ AHLI BAND MENYANYI</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+   <button class="btn" id="vsOn_padin"></button><button class="btn" id="vsSing_padin"></button>
+   <button class="btn" id="vsOn_ard"></button><button class="btn" id="vsSing_ard"></button>
+   <button class="btn" id="vsOn_nat"></button><button class="btn" id="vsSing_nat"></button>
+  </div>
+  <div class="row" style="margin-top:5px"><button class="btn" id="vsDuet"></button></div>
+  <div class="small" id="vsSt" style="opacity:.75"></div>
  </div>
  <h3>📽️ SKRIN &amp; REQUEST LAGU</h3>
  <div id="scrbox">
@@ -404,7 +414,9 @@ function step(dt){
  if(!holding('padin',1)&&I>.3&&!(t<ACT.soloUntil))ST.padin.f=ST.padin.alt?'mute':(ZONE[ST.padin.zone??1]+'U');
  // ----- vocals → Elma (viseme lip-sync every 40 ms) -----
  const vi=Math.floor(t/.04),lv=(P.vl[vi]||0)/255,vs=P.vv[vi]||0;
- if(!holding('elma',2)){const MOUTH=['m0','mA','mE','mI','mO','mU','mM','mF'];
+ VOC.f=lv>.12?(['m0','mA','mE','mI','mO','mU','mM','mF'][vs]||'mA'):'m0';VOC.lv=lv;
+ if(!holding('elma',2)&&elmaMuted()){ST.elma.f=(beatN%16<2&&I>.4)?'clap':'m0';}
+ else if(!holding('elma',2)){const MOUTH=['m0','mA','mE','mI','mO','mU','mM','mF'];
   if(lv>.12)ST.elma.f=(lv>.85&&I>.75&&(vs===1||vs===4))?'sing':(MOUTH[vs]||'mA');else{let gap=0;for(let j=vi;j>vi-60&&j>0;j--){if(P.vl[j]>30)break;gap++;}
    ST.elma.f=(gap>=60&&I>.5)?((beatN%4===0)?'clap':'m0'):'m0';}}
 }
@@ -1068,7 +1080,7 @@ const janeHere=()=>!!(JG&&JG.st!=='walkout');
 const elmaSide=()=>janeHere()&&!DUET&&LEAD==='jane';            // Elma rests on her stool while Jane leads
 const janeSide=()=>memIn('elma')&&!DUET&&LEAD==='elma';          // Jane rests on her stool while Elma leads
 const JANE_SPOT=()=>SCR.st!=='off'?SCR_POS.jane:!memIn('elma')?EX0:DUET?EX0+DUO:LEAD==='elma'?STX.jane:EX0;
-function jLayout(dt){const e=jRef();if(JM&&!memOn('elma')){e.x=EX0;e._walk=0;return;}const lvA=liveActive();if(lvA)liveStep(e,dt);LIVE.yo+=((lvA?(LIVE.out&&!e._walk?40:18):0)-LIVE.yo)*Math.min(1,dt*3);
+function jLayout(dt){vsStep(dt);const e=jRef();if(JM&&!memOn('elma')){e.x=EX0;e._walk=0;return;}const lvA=liveActive();if(lvA)liveStep(e,dt);LIVE.yo+=((lvA?(LIVE.out&&!e._walk?40:18):0)-LIVE.yo)*Math.min(1,dt*3);
  const want=SCR.st!=='off'?SCR_POS.elma:lvA?(LIVE.out?LIVE.ox:LIVE.tgt):!janeHere()?EX0:DUET?EX0-DUO:LEAD==='jane'?STX.elma:EX0;const d=want-e.x;
  if(Math.abs(d)<.5||!memIn('elma')){e.x=want;e._walk=0;return;}
  const sp=WSPD*(lvA?.42:.55)*dt;e._walk=1;e._dir=Math.sign(d);e._ph=(e._ph||0)+dt*6.5;if(Math.abs(d)<=sp){e.x=want;e._walk=0;}else e.x+=Math.sign(d)*sp;}
@@ -1109,6 +1121,43 @@ function drawLiveElma(m,alpha){const f=liveFrame(m),meta=META.elma[f],img=spr('e
  const bob=m._walk?Math.abs(Math.sin((m._ph||0)*Math.PI/2))*5:ST.elma.bob*ST.elma.bob*4;
  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(m.x,y-2,64*m.s,12*m.s,0,0,7);ctx.fill();
  ctx.translate(m.x,y-bob*m.s);ctx.scale((m._walk&&m._dir>0?-1:1)*m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+// ---- 🎤 members sing: crew brings a mic stand to Pa'din / Ard / Nat; Nyanyi = that member leads, Duet = with Elma ----
+const VOC={f:'m0',lv:0};const VSK=['padin','ard','nat'],VSN={padin:"Pa'din",ard:'Ard',nat:'Nat'};
+const VS={duet:false,padin:{on:0,sing:0,placed:0},ard:{on:0,sing:0,placed:0},nat:{on:0,sing:0,placed:0}};
+try{const o=JSON.parse(localStorage.getItem('vsState')||'{}');VS.duet=!!o.duet;for(const k of VSK)if(o[k]){VS[k].on=VS[k].placed=o[k].on?1:0;VS[k].sing=o[k].sing?1:0;}}catch(e){}
+function vsSave(){try{const o={duet:VS.duet};for(const k of VSK)o[k]={on:VS[k].on,sing:VS[k].sing};localStorage.setItem('vsState',JSON.stringify(o));}catch(e){}}
+function vsSinger(k){return !!(VS[k].placed&&VS[k].sing&&memIn(k)&&META[k]&&META[k].vs_m0);}
+function elmaMuted(){return !VS.duet&&VSK.some(vsSinger);}
+const CARRY=[];
+function vsCarry(k,put){for(let i=CARRY.length-1;i>=0;i--)if(CARRY[i].who===k){VS[k].placed=CARRY[i].put?1:0;CARRY.splice(i,1);}
+ const m=BAND.find(b=>b.k===k),left=m.x<W/2,x0=left?-140:W+140,crew=['broan','keon','bam'].find(c=>META.crew&&META.crew[c]&&META.crew[c].w1)||'keon';
+ if(!put)VS[k].placed=VS[k].placed;CARRY.push({who:k,put,crew,x:x0,x0,tx:m.x+(left?-70:70),st:'in',has:put,ph:0,dir:left?1:-1});}
+function vsStep(dt){for(let i=CARRY.length-1;i>=0;i--){const c=CARRY[i],sp=260*dt,d=c.tx-c.x;c.ph+=dt*7;c.dir=Math.sign(d)||c.dir;
+ if(Math.abs(d)<=sp){c.x=c.tx;if(c.st==='in'){VS[c.who].placed=c.put?1:0;c.has=!c.put;c.st='out';c.tx=c.x0;}else CARRY.splice(i,1);}else c.x+=Math.sign(d)*sp;}}
+function drawCarry(c){const m=BAND.find(b=>b.k===c.who),s0=m.s*.96,y=m.y+8,f='w'+(1+(Math.floor(c.ph)%4)),meta=META.crew[c.crew]&&META.crew[c.crew][f],img=cimg(c.crew,f);if(!meta||!img)return;
+ const bob=Math.abs(Math.sin(c.ph*Math.PI/2))*4;ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(c.x,y-2,55*s0,10*s0,0,0,7);ctx.fill();
+ if(c.has){const pr=propOf('elma');if(pr&&pr[1].complete&&pr[1].naturalWidth){const [P2,im]=pr;ctx.save();ctx.translate(c.x+c.dir*46*s0,y-16*s0-bob);ctx.rotate(c.dir*.08);ctx.scale(s0,s0);ctx.drawImage(im,-P2.w/2,-P2.h,P2.w,P2.h);ctx.restore();}}
+ ctx.translate(c.x,y-bob);ctx.scale(c.dir*s0,s0);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();}
+const VS_CHEER=/^(jump|point|bow|armsup|hands|heart|wave|wwave|power|solo|neckUp|bang|bang2|wide|cross|c1|c2|peace|thanks)$/;
+function drawVS(m,alpha){const s=ST[m.k],act=s.pri>0&&s.until>clk()?s.f:null;let f;
+ if(act&&VS_CHEER.test(act))f='vs_cheer';
+ else if(vsSinger(m.k)&&P.playing)f='vs_'+VOC.f;
+ else if(P.playing&&!vsSinger(m.k)&&VOC.lv>.5&&!elmaMuted()&&VS.duet&&((P.lastBeat>>3)%4===3))f='vs_ooh';
+ else f=P.playing?((P.lastBeat||0)%2?'vs_p2':'vs_p1'):'vs_p1';
+ const meta=META[m.k][f]||META[m.k].vs_m0,img=spr(m.k,META[m.k][f]?f:'vs_m0');if(!meta||!img)return;
+ const bob=s.bob*s.bob*4;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(m.x,m.y-2,78*m.s,13*m.s,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(m.x,m.y-bob*m.s);ctx.scale(m.s,m.s);ctx.drawImage(img,-meta.ax,-meta.ay,meta.w,meta.h);ctx.restore();
+ if(m.k==='nat'){const pr=propOf('nat');if(pr&&pr[1].complete){const [P2,im]=pr;ctx.translate(m.x,m.y);ctx.scale(m.flip?-m.s:m.s,m.s);ctx.drawImage(im,P2.x,P2.y,P2.w,P2.h);}}
+ ctx.restore();}
+function vsUI(){const g=id=>document.getElementById(id);if(!g('vsBox'))return;
+ for(const k of VSK){const v=VS[k],b1=g('vsOn_'+k),b2=g('vsSing_'+k);b1.textContent='🎤 '+VSN[k]+': stand '+(v.on?'ON':'OFF');b1.classList.toggle('on',!!v.on);
+  b2.textContent='🗣️ Nyanyi '+(v.sing?'ON':'OFF');b2.classList.toggle('on',!!v.sing);b2.disabled=!v.on;b2.style.opacity=v.on?1:.45;}
+ g('vsDuet').textContent='👥 Duet dengan Elma: '+(VS.duet?'ON':'OFF');g('vsDuet').classList.toggle('on',VS.duet);
+ const L=VSK.filter(vsSinger).map(k=>VSN[k]);g('vsSt').textContent=L.length?('Penyanyi: '+(VS.duet?'Elma + ':'')+L.join(' + ')):'Penyanyi: Elma';}
+setTimeout(()=>{const g=id=>document.getElementById(id);if(!g('vsBox'))return;
+ for(const k of VSK){g('vsOn_'+k).onclick=()=>{VS[k].on=VS[k].on?0:1;if(!VS[k].on)VS[k].sing=0;vsCarry(k,!!VS[k].on);vsSave();vsUI();};
+  g('vsSing_'+k).onclick=()=>{if(!VS[k].on)return;VS[k].sing=VS[k].sing?0:1;vsSave();vsUI();};}
+ g('vsDuet').onclick=()=>{VS.duet=!VS.duet;vsSave();vsUI();};vsUI();setInterval(vsUI,1000);},0);
 function liveUI(){const g=id=>document.getElementById(id);if(!g('liveOn'))return;g('liveOn').textContent='🎤 Mod Live: '+(LIVE.on?'ON':'OFF');g('liveOn').classList.toggle('on',LIVE.on);
  g('liveOut').textContent='🙌 Hulur mic ke penonton: '+(LIVE.out?'ON':'OFF');g('liveOut').classList.toggle('on',LIVE.out);g('liveAuto').checked=LIVE.auto;
  g('liveSt').textContent=janeHere()?'⚠️ Mod Live hanya bila Jane tiada di pentas.':SCR.st!=='off'?'Skrin sedang keluar — Elma tunggu.':liveActive()?(LIVE.out?'Elma hulur mic ke penonton 🙌':'Elma berjalan dengan mic 🎤'):liveWanted()?'Menunggu Elma (mesti ON & berdiri di pentas).':'Elma ambil mic dari stand dan berjalan sekitar pentas.';}
@@ -1149,7 +1198,7 @@ function jUI(){const g=$('janeui');if(!g)return;if(!g.children.length){JANEACT.f
  const t=g.querySelector('[data-j="tog"]');const on=JG&&JG.st!=='walkout';
  t.querySelector('span').textContent=on?'Keluar':'Masuk';t.classList.toggle('on',!!on);
  const lock=!JM&&CO.peer;g.style.opacity=lock?.35:1;g.style.pointerEvents=lock?'none':'';g.title=lock?'Jane dikawal dari stage dia sendiri semasa collab':'';perfUI();}
-function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];const seated=SCR.sit>.35;for(const m of BAND)if(!seated)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
+function drawStage(I,pulse){jStep(Math.min(.05,clk()-(drawStage.lt||clk())));drawStage.lt=clk();const L2=[];const seated=SCR.sit>.35;for(const c of CARRY){const m=BAND.find(b=>b.k===c.who);L2.push([m.y+.2,()=>drawCarry(c)]);}for(const m of BAND)if(!seated)L2.push([memY(m)+(WK[m.k].st==='roam'?.1:0),()=>drawMember(m,I,pulse)]);
  for(const k in CRW)if(CRW[k]&&CRW[k].st)L2.push([CRW[k].y??crewY(),()=>drawCrewOne(k)]);if(JG&&!seated)L2.push([JG.y+.05,drawJane]);if(SCR.st!=='off')L2.push([crewY(),drawScreen]);
  const e=jRef();if(!seated&&elmaSide()&&memIn('elma')&&(e._walk||Math.abs(e.x-STX.elma)>1))L2.push([e.y-.02,()=>drawStool(STX.elma)]);
  if(!seated&&janeSide()&&JG&&(JG.st!=='in'||Math.abs(JG.x-STX.jane)>1))L2.push([JG.y-.02,()=>drawStool(STX.jane)]);
@@ -1234,6 +1283,7 @@ function drawMemberInner(m,I,pulse){const w=WK[m.k];
 const FLMOUTH={m0:1,mA:1,mE:1,mI:1,mO:1,mU:1,mM:1,mF:1};
 function flFrame(f){if(/^fl_/.test(f))return f;if(FLMOUTH[f])return 'fl_'+f;if(f==='sing')return 'fl_mA';if(f==='reach')return 'fl_give';if(f==='heart'||f==='emo'||f==='clap'||f==='bow')return 'fl_hug';return 'fl_m0';}
 function drawPerf(m,I,pulse,alpha){const s=ST[m.k];let f=s.f;if(s.until<=clk()&&s.pri>0){s.pri=0;}
+ if(VS[m.k]&&VS[m.k].placed&&META[m.k].vs_m0){drawVS(m,alpha);return;}
  if(m.k==='elma'){
   if(liveActive()){drawLiveElma(m,alpha);return;}
   if(m._walk&&META.elma.w1){const wf=['w1','w2','w3','w2'][Math.floor(m._ph||0)%4],meta=META.elma[wf],img=spr('elma',wf),bob=Math.abs(Math.sin((m._ph||0)*Math.PI/2))*5;
