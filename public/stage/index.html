@@ -224,7 +224,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <div class="dlnote">Untuk PC Windows. Unzip, kemudian baca "BACA SAYA.txt".</div></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
 </div>
-<div id="queue"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⏭️ LAGU SETERUSNYA (<span id="qN">0</span>)</b><button class="btn" id="qClr" style="margin:0;padding:3px 8px;font-size:11px" title="Kosongkan giliran">🗑 Kosong</button></div>
+<div id="queue"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f;white-space:nowrap">⏭️ LAGU SETERUSNYA (<span id="qN">0</span>)</b><span id="qTot" style="flex:1;text-align:right;margin-right:8px;font-size:12px;font-weight:700;color:#9fe3ff;font-variant-numeric:tabular-nums;white-space:nowrap"></span><button class="btn" id="qClr" style="margin:0;padding:3px 8px;font-size:11px" title="Kosongkan giliran">🗑 Kosong</button></div>
  <div id="qList"></div></div>
 
 </div>
@@ -1395,7 +1395,7 @@ function draw2(t,I){const now=performance.now();
  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,L.hud);
  ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='44px Lilita One, Arial Black, system-ui';ctx.lineWidth=6;ctx.strokeStyle='#3a1500';const tt='♪ '+songTitle()+(P.remote?'  🤝':'');const tw=top.length?700:1010;ctx.strokeText(tt,24,30,tw);ctx.fillStyle='#ffd23f';ctx.fillText(tt,24,30,tw);
  const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');ctx.font='bold 26px system-ui';ctx.fillStyle='rgba(255,255,255,.8)';
- ctx.fillText(P.buf?fmt(Math.min(t,P.buf.duration))+' / '+fmt(P.buf.duration)+'   ·   '+Math.round(60/(P.beat||.5))+' BPM   ·   '+ledLabel()+' LIVE':ledLabel()+' LIVE',24,66);
+ if(P.buf)durNote(songTitle(),P.buf.duration);ctx.fillText(P.buf?fmt(Math.min(t,P.buf.duration))+' / '+fmt(P.buf.duration)+'   ·   '+Math.round(60/(P.beat||.5))+' BPM   ·   '+ledLabel()+' LIVE':ledLabel()+' LIVE',24,66);
  ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(0,L.hud-4,W,4);if(P.buf){ctx.fillStyle='#ffd23f';ctx.fillRect(0,L.hud-4,W*Math.min(1,t/P.buf.duration),4);}
  // top gifters
  if(top.length){ctx.textAlign='right';ctx.font='bold 21px system-ui';top.forEach((u,i)=>{ctx.fillStyle=['#ffd23f','#d9d9e6','#d49a6a'][i];ctx.fillText(['🥇','🥈','🥉'][i]+' '+u.name.slice(0,12)+' '+u.coins,W-20,20+i*24);});}
@@ -1523,7 +1523,21 @@ const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE.filte
 function qApply(list){QUEUE=(list||[]).filter(x=>x&&x.t).slice(0,60).map(x=>x.o===QME?String(x.t):{t:String(x.t).slice(0,80),o:x.o==='jane'?'jane':'darl'});
  try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE.filter(x=>typeof x==='string')));}catch(e){}renderSongs();}
 function qAdd(t){QUEUE.push(t);qSave();renderSongs();const l=$('qList');l.scrollTop=l.scrollHeight;}
-function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.length;L.innerHTML='';
+// ---- total running time of the queue (durations remembered per title; unknown ones probed from the file's metadata) ----
+const DURS=(()=>{try{return JSON.parse(localStorage.getItem('songDur')||'{}');}catch(e){return {};}})(),DPROBE=new Set();
+function durNote(t,d){if(!t||!(d>0))return;d=Math.round(d);if(DURS[t]===d)return;DURS[t]=d;try{localStorage.setItem('songDur',JSON.stringify(DURS));}catch(e){}qTotal();}
+async function durProbe(t){if(DURS[t]||DPROBE.has(t))return;DPROBE.add(t);const S=SONGS.find(s=>s.t===t);if(!S)return;
+ try{const file=S.getFile?await S.getFile():(P.cache[S.k]&&P.cache[S.k].file);const builtin=!file&&!S.local&&!S.dir;if(!file&&!builtin)return;
+  const u=file?URL.createObjectURL(file):'/stage/music/'+S.k+'.mp3',a=new Audio();a.preload='metadata';const done=()=>{if(file)URL.revokeObjectURL(u);};
+  a.onloadedmetadata=()=>{durNote(t,a.duration);done();};a.onerror=done;a.src=u;}catch(e){}}
+function fmtH(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+function qTotal(){const el=$('qTot');if(!el)return;if(!QUEUE.length){el.textContent='';return;}let s=0,unk=0;
+ for(const x of QUEUE){const d=DURS[qT(x)];if(d)s+=d;else{unk++;durProbe(qT(x));}}
+ const left=P.buf&&P.playing?Math.max(0,P.buf.duration-songT()):0,end=new Date(Date.now()+(s+left)*1000);
+ el.textContent='⏱ '+fmtH(s)+(unk?' +'+unk+'?':'');
+ el.title='Jumlah masa '+QUEUE.length+' lagu dalam queue'+(unk?' ('+unk+' lagu belum diketahui tempohnya)':'')+'\nJangkaan habis: '+end.toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'});}
+setInterval(qTotal,5000);
+function qRender(){const L=$('qList');if(!L)return;$('qN').textContent=QUEUE.length;qTotal();L.innerHTML='';
  if(!QUEUE.length){L.innerHTML='<div class="small" style="opacity:.7">Kosong — tekan <b>+</b> sebelah lagu untuk tambah. Bila kosong, lagu main ikut senarai.</div>';return;}
  QUEUE.forEach((x,i)=>{const t=qT(x),mine=qO(x)===QME;const d=document.createElement('div');d.className='qi';d.draggable=true;d.dataset.i=i;const miss=mine&&!SONGS.some(s=>s.t===t);
   d.innerHTML=`<span style="opacity:.5">⠿</span><span class="qn">${i+1}</span><span class="qt"></span><button class="qx" title="Buang">✕</button>`;
