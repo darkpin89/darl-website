@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>DARL World</title>
+<meta property="og:title" content="DARL World"><meta property="og:image" content="https://darl.langkahsuka.art/world/icon-512.png">
+<link rel="apple-touch-icon" href="/world/apple-icon-180.png"><meta name="theme-color" content="#0b4fa0">
+<style>body{margin:0;height:100vh;height:100dvh;display:grid;place-items:center;background:#0b4fa0;color:#fff;font:700 18px/1.4 system-ui,sans-serif;text-align:center}h1{font-size:34px;margin:0 0 6px;font-weight:900}p{margin:0;padding:0 24px}</style></head>
+<body><div><h1>DARL World</h1><p id="m">Memuatkan game…</p></div>
+<script>
+// Game disulitkan; kuncinya ialah bahagian akhir link. Tanpa link yang betul, fail tak boleh dibuka.
+(async()=>{const m=t=>document.getElementById('m').textContent=t,key=(location.pathname.match(/^\/world\/([a-z0-9-]{8,})\/?$/)||[])[1];
+if(!key)return m('Link tak lengkap. Minta link penuh daripada pemilik.');
+if(!window.crypto?.subtle||!window.DecompressionStream)return m('Browser ini terlalu lama. Kemas kini Chrome atau Safari, kemudian cuba lagi.');
+let d;try{const r=await fetch('/world/game.bin',{cache:'no-cache'});if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}catch{return m('Tak dapat muat turun game. Semak internet, kemudian buka semula.')}
+try{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),'PBKDF2',false,['deriveKey']),
+k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:200000},b,{name:'AES-GCM',length:256},false,['decrypt']),
+z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
+let h=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+h=h.replace('<head>',`<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="/world/apple-icon-180.png"><link rel="icon" href="/world/icon-192.png"><link rel="manifest" href="/world/${key}/app.webmanifest">`);
+document.open();document.write(h);document.close()}catch(e){m('Link salah atau dah ditukar. Minta link baru daripada pemilik.')}})();
+</script></body></html>

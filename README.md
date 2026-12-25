@@ -23,3 +23,7 @@ Buka http://localhost:3000
 2. Vercel → Add New → Project → pilih repo → Deploy (tiada setting perlu ubah).
 3. Project → Settings → Domains → tambah domain awak dan ikut arahan DNS.
 4. Tukar `url` dalam `data/site.ts` kepada domain sebenar.
+
+## DARL World (private link)
+
+3D open-world game at `/world/<key>`. `public/world/game.bin` is the game, encrypted (gzip, then AES-GCM with a PBKDF2 key); `assets/darl-world-src.enc` is its source, encrypted the same way. The key is only in the owner's link: never write it in this repo, which is public. To update the game, encrypt the new build with the same key and replace `game.bin`.
