@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       if (!st && !en) return json({ error: "Pilih sekurang-kurangnya satu gambar." }, 400);
       if (!st && m.needStart) return json({ error: `${m.name} perlukan gambar awal.` }, 400);
       if (st) input[m.startKey] = st;
-      if (en) input.end_image_url = en;
+      if (en && !m.noEnd) input.end_image_url = en;
       saved.start_image = st; saved.end_image = en;
     }
     if (mode === "ref") {
