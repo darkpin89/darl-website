@@ -59,6 +59,7 @@
     "Ketik label (contoh @Image1) atau taip @ dalam kotak di bawah untuk kunci rujukan. Contoh: \"@Image1 menyanyi lagu @Audio1 di pentas seperti dalam @Video1\".":
       "Tap a label (e.g. @Image1) or type @ in the box below to link a reference. Example: \"@Image1 sings the song @Audio1 on stage like in @Video1\".",
     "Pantas dan jimat. Sehingga 45 saat, 3 kualiti.": "Fast and affordable. Up to 45 seconds, 3 quality levels.",
+    "Model Meta. 720p dengan bunyi, 4–30 saat.": "Meta's model. 720p with sound, 4–30 seconds.",
     "Kualiti sinematik paling tinggi (ByteDance). Lebih mahal.": "Top cinematic quality (ByteDance). Costs more.",
     "Murah, gerakan halus. 5–15 saat, sehingga 2K.": "Low cost, smooth motion. 5–15 seconds, up to 2K.",
     "1080p dengan bunyi, sehingga 30 saat (Sand AI).": "1080p with sound, up to 30 seconds (Sand AI).",
@@ -153,6 +154,7 @@
   };
   const R = [
     [/^(\d+(?:\.\d+)?) kredit$/, (m, n) => n + (n === "1" ? " credit" : " credits")],
+    [/^(.+) tidak terima (video|audio|image) rujukan\.$/, (m, n, k) => n + " doesn't take reference " + (k === "image" ? "images" : k === "video" ? "videos" : "audio") + "."],
     [/^(\d+) saat$/, (m, n) => n + (n === "1" ? " second" : " seconds")],
     [/^video (\d+) saat$/, (m, n) => n + "-second video"],
     [/^≈ (\d+) video (.*)$/, (m, n, r) => "≈ " + n + " videos " + r],

@@ -22,6 +22,7 @@ export type Model = {
   aspect: { t2v: boolean; i2v: boolean; ref: boolean }; // sends aspect_ratio in this mode
   auto: string | null; // value for "Auto" shape, or null = leave aspect_ratio out
   hidden?: boolean; // true = only admins can see and use it (users get HappyWan)
+  noEnd?: boolean; // i2v has no end-frame field (only a first frame)
   ds?: string; // Alibaba Model Studio model id; used instead of fal when DashScope is set up
 };
 
@@ -51,6 +52,27 @@ export const MODEL_LIST: Model[] = [
     needStart: false,
     aspect: { t2v: true, i2v: true, ref: true },
     auto: "adaptive",
+  },
+  {
+    id: "muse",
+    name: "Muse Video 2",
+    note: "Model Meta. 720p dengan bunyi, 4–30 saat.",
+    ep: { t2v: "meta/muse-video-2/text-to-video", i2v: "meta/muse-video-2/image-to-video", ref: "meta/muse-video-2/reference-to-video" },
+    // fal: $0.04/s until 2027-01-01 (promo), then $0.08/s. Users pay 5 kredit/s (50 sen).
+    res: [{ key: "720p", label: "720p", api: "720p", usd: 0.04, sen: 50 }],
+    defRes: "720p",
+    durs: range(4, 30),
+    defDur: 5,
+    // Reference mode takes images and audio only (fal's schema has no reference video field).
+    ref: { image: 20, video: 0, audio: 5, secs: 30 },
+    tag: "at",
+    audio: null, // sound is always included
+    refKeys: { image: "reference_image_urls", video: "reference_video_urls", audio: "reference_audio_urls" },
+    startKey: "image_url",
+    needStart: true,
+    noEnd: true,
+    aspect: { t2v: true, i2v: true, ref: true },
+    auto: null, // "Auto" = leave out: 16:9 for text, closest to the picture for image mode
   },
   {
     id: "seedance",
@@ -130,7 +152,7 @@ export const getRes = (m: Model, key: unknown) => m.res.find((r) => r.key === ke
 export const publicModels = (admin: boolean) =>
   MODEL_LIST.filter((m) => admin || !m.hidden).map((m) => ({
     id: m.id, name: m.name, note: m.note, defRes: m.defRes, durs: m.durs, defDur: m.defDur, ref: m.ref,
-    audio: !!m.audio, needStart: m.needStart, hidden: !!m.hidden,
+    audio: !!m.audio, needStart: m.needStart, end: !m.noEnd, hidden: !!m.hidden,
     res: m.res.map((r) => ({ key: r.key, label: r.label, sen: r.sen, ...(admin ? { usd: r.usd } : {}) })),
   }));
 

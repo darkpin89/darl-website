@@ -288,11 +288,11 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
           <div><label>Gambar awal</label>
             <div class="pick" id="pk1" onclick="pickClick(event,1)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f1" class="hide" onchange="loadPic(1,this)"></div>
             <button class="fromA" onclick="openAset({pic:1})">📁 Pilih dari Aset</button></div>
-          <div><label>Gambar akhir (pilihan)</label>
+          <div id="endCol"><label>Gambar akhir (pilihan)</label>
             <div class="pick" id="pk2" onclick="pickClick(event,2)"><span>Ketik untuk pilih</span><input type="file" accept="image/*" id="f2" class="hide" onchange="loadPic(2,this)"></div>
             <button class="fromA" onclick="openAset({pic:2})">📁 Pilih dari Aset</button></div>
         </div>
-        <div class="tip">Cukup satu gambar awal. Gambar akhir hanya jika mahu video berakhir pada gambar itu.</div>
+        <div class="tip" id="endTip">Cukup satu gambar awal. Gambar akhir hanya jika mahu video berakhir pada gambar itu.</div>
       </div>
 
       <div id="refBox" class="hide">
@@ -433,6 +433,7 @@ function setModel(id, keep) {
   $("dur").min = m.durs[0]; $("dur").max = m.durs[m.durs.length - 1]; $("durMin").textContent = m.durs[0] + "s"; $("durMax").textContent = m.durs[m.durs.length - 1] + "s";
   const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant); durShow();
   show("audioRow", m.audio);
+  show("endCol", m.end !== false); show("endTip", m.end !== false);
   $("refLim").textContent = `${m.name}: maksimum ${m.ref.image} gambar, ${m.ref.video} video, ${m.ref.audio} audio. Video (MP4/MOV) & audio: 2–${m.ref.secs} saat, jumlah maksimum ${m.ref.secs} saat. Saat video rujukan turut dikira dalam harga.`;
   cost();
 }
@@ -747,7 +748,7 @@ function addRefs(kind, input) { const files = [...(input.files || [])]; input.va
 async function addRefFiles(kind, files) {
   const limit = M().ref[kind], maxS = M().ref.secs;
   for (const f of files) {
-    if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = `Maksimum ${limit}.`; break; }
+    if (refs.filter((r) => r.kind === kind).length >= limit) { $("msg").textContent = limit ? `Maksimum ${limit}.` : `${M().name} tidak terima ${kind} rujukan.`; break; }
     const r = { key: ++refSeq, kind, url: null, dur: 0, thumb: null, error: null, name: f.name };
     refs.push(r); renderRefs();
     (async () => {
@@ -839,7 +840,7 @@ function pickAset(i) {
   if (have) { removeRef(have.key); renderAset(); return; }
   const kind = asetKind(ASET.tab, a), dur = Number(asetDur(a)) || 0;
   const limit = M().ref[kind], maxS = M().ref.secs;
-  if (refs.filter((r) => r.kind === kind).length >= limit) { $("aTip").textContent = `Maksimum ${limit}.`; return; }
+  if (refs.filter((r) => r.kind === kind).length >= limit) { $("aTip").textContent = limit ? `Maksimum ${limit}.` : `${M().name} tidak terima ${kind} rujukan.`; return; }
   if (kind !== "image" && dur && (dur < 2 || dur > maxS + 0.5)) { $("aTip").textContent = "Fail ini " + dur.toFixed(1) + ` saat. Mesti 2–${maxS} saat.`; return; }
   refs.push({ key: ++refSeq, kind, url: a.url, dur, thumb: kind === "audio" ? null : a.url, error: null, name: a.name || a.prompt || "" });
   renderRefs(); renderAset();
@@ -869,7 +870,7 @@ async function start() {
   const body = { model: m.id, mode, prompt, resolution: $("res").value, aspect_ratio: $("ar").value, duration: Number($("dur").value), audio: $("audio").checked };
   if (mode === "i2v") {
     if ([pics[1], pics[2]].some((p) => p && !p.url)) return ($("msg").textContent = "Tunggu sebentar, gambar masih dimuat naik…");
-    body.start_image = pics[1] && pics[1].url; body.end_image = pics[2] && pics[2].url;
+    body.start_image = pics[1] && pics[1].url; body.end_image = M().end !== false && pics[2] && pics[2].url || null;
     if (!body.start_image && !body.end_image) return ($("msg").textContent = "Pilih sekurang-kurangnya satu gambar.");
     if (!body.start_image && m.needStart) return ($("msg").textContent = `${m.name} perlukan gambar awal.`);
   }
