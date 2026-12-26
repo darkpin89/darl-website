@@ -76,6 +76,20 @@ textarea{min-height:120px;resize:vertical}
 .ref .th{width:104px;height:78px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:#0006}
 .ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:13px;font-family:inherit}
 .ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+.plab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 6px}
+.plab label{margin:0}
+.wand{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #a78bfa80;background:var(--grad,var(--pink));color:#fff;box-shadow:var(--glow,none);cursor:pointer}
+.wand.hide{display:none}
+.wand:disabled{opacity:.4;box-shadow:none;cursor:default}
+.wand.busy{opacity:1}
+.wand.busy svg{animation:s 1s linear infinite}
+.wbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:14px;color:#cbb8ff;font-weight:700}
+.wbar.hide,.chk.hide{display:none}
+.wbar button{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;font-weight:500;padding:10px 0;cursor:pointer}
+.wbox{margin-top:10px;border:1px solid #8b5cf680;border-radius:14px;padding:14px;background:#6d4bff14;font-size:15px;line-height:1.5}
+.wbox .wt{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0;color:var(--cream)}
+.wbox ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.wbox .ww{color:#ffc58a;margin-top:8px;font-size:14px}
 .mention{position:relative}
 .mention .hl{position:absolute;left:0;top:0;right:0;pointer-events:none;border:1px solid transparent;border-radius:12px;padding:12px;font-size:16px;font-family:inherit;line-height:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;color:transparent;overflow:hidden;background:#ffffff08}
 .mention textarea{position:relative;z-index:1;background:transparent;display:block;line-height:normal}
@@ -311,12 +325,16 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
         <div class="tip" id="refLim"></div>
       </div>
 
-      <label for="prompt">Apa yang berlaku dalam video?</label>
+      <div class="plab"><label for="prompt">Apa yang berlaku dalam video?</label>
+        <button type="button" class="wand hide" id="wand" onclick="wandClick()" title="Kemaskan prompt" aria-label="Kemaskan prompt"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 14.5 9.5"/><path d="m12.5 7.5 4 4"/><path d="M17.5 2.5v4M15.5 4.5h4M20.5 11v3M19 12.5h3M9 3v3M7.5 4.5h3"/></svg></button></div>
       <div class="mention">
         <div class="hl" id="hl" aria-hidden="true"></div>
-        <textarea id="prompt" oninput="atCheck();hl()" onscroll="hl()"></textarea>
+        <textarea id="prompt" oninput="atCheck();hl();wandBtn()" onscroll="hl()"></textarea>
         <div class="pop" id="pop"></div>
       </div>
+      <div class="wbar hide" id="wbar"><span>✨ Prompt dikemas</span><button type="button" onclick="wandUndo()">Guna semula prompt asal</button></div>
+      <div class="wbox hide" id="wbox" aria-live="polite"></div>
+      <label class="chk hide" id="autoWRow"><input type="checkbox" id="autoW" onchange="try{localStorage.setItem('studio_autowand',this.checked?'1':'0')}catch{}"> Kemaskan prompt secara automatik</label>
       <div class="tip" id="hlTip" style="display:none">Label berlatar kelabu = sudah dipautkan pada rujukan. Merah = tiada rujukan dengan nombor itu.</div>
       <div class="tip">Tip: Bahasa Inggeris biasanya lebih tepat. Terangkan subjek, aksi, tempat, cahaya dan pergerakan kamera.</div>
 
@@ -433,6 +451,7 @@ function setModel(id, keep) {
   $("dur").min = m.durs[0]; $("dur").max = m.durs[m.durs.length - 1]; $("durMin").textContent = m.durs[0] + "s"; $("durMax").textContent = m.durs[m.durs.length - 1] + "s";
   const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant); durShow();
   show("audioRow", m.audio);
+  wandReset(); show("wand", !!m.wand); show("autoWRow", !!m.wand);
   show("endCol", m.end !== false); show("endTip", m.end !== false);
   $("refLim").textContent = `${m.name}: maksimum ${m.ref.image} gambar, ${m.ref.video} video, ${m.ref.audio} audio. Video (MP4/MOV) & audio: 2–${m.ref.secs} saat, jumlah maksimum ${m.ref.secs} saat. Saat video rujukan turut dikira dalam harga.`;
   cost();
@@ -861,10 +880,57 @@ function asetUpload(input) {
   $("mAset").style.display = "none";
 }
 
+// ---------- magic wand: tidy the prompt in the model's own style ----------
+// base = the text we last put in the box (or the original the user went back to), sig = the settings it was written for.
+const WAND = { busy: false, orig: "", res: null, base: "", sig: "" };
+try { $("autoW").checked = localStorage.getItem("studio_autowand") !== "0"; } catch { $("autoW").checked = true; }
+const wandOn = () => !!(M() && M().wand);
+const wandSig = () => [mode, $("dur").value, $("audio").checked, refs.map((r) => r.url).join(), pics[1] && pics[1].url, pics[2] && pics[2].url].join("|");
+function wandBtn() { $("wand").disabled = WAND.busy || $("prompt").value.trim().length < 3; $("wand").classList.toggle("busy", WAND.busy); }
+function wandReset() { WAND.res = null; show("wbox", false); show("wbar", false); wandBtn(); }
+// Same text with small edits by the user counts as "already tidied".
+function wandAlike(a, b) {
+  const w = (s) => new Set(s.toLowerCase().match(/[\p{L}\p{N}@]+/gu) || []), x = w(a), y = w(b);
+  if (!x.size || !y.size) return false;
+  let n = 0; x.forEach((k) => { if (y.has(k)) n++; });
+  return n / Math.max(x.size, y.size) > 0.6;
+}
+const wandNeeded = (p) => !(WAND.base && wandAlike(p, WAND.base) && (WAND.sig === "" || WAND.sig === wandSig()));
+function wandAsk(prompt) {
+  const url = (k) => refs.filter((r) => r.kind === k && r.url).map((r) => r.url), isRef = mode === "ref", isPic = mode === "i2v";
+  return post("/studio/api/wand", { model: M().id, mode, prompt, duration: Number($("dur").value), aspect_ratio: $("ar").value, audio: $("audio").checked, lang: window.LANG,
+    images: isRef ? url("image") : [], videos: isRef ? url("video") : [], audios: isRef ? url("audio") : [],
+    start_image: isPic && pics[1] ? pics[1].url : null, end_image: isPic && M().end !== false && pics[2] ? pics[2].url : null });
+}
+function wandPut(text, orig) {
+  WAND.orig = orig; WAND.base = text; WAND.sig = wandSig(); WAND.res = null;
+  $("prompt").value = text; $("prompt").style.height = Math.min(420, Math.max($("prompt").offsetHeight, $("prompt").scrollHeight + 4)) + "px";
+  show("wbox", false); show("wbar"); hl(); wandBtn();
+}
+function wandUndo() { $("prompt").value = WAND.orig; WAND.base = WAND.orig; WAND.sig = ""; show("wbar", false); hl(); wandBtn(); }
+function wandShow(r, auto) {
+  WAND.res = r;
+  const btn = (t, f, c) => `<button type="button" class="btn ${c || ""}" onclick="${f}">${t}</button>`;
+  $("wbox").innerHTML = r.error ? `<div class="ww" style="margin:0">${esc(r.error)}</div>`
+    : r.question ? `<b>Satu soalan dulu</b><div class="wt" data-noi18n>${esc(r.question)}</div><div class="btns" style="margin:0">${btn("Saya betulkan", "wandReset();focusPrompt()", "pink")}${auto ? btn("Teruskan tanpa kemas", "wandReset();start(true)") : ""}</div>`
+    : r.same ? `<b>Prompt anda sudah elok.</b>`
+    : `<b>Cadangan prompt baru</b><div class="wt" data-noi18n>${esc(r.prompt)}</div>${(r.changes || []).length ? `<ul data-noi18n>${r.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}${r.warn ? `<div class="ww" data-noi18n>⚠️ ${esc(r.warn)}</div>` : ""}<div class="btns" style="margin-top:12px">${btn("Guna prompt ini", "wandPut(WAND.res.prompt,$('prompt').value)", "pink")}${btn("Batal", "wandReset()")}</div>`;
+  show("wbox"); if (r.same) { WAND.base = $("prompt").value.trim(); WAND.sig = wandSig(); }
+}
+async function wandClick() {
+  if (WAND.busy || !wandOn()) return;
+  const p = $("prompt").value.trim(); if (p.length < 3) return;
+  if (refs.some((r) => mode === "ref" && !r.url && !r.error) || (mode === "i2v" && [pics[1], pics[2]].some((x) => x && !x.url))) return ($("msg").textContent = "Tunggu sebentar, rujukan masih dimuat naik…");
+  $("msg").textContent = ""; wandReset(); WAND.busy = true; wandBtn();
+  let r; try { r = await wandAsk(p); } catch (e) { r = { error: e.message }; }
+  WAND.busy = false; wandBtn(); wandShow(r, false);
+}
+
 // ---------- generate ----------
-async function start() {
+async function start(asIs) {
+  if (WAND.busy) return;
   $("msg").textContent = "";
-  const prompt = $("prompt").value.trim();
+  let prompt = $("prompt").value.trim();
   if (!prompt) return ($("msg").textContent = "Tulis dulu apa yang anda mahu dalam video.");
   const m = M();
   const body = { model: m.id, mode, prompt, resolution: $("res").value, aspect_ratio: $("ar").value, duration: Number($("dur").value), audio: $("audio").checked };
@@ -890,7 +956,16 @@ async function start() {
     body.durs = Object.fromEntries(refs.filter((r) => r.dur).map((r) => [r.url, r.dur]));
   }
   if (priceNow() > ME.balance_sen) { $("msg").textContent = "Baki tidak cukup. Sila top up."; openTopup(); return; }
-  $("go").disabled = true; $("go").textContent = "Menghantar…";
+  $("go").disabled = true;
+  // Auto tidy-up: before any credit is used. If the AI can't help, the user's own text goes out unchanged.
+  if (asIs !== true && wandOn() && $("autoW").checked && wandNeeded(prompt)) {
+    $("go").textContent = "✨ Mengemas prompt…"; show("wbox", false); show("wbar", false); WAND.busy = true; wandBtn();
+    let r; try { r = await wandAsk(prompt); } catch (e) { r = { error: e.message }; }
+    WAND.busy = false; wandBtn();
+    if (r.question || r.warn) { wandShow(r, true); $("go").disabled = false; $("go").textContent = "🎬 Buat Video"; $("wbox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (r.prompt && !r.same) { wandPut(r.prompt, prompt); prompt = body.prompt = r.prompt; }
+  }
+  $("go").textContent = "Menghantar…";
   try {
     const r = await post("/studio/api/generate", body);
     if (r.error) { if (r.need_topup) openTopup(); throw new Error(r.error); }
@@ -1006,6 +1081,7 @@ function applyReuse(j) {
     renderRefs();
   }
   $("prompt").value = j.prompt || "";
+  wandReset(); WAND.base = $("prompt").value; WAND.sig = ""; // a past prompt is used as it was
   cost();
 }
 
