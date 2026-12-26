@@ -26,7 +26,7 @@
 #mixer .vu i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fae5a,#ffd23f 70%,#ff5a3c)}
 #mixer .mute{border:1px solid #ffffff33;background:#ffffff10;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;padding:2px 0}
 #mixer .mute.on{background:#ff5a3c;border-color:#ff5a3c}
-#livebox .btn.on,#vsBox .btn.on{background:#ffd23f;color:#111;border-color:#ffd23f}
+#livebox .btn.on,#vsBox .btn.on,#lyrBtn.on{background:#ffd23f;color:#111;border-color:#ffd23f}
 #mixer .pct{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 #pscroll{flex:1;overflow:auto;padding:12px 16px 30px}
 #dlbox{margin-top:18px;padding-top:12px;border-top:1px solid #ffffff22}
@@ -126,6 +126,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
  <button class="ab" data-a="led"><b>📺</b>Papar di LED</button>
  </div>
  <input id="ledtxt" placeholder="Teks LED… (Enter untuk papar)" maxlength="28" style="margin-top:6px">
+ <div class="row" style="margin-top:6px;gap:6px;align-items:center"><button class="btn" id="lyrBtn" style="margin:0">📝 Lirik di LED: ON</button><span class="small" id="lyrSt" style="opacity:.75"></span></div>
  <h3>🎤 MOD LIVE ELMA</h3>
  <div id="livebox">
   <div class="row" style="gap:6px"><button class="btn" id="liveOn">🎤 Mod Live: OFF</button><button class="btn" id="liveOut">🙌 Hulur mic ke penonton: OFF</button></div>
@@ -221,7 +222,8 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div id="log" class="small" style="max-height:160px;overflow:auto"></div>
   <div id="dlbox"><b style="font-size:12px;letter-spacing:.15em;color:#ffd23f">⬇️ DOWNLOAD</b>
  <div class="dlrow"><a class="btn dl" id="dlStage" href="/stage/dl/DARL-Stage.zip" download><span>🖥️ Stage (app PC)</span><small>Buka stage dalam tetingkap sendiri</small></a>
- <a class="btn dl" href="/stage/dl/DARL-Choreo-Maker.zip" download><span>🎼 DARL Choreo Maker</span><small>Proses lagu jadi koreografi (.json)</small></a></div>
+ <a class="btn dl" href="/stage/dl/DARL-Choreo-Maker.zip" download><span>🎼 DARL Choreo Maker</span><small>Proses lagu jadi koreografi (.json)</small></a>
+ <a class="btn dl" href="/stage/dl/DARL-Lyric-Sync.zip" download><span>📝 DARL Lyric Sync</span><small>Buat lirik bertimestamp (.lrc) untuk LED</small></a></div>
  <div class="dlnote">Untuk PC Windows. Unzip, kemudian baca "BACA SAYA.txt".</div></div>
   <div style="margin-top:16px"><a href="/stage/logout" style="color:#ffffff88;font-size:12px">Log keluar</a></div>
 </div>
@@ -1358,6 +1360,7 @@ function draw(){
  if(led&&led.until>now){const a=Math.min(1,(led.until-now)/500);ctx.globalAlpha=a;ctx.fillStyle=led.col;ctx.globalAlpha=.18*a;ctx.fillRect(L.sx,L.sy,L.sw,L.sh);ctx.globalAlpha=a;
   let y=cy;if(led.u){const im=avatar(led.u),r=L.sh*.24;if(im)ctx.drawImage(im,cx-r,L.sy+L.sh*.32-r,r*2,r*2);y=L.sy+L.sh*.76;}
   ctx.font=`${Math.round(L.sh*.27)}px Lilita One, Arial Black, system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=led.col;ctx.shadowBlur=24;ctx.fillStyle='#fff';ctx.fillText(led.text,cx,y,L.sw-40);}
+ else if(lyrDraw(cx,cy)){}
  else{const dc=darlLogo();ctx.drawImage(dc,cx-dc.width/2,cy+L.sh*.04-dc.height/2);if(pulse*I>.05){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.6,pulse*I*.6);ctx.drawImage(dc,cx-dc.width/2,cy+L.sh*.04-dc.height/2);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}}
  ctx.restore();
  // beams
@@ -1490,10 +1493,10 @@ async function kvGet(k){const d=await idb();return new Promise(r=>{const q=d.tra
 function setFolderSongs(name,items){
  const curK=SONGS[P.i]&&SONGS[P.i].k;const before=new Set(SONGS.filter(x=>x.dir).map(x=>x.k));
  for(let i=SONGS.length-1;i>=0;i--)if(SONGS[i].dir)SONGS.splice(i,1);
- const byBase={};for(const it of items){const base=it.name.replace(/\.[^.]+$/,'');(byBase[base]=byBase[base]||{})[AUD.test(it.name)?'a':(/\.json$/i.test(it.name)?'j':'x')]=it;}
+ const byBase={};for(const it of items){const base=it.name.replace(/\.[^.]+$/,'');(byBase[base]=byBase[base]||{})[AUD.test(it.name)?'a':(/\.json$/i.test(it.name)?'j':(/\.lrc$/i.test(it.name)?'l':'x'))]=it;}
  let full=0,appr=0;
  Object.keys(byBase).sort().forEach(base=>{const b=byBase[base];if(!b.a)return;if(b.j)full++;else appr++;
-  SONGS.push({k:'dir:'+base,t:base,dir:true,full:!!b.j,getFile:b.a.get,getJson:b.j?b.j.get:null});});
+  SONGS.push({k:'dir:'+base,t:base,dir:true,full:!!b.j,getFile:b.a.get,getJson:b.j?b.j.get:null,getLrc:b.l?b.l.get:null});});
  const added=before.size?SONGS.filter(x=>x.dir&&!before.has(x.k)).length:0;
  if(curK){const ni=SONGS.findIndex(x=>x.k===curK);if(ni>=0)P.i=ni;}   // keep pointing at the song that is playing
  $('dmsg').textContent=`📂 ${name}: ${full} lagu sync penuh ✔${appr?`, ${appr} lagu anggaran ~ (jalankan run.bat untuk sync penuh)`:''}${before.size?` · ${added} lagu baharu ditambah`:''}`;renderSongs();}
@@ -1516,8 +1519,43 @@ async function loadDirSong(S){const f=await S.getFile();const ab=await f.arrayBu
  let C=null;if(S.getJson){try{C=JSON.parse(await (await S.getJson()).text());}catch(e){C=null;}}if(!C)C=analyzeLocal(buf);return {buf,C};}
 
 // ================= UI =================
-function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}${cloudHas(s.t)?' ☁️':''}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
+function renderSongs(){const L=$('songs');L.innerHTML='';SONGS.forEach((s,i)=>{const row=document.createElement('div');row.className='srow';const b=document.createElement('button');b.className='btn song'+(i===P.i&&P.buf&&!P.remote?' on':'');b.innerHTML=`<span>${s.dir?(s.full?'✔':'~'):s.local?'📁':'♪'} ${s.t}${s.getLrc?' 📝':''}${cloudHas(s.t)?' ☁️':''}</span><span>${P.loading&&i===P.i?'…':'▶'}</span>`;b.onclick=()=>playSong(i);
  const a=document.createElement('button');a.className='btn qadd'+(QUEUE.some(x=>qO(x)===QME&&qT(x)===s.t)?' y':'');a.textContent='+';a.title='Tambah ke Lagu Seterusnya';a.onclick=()=>qAdd(s.t);row.appendChild(b);row.appendChild(a);L.appendChild(row);});qRender();}
+// ================= LYRICS ON THE LED (.lrc next to each song, made by DARL Lyric Sync) =================
+const LYR={k:null,lines:null,conf:0,mode:'',text:'',on:true,sentT:0};const LYR_RM={};
+try{LYR.on=localStorage.getItem('lyrOn')!=='0';}catch(e){}
+function lrcParse(txt){const out=[];let conf=0,mode='';
+ for(const raw of String(txt).split(/\r?\n/)){const mc=raw.match(/^\[x-conf:([\d.]+)\]/i);if(mc){conf=+mc[1];continue;}const mm=raw.match(/^\[x-mode:(\w+)\]/i);if(mm){mode=mm[1];continue;}
+  const tags=[...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];if(!tags.length)continue;const text=raw.replace(/\[[^\]]*\]/g,'').trim();
+  for(const g of tags)out.push({t:+g[1]*60+ +g[2],text});}
+ out.sort((a,b)=>a.t-b.t);return {lines:out,conf,mode};}
+function lyrSet(txt){if(!txt){LYR.lines=null;LYR.text='';lyrUI();return;}const r=lrcParse(txt);LYR.lines=r.lines.length?r.lines:null;LYR.conf=r.conf;LYR.mode=r.mode;LYR.text=txt;lyrUI();lyrSend(true);}
+function lyrSend(force){if(!CO.peer||P.remote||!LYR.text||!P.buf)return;const now=clk();if(!force&&now-LYR.sentT<10)return;LYR.sentT=now;coSend({c:'lyr',t:songTitle(),l:LYR.text});}
+async function lyrCheck(){const key=P.remote?'r:'+(P.rt||'')+':'+(LYR_RM[P.rt]?1:0):(P.buf&&SONGS[P.i]?SONGS[P.i].k:'');lyrSend(false);if(key===LYR.k)return;LYR.k=key;LYR.lines=null;LYR.text='';
+ if(!key){lyrUI();return;}
+ if(P.remote){lyrSet(LYR_RM[P.rt]||'');return;}
+ const S=SONGS[P.i];let txt='';
+ try{if(S.getLrc){const f=await S.getLrc();txt=await f.text();}else if(!S.dir&&!S.local){const r=await fetch('/stage/lyrics/'+S.k+'.lrc');if(r.ok)txt=await r.text();}}catch(e){}
+ if(LYR.k===key)lyrSet(txt);}
+setInterval(lyrCheck,700);
+function lyrFit(text,px,maxW){ctx.font=`${px}px Lilita One, Arial Black, system-ui`;let w=ctx.measureText(text).width;if(w<=maxW)return [[text],px];if(w<=maxW/.8)return [[text],px*maxW/w];
+ const words=text.split(' ');if(words.length>1){let best=null;for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');const m=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(!best||m<best[0])best=[m,a,b];}
+  let p2=px*.8;ctx.font=`${p2}px Lilita One, Arial Black, system-ui`;const m=Math.max(ctx.measureText(best[1]).width,ctx.measureText(best[2]).width);if(m>maxW)p2*=maxW/m;return [[best[1],best[2]],p2];}
+ return [[text],px*maxW/w];}
+function lyrDraw(cx,cy){if(!LYR.on||!LYR.lines||!P.buf||SCR.st!=='off')return false;const t=songT()+.12,Ls=LYR.lines;let i=-1;for(let j=0;j<Ls.length;j++){if(Ls[j].t<=t)i=j;else break;}
+ const cur=i>=0?Ls[i]:null,nxt=Ls.slice(i+1).find(l=>l.text);if(!cur||!cur.text){if(nxt&&nxt.t-t<2.5){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=.65;const [rows,px]=lyrFit(nxt.text,L.sh*.15,L.sw-40);ctx.font=`${px}px Lilita One, Arial Black, system-ui`;ctx.fillStyle='#ffffff';ctx.fillText(rows.join(' '),cx,L.sy+L.sh*.82,L.sw-40);ctx.restore();}return false;}
+ const end=(Ls[i+1]?Ls[i+1].t:cur.t+6),dur=Math.max(.8,Math.min(end-cur.t,cur.text.length*.11+1)),prog=Math.max(0,Math.min(1,(t-cur.t)/dur)),pop=Math.min(1,(t-cur.t)/.18);
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const maxW=L.sw-34;const [rows,px]=lyrFit(cur.text,L.sh*.25,maxW);ctx.font=`${px}px Lilita One, Arial Black, system-ui`;
+ const lh=px*1.08,y0=L.sy+L.sh*(nxt?.4:.5)-(rows.length-1)*lh/2,ws=rows.map(r=>ctx.measureText(r).width),tot=ws.reduce((a,b)=>a+b,0);let done=prog*tot;
+ const sc=.9+.1*pop;ctx.translate(cx,y0);ctx.scale(sc,sc);ctx.translate(-cx,-y0);
+ rows.forEach((r,k)=>{const y=y0+k*lh,w=ws[k],x0=cx-w/2;ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.42)';ctx.fillText(r,cx,y);
+  const f=Math.max(0,Math.min(w,done));done-=w;if(f>0){ctx.save();ctx.beginPath();ctx.rect(x0,y-lh,f,lh*2);ctx.clip();ctx.shadowColor=JM?'#ff6fae':'#ff9d2e';ctx.shadowBlur=18;ctx.fillStyle=JM?'#fff0f6':'#ffd23f';ctx.fillText(r,cx,y);ctx.restore();}});
+ ctx.restore();
+ if(nxt){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=.5;const [r2,p2]=lyrFit(nxt.text,L.sh*.13,L.sw-40);ctx.font=`${p2}px Lilita One, Arial Black, system-ui`;ctx.fillStyle='#ffffff';ctx.fillText(r2.join(' '),cx,L.sy+L.sh*.84,L.sw-40);ctx.restore();}
+ return true;}
+function lyrUI(){const b=$('lyrBtn'),st=$('lyrSt');if(!b)return;b.textContent='📝 Lirik di LED: '+(LYR.on?'ON':'OFF');b.classList.toggle('on',LYR.on);
+ st.textContent=!P.buf?'':LYR.lines?((LYR.conf&&LYR.conf<(LYR.mode==='auto'?.45:.55)?'⚠️ semak · ':'✔ ')+LYR.lines.filter(l=>l.text).length+' baris'+(LYR.mode?' ('+(LYR.mode==='teks'?'ikut teks':'AI')+(LYR.conf?' '+Math.round(LYR.conf*100)+'%':'')+')':'')):'tiada lirik untuk lagu ini';}
+$('lyrBtn').onclick=()=>{LYR.on=!LYR.on;try{localStorage.setItem('lyrOn',LYR.on?'1':'0');}catch(e){}lyrUI();};
 // ================= NEXT-SONG QUEUE (drag to reorder) =================
 const qList=()=>QUEUE.map(x=>({t:qT(x),o:qO(x)}));
 const qSave=()=>{try{localStorage.setItem('darlQueue',JSON.stringify(QUEUE.filter(x=>typeof x==='string')));}catch(e){}if(CO.peer)coSend({c:'q',list:qList()});};
@@ -1755,6 +1793,7 @@ function coRecv(m){
  if(m.c==='pause'){RMT=true;try{pause();}finally{RMT=false;}return;}
  if(m.c==='resume'){if(!P.remote&&P.buf&&!P.playing)play();return;}
  if(m.c==='blob'){coBlob(m);return;}
+ if(m.c==='lyr'){LYR_RM[String(m.t||'').slice(0,120)]=String(m.l||'').slice(0,40000);if(P.remote)LYR.k=null;return;}
  if(m.c==='scr'){RMT=true;try{if(m.a==='in')scrIn();else if(m.a==='out')scrOut();else if(m.a==='play'&&m.vid)ytShow(m.vid,m.req||null,m.t|0);else if(m.a==='pp')ytPP();}finally{RMT=false;}return;}
  if(m.c==='fx'&&ACTIONS[m.a]){if(m.a==='led'){if(m.t)ledShow(String(m.t).slice(0,28),'#ffd23f',6);return;}
   if(JM)RMT=true;try{ACTIONS[m.a]();}finally{RMT=false;}return;}   // DARL runs it as its own (so band moves reach Jane's stage)
