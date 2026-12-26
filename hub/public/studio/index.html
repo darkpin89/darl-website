@@ -77,7 +77,10 @@ textarea{min-height:120px;resize:vertical}
 .ref .tag{display:block;width:100%;padding:6px 2px;border:0;background:var(--cream);color:#1a0b0e;font-weight:800;font-size:13px;font-family:inherit}
 .ref .st{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
 .plab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 6px}
-.plab label{margin:0}
+.plab label{margin:0;flex:1}
+.wleft{font-size:13px;color:var(--muted);white-space:nowrap}
+.wleft.hide{display:none}
+.wbox .wx{filter:blur(5px);opacity:.6;user-select:none;max-height:120px;overflow:hidden}
 .wand{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #a78bfa80;background:var(--grad,var(--pink));color:#fff;box-shadow:var(--glow,none);cursor:pointer}
 .wand.hide{display:none}
 .wand:disabled{opacity:.4;box-shadow:none;cursor:default}
@@ -326,7 +329,7 @@ h1{font-style:italic;font-weight:800;letter-spacing:-.01em;background:linear-gra
       </div>
 
       <div class="plab"><label for="prompt">Apa yang berlaku dalam video?</label>
-        <button type="button" class="wand hide" id="wand" onclick="wandClick()" title="Kemaskan prompt" aria-label="Kemaskan prompt"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 14.5 9.5"/><path d="m12.5 7.5 4 4"/><path d="M17.5 2.5v4M15.5 4.5h4M20.5 11v3M19 12.5h3M9 3v3M7.5 4.5h3"/></svg></button></div>
+        <span class="wleft hide" id="wleft"></span><button type="button" class="wand hide" id="wand" onclick="wandClick()" title="Kemaskan prompt" aria-label="Kemaskan prompt"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 14.5 9.5"/><path d="m12.5 7.5 4 4"/><path d="M17.5 2.5v4M15.5 4.5h4M20.5 11v3M19 12.5h3M9 3v3M7.5 4.5h3"/></svg></button></div>
       <div class="mention">
         <div class="hl" id="hl" aria-hidden="true"></div>
         <textarea id="prompt" oninput="atCheck();hl();wandBtn()" onscroll="hl()"></textarea>
@@ -451,7 +454,7 @@ function setModel(id, keep) {
   $("dur").min = m.durs[0]; $("dur").max = m.durs[m.durs.length - 1]; $("durMin").textContent = m.durs[0] + "s"; $("durMax").textContent = m.durs[m.durs.length - 1] + "s";
   const dWant = [Number(d0), dOld].find((v) => m.durs.includes(v)) || m.defDur; $("dur").value = String(dWant); durShow();
   show("audioRow", m.audio);
-  wandReset(); show("wand", !!m.wand); show("autoWRow", !!m.wand);
+  wandReset(); show("wand", !!m.wand); show("autoWRow", !!m.wand); wandCount();
   show("endCol", m.end !== false); show("endTip", m.end !== false);
   $("refLim").textContent = `${m.name}: maksimum ${m.ref.image} gambar, ${m.ref.video} video, ${m.ref.audio} audio. Video (MP4/MOV) & audio: 2–${m.ref.secs} saat, jumlah maksimum ${m.ref.secs} saat. Saat video rujukan turut dikira dalam harga.`;
   cost();
@@ -896,9 +899,12 @@ function wandAlike(a, b) {
   return n / Math.max(x.size, y.size) > 0.6;
 }
 const wandNeeded = (p) => !(WAND.base && wandAlike(p, WAND.base) && (WAND.sig === "" || WAND.sig === wandSig()));
-function wandAsk(prompt) {
+// Uses left (5, back to 5 after each video).
+function wandCount(n) { if (ME && n != null) ME.wand_left = n; const v = ME && ME.wand_left; show("wleft", wandOn() && v != null); if (v != null) $("wleft").textContent = `Tinggal ${v} kali`; }
+async function wandAsk(prompt, auto, keep) { const r = await wandCall(prompt, auto, keep); wandCount(r.left); return r; }
+function wandCall(prompt, auto, keep) {
   const url = (k) => refs.filter((r) => r.kind === k && r.url).map((r) => r.url), isRef = mode === "ref", isPic = mode === "i2v";
-  return post("/studio/api/wand", { model: M().id, mode, prompt, duration: Number($("dur").value), aspect_ratio: $("ar").value, audio: $("audio").checked, lang: window.LANG,
+  return post("/studio/api/wand", { model: M().id, mode, prompt, auto: !!auto, keep: !!keep, duration: Number($("dur").value), aspect_ratio: $("ar").value, audio: $("audio").checked, lang: window.LANG,
     images: isRef ? url("image") : [], videos: isRef ? url("video") : [], audios: isRef ? url("audio") : [],
     start_image: isPic && pics[1] ? pics[1].url : null, end_image: isPic && M().end !== false && pics[2] ? pics[2].url : null });
 }
@@ -908,21 +914,29 @@ function wandPut(text, orig) {
   show("wbox", false); show("wbar"); hl(); wandBtn();
 }
 function wandUndo() { $("prompt").value = WAND.orig; WAND.base = WAND.orig; WAND.sig = ""; show("wbar", false); hl(); wandBtn(); }
+// Answer to "8 or 5 seconds?": change the slider if asked, then carry on with what the user was doing.
+function wandDur(n, auto) {
+  if (n) { DUR_AUTO = false; $("dur").disabled = false; $("dur").value = String(n); cost(); }
+  wandReset(); if (auto) start("keep"); else wandClick(true);
+}
+const priceAt = (n) => { const d = $("dur"), o = d.value; d.value = String(n); const p = priceNow(); d.value = o; return p; };
 function wandShow(r, auto) {
   WAND.res = r;
   const btn = (t, f, c) => `<button type="button" class="btn ${c || ""}" onclick="${f}">${t}</button>`;
   $("wbox").innerHTML = r.error ? `<div class="ww" style="margin:0">${esc(r.error)}</div>`
+    : r.dur ? `<b>Satu soalan dulu</b><div class="wt" data-noi18n>${esc(r.question)}</div><div class="btns" style="margin:0">${[r.dur, 0].filter((n) => !n || M().durs.includes(n)).map((n) => { const v = n || Number($("dur").value); return btn(`${v} saat · ${kr(priceAt(v))}`, `wandDur(${n},${!!auto})`, n ? "pink" : ""); }).join("")}</div>`
+    : r.locked ? `<b>Cadangan prompt baru</b><div class="wt" style="margin-bottom:0" data-noi18n>${esc(r.prompt)}</div><div class="wx" aria-hidden="true" data-noi18n>${"Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod. ".repeat(4)}</div><div class="ww" style="color:var(--text)">Top up untuk nampak prompt penuh dan guna terus.</div><div class="btns" style="margin-top:12px">${btn("+ Top up", "openTopup()", "pink")}${btn("Batal", "wandReset()")}</div>`
     : r.question ? `<b>Satu soalan dulu</b><div class="wt" data-noi18n>${esc(r.question)}</div><div class="btns" style="margin:0">${btn("Saya betulkan", "wandReset();focusPrompt()", "pink")}${auto ? btn("Teruskan tanpa kemas", "wandReset();start(true)") : ""}</div>`
     : r.same ? `<b>Prompt anda sudah elok.</b>`
     : `<b>Cadangan prompt baru</b><div class="wt" data-noi18n>${esc(r.prompt)}</div>${(r.changes || []).length ? `<ul data-noi18n>${r.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}${r.warn ? `<div class="ww" data-noi18n>⚠️ ${esc(r.warn)}</div>` : ""}<div class="btns" style="margin-top:12px">${btn("Guna prompt ini", "wandPut(WAND.res.prompt,$('prompt').value)", "pink")}${btn("Batal", "wandReset()")}</div>`;
   show("wbox"); if (r.same) { WAND.base = $("prompt").value.trim(); WAND.sig = wandSig(); }
 }
-async function wandClick() {
+async function wandClick(keep) {
   if (WAND.busy || !wandOn()) return;
   const p = $("prompt").value.trim(); if (p.length < 3) return;
   if (refs.some((r) => mode === "ref" && !r.url && !r.error) || (mode === "i2v" && [pics[1], pics[2]].some((x) => x && !x.url))) return ($("msg").textContent = "Tunggu sebentar, rujukan masih dimuat naik…");
   $("msg").textContent = ""; wandReset(); WAND.busy = true; wandBtn();
-  let r; try { r = await wandAsk(p); } catch (e) { r = { error: e.message }; }
+  let r; try { r = await wandAsk(p, false, keep === true); } catch (e) { r = { error: e.message }; }
   WAND.busy = false; wandBtn(); wandShow(r, false);
 }
 
@@ -960,7 +974,7 @@ async function start(asIs) {
   // Auto tidy-up: before any credit is used. If the AI can't help, the user's own text goes out unchanged.
   if (asIs !== true && wandOn() && $("autoW").checked && wandNeeded(prompt)) {
     $("go").textContent = "✨ Mengemas prompt…"; show("wbox", false); show("wbar", false); WAND.busy = true; wandBtn();
-    let r; try { r = await wandAsk(prompt); } catch (e) { r = { error: e.message }; }
+    let r; try { r = await wandAsk(prompt, true, asIs === "keep"); } catch (e) { r = { error: e.message }; }
     WAND.busy = false; wandBtn();
     if (r.question || r.warn) { wandShow(r, true); $("go").disabled = false; $("go").textContent = "🎬 Buat Video"; $("wbox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (r.prompt && !r.same) { wandPut(r.prompt, prompt); prompt = body.prompt = r.prompt; }
@@ -972,7 +986,7 @@ async function start(asIs) {
     ME.balance_sen = r.balance_sen; $("bal").textContent = kr(ME.balance_sen);
     JOBS.unshift({ id: r.id, mode, prompt, resolution: body.resolution, duration: body.duration, cost_sen: priceNow(), state: "queue", created_at: new Date().toISOString(),
       inputs: { model: m.id, aspect_ratio: body.aspect_ratio, audio: body.audio, start_image: body.start_image || null, end_image: body.end_image || null, images: body.images, videos: body.videos, audios: body.audios, durs: body.durs } });
-    renderJobs(); cost(); poll(r.id);
+    renderJobs(); cost(); poll(r.id); if (ME.wand_left != null) wandCount(5); // a video brings the uses back
   } catch (e) { $("msg").textContent = e.message; }
   $("go").disabled = false; $("go").textContent = "🎬 Buat Video";
 }

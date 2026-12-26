@@ -5,6 +5,7 @@ import { toyyibReady } from "@/lib/studio/toyyib";
 import { stripeReady } from "@/lib/studio/stripe";
 import { blobReady } from "@/lib/studio/blob";
 import { publicModels } from "@/lib/studio/models";
+import { wandLeft, wandReady } from "@/lib/studio/wand";
 import { ASPECTS, FAL_USD_PER_SEC, PACKAGES, RESOLUTIONS, SEN_PER_SEC, PACKAGE_BONUS, SEN_PER_CREDIT, packageSen, REF_VIDEO_DISCOUNT } from "@/lib/studio/pricing";
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,8 @@ export async function GET(req: Request) {
       from studio_jobs where user_id = ${u.id} and not hidden order by id desc limit 12`;
     if (u.is_admin) (config as any).fal_usd = FAL_USD_PER_SEC; // cost price, shown to admins only
     return json({
-      user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin, has_phone: !!u.phone },
+      user: { name: u.name, email: u.email, balance_sen: u.balance_sen, admin: u.is_admin, has_phone: !!u.phone,
+        ...(wandReady(!!u.is_admin) ? { wand_left: await wandLeft(u.id) } : {}) },
       config,
       jobs,
     });

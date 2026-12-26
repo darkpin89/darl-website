@@ -38,7 +38,8 @@ const S=[
  {t:"Format JSON",d:10,p:'{"scene":"rooftop in Kuala Lumpur at night","subject":"young man with a guitar","shots":[{"cam":"wide","action":"walks to the edge"},{"cam":"close","action":"plays and closes eyes"}]}'},
  {t:"Berterabur",d:10,p:"kereta kancil putih laju atas highway malam hujan lampu jalan kuning kamera dari tepi lepas tu depan driver perempuan rambut pendek pegang stereng fokus muka dia tengok cermin"},
  {t:"Aksi lawan",d:8,p:"dua perempuan lawan taekwondo belakang kedai, sorang tendang tinggi, sorang elak pastu tolak"},
- {t:"Bercanggah: patut tanya",d:5,p:"video 20 saat, lelaki masak nasi goreng dari potong bawang sampai hidang atas meja",e:"ask"},
+ {t:"Bercanggah: patut tanya",d:5,p:"lelaki jalan kat pantai, tengah hari terik matahari atas kepala, langit malam gelap penuh bintang",e:"ask"},
+ {t:"Jump shoot = potongan angle, bukan lompat",d:8,e:"cut",p:"elma sedang menyanyi lagu english.. shoot by iphone camera. ade jump shoot beberapa angle"},
  {t:"Tanpa bunyi",d:5,a:false,p:"kucing oren tidur atas motor, ekor gerak sikit, orang lalu lalang belakang"},
  {t:"Guna gambar rujukan",d:8,pic:true,p:"@Image1 jadi band, diorang jalan sama-sama kat jalan lama KL time petang"}];
 let AI=[],R=[];
@@ -51,6 +52,7 @@ function checks(s,r){
   const t=[...o.prompt.matchAll(/(\d+):(\d\d)\s*[-–]\s*(\d+):(\d\d)/g)].map(m=>[m[1]*60+ +m[2],m[3]*60+ +m[4]]);
   if(!t.length)c.push([s.d>5?"bad":"good",s.d>5?"Tiada masa shot":"Satu shot"]);
   else{const ok=t[0][0]===0&&t[t.length-1][1]===s.d&&t.every((x,i)=>!i||x[0]===t[i-1][1]);c.push([ok?"good":"bad",ok?"Masa shot cukup "+s.d+"s":"Masa shot tak kena"]);}
+  if(s.e==="cut"){const j=/\b(jumps|jumping|leaps|leaping)\b/i.test(o.prompt.replace(/jump(ing)? cuts?/gi,"").replace(/(no one|nobody|not?|never|without) (jumps|jumping)/gi,""));c.push([j?"bad":"good",j?"Salah faham: dia melompat":"Faham jump cut"]);}
   if(o.warn)c.push(["bad",o.warn]);return c;
 }
 let shown=false;

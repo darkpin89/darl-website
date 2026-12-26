@@ -71,7 +71,9 @@
     "Guna semula prompt asal": "Go back to my prompt", "Satu soalan dulu": "One question first", "Saya betulkan": "I'll fix it", "Teruskan tanpa kemas": "Continue without tidying",
     "Prompt anda sudah elok.": "Your prompt is already good.", "Cadangan prompt baru": "Suggested new prompt", "Guna prompt ini": "Use this prompt", "Batal": "Cancel", "Mengemas prompt": "Tidying your prompt",
     "Kemas prompt belum tersedia untuk model ini.": "Prompt tidy-up isn't available for this model yet.",
-    "Had kemas prompt untuk hari ini sudah habis. Cuba esok.": "You've reached today's prompt tidy-up limit. Try again tomorrow.",
+    "Anda sudah guna 5 kali kemas prompt. Buat satu video, dan anda dapat 5 kali lagi.": "You've used all 5 prompt tidy-ups. Make a video and you get 5 more.",
+    "Percubaan percuma sudah habis. Top up untuk terus guna kemas prompt.": "Your free tries are used up. Top up to keep tidying prompts.",
+    "Top up untuk nampak prompt penuh dan guna terus.": "Top up to see the full prompt and use it.",
     "Tidak dapat mengemas prompt sekarang. Cuba lagi sebentar.": "Couldn't tidy your prompt right now. Try again in a moment.",
     "Dengan bunyi / audio": "With sound / audio", "Buat Video": "Make Video",
     "Contoh: @Image1 menyanyi di atas pentas seperti dalam @Video1, ikut rentak lagu @Audio1, lampu ungu, kamera zoom perlahan.": "Example: @Image1 sings on stage like in @Video1, to the beat of @Audio1, purple lights, slow camera zoom.",
@@ -161,6 +163,7 @@
   const R = [
     [/^(\d+(?:\.\d+)?) kredit$/, (m, n) => n + (n === "1" ? " credit" : " credits")],
     [/^(.+) tidak terima (video|audio|image) rujukan\.$/, (m, n, k) => n + " doesn't take reference " + (k === "image" ? "images" : k === "video" ? "videos" : "audio") + "."],
+    [/^Tinggal (\d+) kali$/, (m, n) => n + " left"],
     [/^(\d+) saat$/, (m, n) => n + (n === "1" ? " second" : " seconds")],
     [/^video (\d+) saat$/, (m, n) => n + "-second video"],
     [/^≈ (\d+) video (.*)$/, (m, n, r) => "≈ " + n + " videos " + r],
