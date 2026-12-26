@@ -86,6 +86,12 @@ export async function db() {
         deleted boolean not null default false,
         created_at timestamptz not null default now()
       )`;
+      await s`create table if not exists studio_wands (
+        id serial primary key,
+        user_id integer not null references studio_users(id),
+        created_at timestamptz not null default now()
+      )`;
+      await s`create index if not exists studio_wands_user on studio_wands(user_id, created_at)`;
       await s`create index if not exists studio_files_user on studio_files(user_id, kind, id desc)`;
       await s`create index if not exists studio_jobs_user on studio_jobs(user_id, id desc)`;
       await s`create index if not exists studio_ledger_user on studio_ledger(user_id, id desc)`;
