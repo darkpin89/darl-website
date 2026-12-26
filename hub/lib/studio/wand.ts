@@ -12,7 +12,7 @@ export const WAND_FREE = 5; // tidy-ups per user; back to 5 each time they make 
 const WAND_AUTO_EXTRA = 5; // "automatic" runs right before a paid video may still go through when the 5 are used up
 export const WAND_PER_DAY = 60; // safety cap on every call, last 24 hours
 const MAX_LOOK = 6; // pictures the AI looks at
-const ADMIN_ONLY = true; // testing first: only admins see the wand. Set to false to open it to every user.
+const ADMIN_ONLY = false; // open to every user. Set to true to hide the wand from everyone except admins.
 export const wandReady = (admin: boolean) => falReady() && skill().length > 0 && (admin || !ADMIN_ONLY);
 export const wandModels = () => MODELS.slice(0, 2);
 
