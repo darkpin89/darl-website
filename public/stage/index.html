@@ -187,6 +187,7 @@ kbd{background:#ffffff1a;border-radius:4px;padding:1px 5px;font-size:11px}
   <div id="dmsg" class="small"></div>
   <label class="btn" style="display:block;text-align:center;margin-top:6px">📁 SATU LAGU DARI PC<input type="file" id="lfile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none"></label>
   <button class="btn" id="cloudUp" style="display:block;width:100%;margin-top:6px">☁️ UPLOAD LAGU KE CLOUD</button>
+  <button class="btn" id="cloudClr" style="display:block;width:100%;margin-top:4px;font-size:11px;opacity:.8">🗑 Kosongkan cloud saya</button>
   <div class="small" id="cloudSt" style="margin-top:4px;opacity:.8">Cloud peribadi untuk collab. Lagu WAV ditukar ke MP3 secara automatik; fail di PC tak berubah.</div>
   <div id="lmsg" class="small">Fail kekal di PC awak. Sync anggaran sahaja — untuk sync penuh, hantar WAV kepada Claude.</div>
   <div class="row" style="margin-top:6px"><button class="btn y" id="pp">▶ MAIN</button><button class="btn" id="nx">⏭ SETERUSNYA</button><label class="small"><input type="checkbox" id="auto" checked> Main ikut senarai</label></div>
@@ -1957,8 +1958,13 @@ async function choreoFor(S,getBuf){if(S.dir&&S.getJson){try{return JSON.parse(aw
  if(!S.dir&&!S.local){try{const r=await fetch('/stage/choreo/'+S.k+'.json');if(r.ok)return await r.json();}catch(e){}}
  const c=P.cache[S.k];if(c&&c.C)return cSer(c.C);return cSer(analyzeLocal(await getBuf()));}
 async function cloudUploadAll(){if(CLOUD.busy)return;CLOUD.busy=true;const btn=$('cloudUp');btn.disabled=true;
- try{cloudMsg('☁️ Menyemak cloud…');await cloudList(QME);const todo=SONGS.filter(S=>!cloudHas(S.t));
-  if(!todo.length){cloudMsg('☁️ Semua '+SONGS.length+' lagu dah ada dalam cloud.');return;}
+ try{cloudMsg('☁️ Menyemak cloud…');await cloudList(QME);const todo=[];let rep=0;
+  for(const S of SONGS){if(!cloudHas(S.t)){todo.push(S);continue;}
+   // already in the cloud: replace it when the local file is now an MP3 that differs from the cloud copy (e.g. WAV re-exported as MP3)
+   try{const f=S.getFile?await S.getFile():(P.cache[S.k]&&P.cache[S.k].file);const c=CLOUD.list[QME].get(slug(S.t));
+    if(f&&/\.mp3$/i.test(f.name||'')&&c&&f.size!==c.size){todo.push(S);rep++;}}catch(e){}}
+  if(!todo.length){cloudMsg('☁️ Semua '+SONGS.length+' lagu dah ada dalam cloud (versi terkini).');return;}
+  if(rep)cloudMsg('☁️ '+(todo.length-rep)+' lagu baru, '+rep+' lagu MP3 baru akan menggantikan versi lama…');
   let done=0;for(const S of todo){const tag='☁️ '+(done+1)+'/'+todo.length+' "'+S.t+'" — ';cloudMsg(tag+'membaca…');
    const raw=new Uint8Array(await rawFor(S));let buf=null;const getBuf=async()=>buf||(buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(raw.slice().buffer,res,rej);if(p&&p.then)p.then(res,rej);}));
    const C=await choreoFor(S,getBuf);
@@ -1970,6 +1976,14 @@ async function cloudUploadAll(){if(CLOUD.busy)return;CLOUD.busy=true;const btn=$
   cloudMsg('☁️ Siap: '+done+' lagu di-upload. Jumlah dalam cloud: '+CLOUD.list[QME].size+'.');
  }catch(e){console.warn('cloud',e);cloudMsg('❌ Cloud: '+(e.message||e),true);}finally{CLOUD.busy=false;btn.disabled=false;}}
 $('cloudUp').onclick=()=>{audio();cloudUploadAll();};
+async function cloudClear(){if(CLOUD.busy)return;try{await cloudList(QME);}catch(e){cloudMsg('❌ Cloud: '+(e.message||e),true);return;}
+ const ids=[...CLOUD.list[QME].keys()];if(!ids.length){cloudMsg('☁️ Cloud dah kosong.');return;}
+ if(!confirm('Padam SEMUA '+ids.length+' lagu '+(JM?'Jane':'DARL')+' dalam cloud?\n\nFail lagu dalam PC tak terusik. Tindakan ini tak boleh diundur — lepas ni tekan UPLOAD untuk upload semula.'))return;
+ CLOUD.busy=true;$('cloudUp').disabled=$('cloudClr').disabled=true;let n=0;
+ try{for(const id of ids){cloudMsg('🗑 Memadam '+(n+1)+'/'+ids.length+'…');const r=await cloudFetch('/songs/'+QME+'/'+id+'.mp3',{method:'DELETE'});if(!r.ok)throw new Error('padam '+r.status);CLOUD.list[QME].delete(id);n++;}
+  cloudMsg('🗑 Siap: '+n+' lagu dipadam dari cloud. Tekan UPLOAD untuk upload semula.');}
+ catch(e){cloudMsg('❌ Cloud: '+(e.message||e)+' ('+n+' dipadam)',true);}finally{CLOUD.busy=false;$('cloudUp').disabled=$('cloudClr').disabled=false;renderSongs();}}
+$('cloudClr').onclick=cloudClear;
 async function coCloudGet(m){CO.dl.cloud=true;coUI();
  try{const [ra,rc]=await Promise.all([cloudFetch('/songs/'+m.cl.o+'/'+m.cl.id+'.mp3'),cloudFetch('/songs/'+m.cl.o+'/'+m.cl.id+'.json')]);if(!ra.ok||!rc.ok)throw new Error('cloud '+ra.status+'/'+rc.status);
   const ab=await ra.arrayBuffer(),C=await rc.json();const buf=await new Promise((res,rej)=>{const p=audio().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
