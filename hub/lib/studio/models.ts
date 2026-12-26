@@ -24,6 +24,7 @@ export type Model = {
   auto: string | null; // value for "Auto" shape, or null = leave aspect_ratio out
   hidden?: boolean; // true = only admins can see and use it (users get HappyWan)
   noEnd?: boolean; // i2v has no end-frame field (only a first frame)
+  freeRefs?: boolean; // fal doesn't bill reference video seconds, so users aren't charged for them either
   wand?: boolean; // show the magic wand (prompt tidy-up, lib/studio/wand.ts); its guide is written for HappyWan
   ds?: string; // Alibaba Model Studio model id; used instead of fal when DashScope is set up
 };
@@ -125,7 +126,7 @@ export const MODEL_LIST: Model[] = [
   },
   {
     id: "magi",
-    hidden: true, // hidden 2026-12-12 (price too high vs competitors); remove this line to show it again
+    freeRefs: true, // fal bills output seconds only
     name: "Magi-2",
     note: "1080p dengan bunyi, sehingga 30 saat (Sand AI).",
     ep: { t2v: "sand-ai/magi-2/text-to-video", i2v: "sand-ai/magi-2/image-to-video", ref: "sand-ai/magi-2/reference-to-video" },
@@ -155,7 +156,7 @@ export const getRes = (m: Model, key: unknown) => m.res.find((r) => r.key === ke
 export const publicModels = (admin: boolean) =>
   MODEL_LIST.filter((m) => admin || !m.hidden).map((m) => ({
     id: m.id, name: m.name, note: m.note, defRes: m.defRes, durs: m.durs, defDur: m.defDur, ref: m.ref,
-    audio: !!m.audio, needStart: m.needStart, end: !m.noEnd, hidden: !!m.hidden, wand: !!m.wand && wandReady(admin),
+    audio: !!m.audio, needStart: m.needStart, end: !m.noEnd, freeRefs: !!m.freeRefs, hidden: !!m.hidden, wand: !!m.wand && wandReady(admin),
     res: m.res.map((r) => ({ key: r.key, label: r.label, sen: r.sen, ...(admin ? { usd: r.usd } : {}) })),
   }));
 
