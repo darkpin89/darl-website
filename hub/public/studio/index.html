@@ -581,7 +581,7 @@ function setMode(m) {
     : "Contoh: Seorang penyanyi rock berambut panjang menyanyi di atas pentas, lampu ungu berkelip, kamera zoom masuk perlahan, penonton bersorak.";
   cost();
 }
-function refVideoSecs() { return mode === "ref" ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
+function refVideoSecs() { return mode === "ref" && !(M() && M().freeRefs) ? refs.filter((r) => r.kind === "video").reduce((a, r) => a + Math.max(2, r.dur || 0), 0) : 0; }
 // "Auto" length: in reference mode with a reference video, the length follows the longest reference video (rounded up, within the model's limits).
 let DUR_AUTO = true;
 const refVidLen = () => mode === "ref" ? Math.max(0, ...refs.filter((r) => r.kind === "video" && r.url && r.dur).map((r) => r.dur)) : 0;

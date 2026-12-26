@@ -62,8 +62,9 @@ export async function POST(req: Request) {
       if (au.length) input[m.refKeys.audio] = au;
     }
 
-    const billed = duration + Math.ceil(refSeconds);
-    const cost = jobPriceSen(res.sen, duration, Math.ceil(refSeconds));
+    const refBilled = m.freeRefs ? 0 : Math.ceil(refSeconds);
+    const billed = duration + refBilled;
+    const cost = jobPriceSen(res.sen, duration, refBilled);
     const s = await db();
     const active = await s`select count(*)::int as n from studio_jobs where user_id = ${u.id} and state in ('queue','running')`;
     if (active[0].n >= MAX_ACTIVE_JOBS) return json({ error: `Maksimum ${MAX_ACTIVE_JOBS} video serentak. Tunggu yang lain siap dulu.` }, 429);
