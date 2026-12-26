@@ -155,7 +155,7 @@ export const getRes = (m: Model, key: unknown) => m.res.find((r) => r.key === ke
 export const publicModels = (admin: boolean) =>
   MODEL_LIST.filter((m) => admin || !m.hidden).map((m) => ({
     id: m.id, name: m.name, note: m.note, defRes: m.defRes, durs: m.durs, defDur: m.defDur, ref: m.ref,
-    audio: !!m.audio, needStart: m.needStart, end: !m.noEnd, hidden: !!m.hidden, wand: !!m.wand && wandReady(),
+    audio: !!m.audio, needStart: m.needStart, end: !m.noEnd, hidden: !!m.hidden, wand: !!m.wand && wandReady(admin),
     res: m.res.map((r) => ({ key: r.key, label: r.label, sen: r.sen, ...(admin ? { usd: r.usd } : {}) })),
   }));
 

@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!u) return json({ error: "Sila log masuk." }, 401);
     const b = await req.json();
     const m = getModel(b.model, !!u.is_admin);
-    if (!wandReady() || !m.wand) return json({ error: "Kemas prompt belum tersedia untuk model ini." }, 400);
+    if (!wandReady(!!u.is_admin) || !m.wand) return json({ error: "Kemas prompt belum tersedia untuk model ini." }, 400);
     const prompt = String(b.prompt || "").trim().slice(0, 4000);
     if (prompt.length < 3) return json({ error: "Tulis dulu apa yang anda mahu dalam video." }, 400);
     const s = await db();

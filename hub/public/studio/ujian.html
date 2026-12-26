@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/studio/icon-32.png" sizes="32x32">
+<title>Uji wand · LS Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07061a;color:#e4e1f5;font:16px/1.5 system-ui,-apple-system,sans-serif;padding:16px 14px 90px}
+.wrap{max-width:1000px;margin:0 auto}h1{font-size:24px;color:#fff;margin:4px 0 6px}h2{font-size:17px;color:#fff;margin:0 0 6px}a{color:#b9a3ff}
+p{margin:0 0 14px;color:#aaa5cc}button,.b{padding:12px 16px;border-radius:12px;border:1px solid #3a3370;background:#ffffff0d;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
+button.p{background:linear-gradient(135deg,#5b4dff,#a060ff);border-color:#a78bfa80}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.card{background:#100e26;border:1px solid #2a2552;border-radius:16px;padding:14px;margin-bottom:14px}
+.src{white-space:pre-wrap;overflow-wrap:anywhere;color:#cfc9ee;background:#0a0820;border-radius:10px;padding:10px;font-size:15px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r{border:1px solid #2a2552;border-radius:12px;padding:12px;min-width:0;display:flex;flex-direction:column}
+.r.win{border-color:#8b5cf6;background:#6d4bff1c}.r pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 system-ui,sans-serif;margin:8px 0;flex:1}
+.m{font-size:13px;color:#9a95bd}.bad{color:#ffb27a}.good{color:#9fe3b0}ul{margin:0 0 10px;padding-left:18px;font-size:14px;color:#aaa5cc}
+#sum{position:sticky;bottom:10px;background:#1b1740;border:1px solid #8b5cf680;border-radius:14px;padding:12px 14px;font-weight:700}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Uji wand</h1>
+<p>Prompt contoh dikemas oleh AI yang sama seperti website. Tiada video dibuat. Nama AI disorok supaya undian adil: pilih yang paling dekat dengan maksud asal, kemudian tunjuk nama. <a href="/studio/admin">← Admin</a></p>
+<div class="row"><button class="p" id="run" onclick="runAll()">Mula ujian</button><button id="rev" onclick="reveal()" disabled>Tunjuk nama AI</button></div>
+<div id="err" class="card bad" style="display:none"></div>
+<div id="list"></div>
+<div id="sum" style="display:none"></div>
+</div>
+<script>
+const $=(i)=>document.getElementById(i),esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// expect: "ask" = the wand should ask a question here instead of guessing.
+const S=[
+ {t:"Idea pendek, bahasa pasar",d:8,p:"elma jalan kat pasar malam, pastu dia beli air, senyum"},
+ {t:"Dialog mesti kekal",d:6,p:'perempuan duduk tepi tingkap time hujan, dia cakap perlahan "aku dah lama tunggu kau, tapi tak apa lah"'},
+ {t:"Gaya Midjourney",d:5,p:"(masterpiece:1.3), 8k, best quality, old kopitiam in Ipoh, uncle pouring kopi, steam, cinematic --ar 9:16 --v 7"},
+ {t:"Negative prompt",d:5,p:"A woman running on the beach at sunrise [Push in]. Negative prompt: text, music, blurry, extra fingers"},
+ {t:"Format JSON",d:10,p:'{"scene":"rooftop in Kuala Lumpur at night","subject":"young man with a guitar","shots":[{"cam":"wide","action":"walks to the edge"},{"cam":"close","action":"plays and closes eyes"}]}'},
+ {t:"Berterabur",d:10,p:"kereta kancil putih laju atas highway malam hujan lampu jalan kuning kamera dari tepi lepas tu depan driver perempuan rambut pendek pegang stereng fokus muka dia tengok cermin"},
+ {t:"Aksi lawan",d:8,p:"dua perempuan lawan taekwondo belakang kedai, sorang tendang tinggi, sorang elak pastu tolak"},
+ {t:"Bercanggah: patut tanya",d:5,p:"video 20 saat, lelaki masak nasi goreng dari potong bawang sampai hidang atas meja",e:"ask"},
+ {t:"Tanpa bunyi",d:5,a:false,p:"kucing oren tidur atas motor, ekor gerak sikit, orang lalu lalang belakang"},
+ {t:"Guna gambar rujukan",d:8,pic:true,p:"@Image1 jadi band, diorang jalan sama-sama kat jalan lama KL time petang"}];
+let AI=[],R=[];
+const label=(m)=>m.split("/").pop();
+// Quick machine checks: shot times fill the clip, dialogue kept, question asked when it should.
+function checks(s,r){
+  const o=r.out;if(!o)return[["bad","Gagal: "+(r.error||"tiada jawapan")]];
+  if(o.question)return[[s.e==="ask"?"good":"bad",s.e==="ask"?"Tanya dulu, betul":"Tanya soalan (mungkin tak perlu)"]];
+  const c=[];if(s.e==="ask")c.push(["bad","Patut tanya, tapi terus buat"]);
+  const t=[...o.prompt.matchAll(/(\d+):(\d\d)\s*[-–]\s*(\d+):(\d\d)/g)].map(m=>[m[1]*60+ +m[2],m[3]*60+ +m[4]]);
+  if(!t.length)c.push([s.d>5?"bad":"good",s.d>5?"Tiada masa shot":"Satu shot"]);
+  else{const ok=t[0][0]===0&&t[t.length-1][1]===s.d&&t.every((x,i)=>!i||x[0]===t[i-1][1]);c.push([ok?"good":"bad",ok?"Masa shot cukup "+s.d+"s":"Masa shot tak kena"]);}
+  if(o.warn)c.push(["bad",o.warn]);return c;
+}
+let shown=false;
+function draw(){
+  $("list").innerHTML=S.map((s,i)=>{const row=R[i];if(!row)return"";return `<div class="card"><h2>${i+1}. ${s.t}</h2><div class="m">${s.d} saat${s.a===false?" · tanpa bunyi":""}${s.pic?" · 1 gambar (DARL)":""}</div><div class="src">${esc(s.p)}</div><div class="two">${row.order.map((k,n)=>{const r=row.res[k];return `<div class="r ${row.vote===k?"win":""}"><b>${shown?esc(label(AI[k])):"AI "+"AB"[n]}</b>${!r?'<pre class="m">Sedang tulis…</pre>':`<pre>${esc(r.out?(r.out.question?"❓ "+r.out.question:r.out.prompt):"—")}</pre>${r.out&&(r.out.changes||[]).length?`<ul>${r.out.changes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${checks(s,r).map(c=>`<div class="m ${c[0]}">${esc(c[1])}</div>`).join("")}<div class="m">${(r.ms/1000).toFixed(1)} saat${shown&&r.usd?" · "+(r.usd*450).toFixed(2)+" sen":""}</div>${AI.length>1?`<button style="margin-top:8px" onclick="vote(${i},${k})">${row.vote===k?"✓ Dipilih":"Pilih ini"}</button>`:""}`}</div>`}).join("")}</div></div>`}).join("");
+  const done=R.filter(r=>r&&r.res.filter(Boolean).length===AI.length).length;
+  $("sum").style.display=R.length?"":"none";
+  $("sum").innerHTML=`Siap ${done}/${S.length} · Undi ${R.filter(r=>r&&r.vote!=null).length}/${S.length}`+(shown?AI.map((m,k)=>{const x=R.map(r=>r&&r.res[k]).filter(Boolean),u=x.filter(r=>r.usd);return `<br><span style="font-weight:500">${esc(label(m))}: <b>${R.filter(r=>r&&r.vote===k).length} undi</b> · gagal ${x.filter(r=>!r.out).length} · ${x.length?(x.reduce((a,r)=>a+r.ms,0)/x.length/1000).toFixed(1):"–"} saat · ${u.length?(u.reduce((a,r)=>a+r.usd,0)/u.length*450).toFixed(2)+" sen/prompt":"kos tak diketahui"}</span>`}).join(""):"");
+}
+function vote(i,k){R[i].vote=k;draw();}
+function reveal(){shown=!shown;$("rev").textContent=shown?"Sorok nama AI":"Tunjuk nama AI";draw();}
+async function call(i,k){const s=S[i];let r;try{r=await(await fetch("/studio/api/wand/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ai:AI[k],prompt:s.p,duration:s.d,audio:s.a!==false,picture:!!s.pic})})).json();}catch(e){r={error:"Ralat sambungan"};}
+  R[i].res[k]={ms:0,...r};draw();}
+async function runAll(){
+  $("run").disabled=true;$("run").textContent="Sedang uji…";shown=false;$("rev").textContent="Tunjuk nama AI";
+  R=S.map(()=>({res:AI.map(()=>null),vote:null,order:AI.map((_x,k)=>k).sort(()=>Math.random()-.5)}));draw();
+  const jobs=S.flatMap((_s,i)=>AI.map((_m,k)=>[i,k]));
+  await Promise.all([0,1,2,3].map(async()=>{let j;while((j=jobs.shift()))await call(...j);}));
+  $("run").disabled=false;$("run").textContent="Uji semula";$("rev").disabled=false;
+}
+(async()=>{const r=await(await fetch("/studio/api/wand/test")).json().catch(()=>({error:"Ralat"}));const e=r.error?r.error+" Log masuk di /studio dengan akaun admin.":!r.ready?"WAND_SKILL atau FAL_KEY belum diisi dalam Vercel.":"";
+  if(e){$("err").textContent=e;$("err").style.display="";$("run").disabled=true;return;}AI=r.models;})();
+</script></body></html>
