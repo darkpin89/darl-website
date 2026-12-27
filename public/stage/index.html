@@ -431,10 +431,10 @@ function step(dt){
    ST.elma.f=(gap>=60&&I>.5)?((beatN%4===0)?'clap':'m0'):'m0';}}
 }
 // ================= 🤘 MOSH PIT + VIP STAGE DIVE (gift interactions in the crowd) =================
-const MOSH={on:true,gift:'',min:30,pits:[],dives:[],last:{}};
-try{Object.assign(MOSH,JSON.parse(localStorage.getItem('moshCfg')||'{}'),{pits:[],dives:[],last:{}});}catch(e){}
-function moshSave(){try{localStorage.setItem('moshCfg',JSON.stringify({on:MOSH.on,gift:MOSH.gift,min:MOSH.min}));}catch(e){}}
-function moshMatch(ev,coins){const g=String(ev.gift||'').toLowerCase().replace(/[^a-z0-9]/g,''),w=String(MOSH.gift||'').toLowerCase().replace(/[^a-z0-9]/g,'');return w?g===w:coins>=MOSH.min;}
+const MOSH={on:true,gift:'Hand Heart',min:30,pits:[],dives:[],last:{}};
+try{const o=JSON.parse(localStorage.getItem('moshCfg')||'{}');if(!o.v){delete o.gift;}Object.assign(MOSH,o,{pits:[],dives:[],last:{}});}catch(e){}   // default gift: Hand Heart (100 coins)
+function moshSave(){try{localStorage.setItem('moshCfg',JSON.stringify({v:2,on:MOSH.on,gift:MOSH.gift,min:MOSH.min}));}catch(e){}}
+function moshMatch(ev,coins){const g=String(ev.gift||'').toLowerCase().replace(/[^a-z0-9]/g,''),w=String(MOSH.gift||'').toLowerCase().replace(/[^a-z0-9]/g,'');return w?(g===w||g===w+'s'||g+'s'===w):coins>=MOSH.min;}
 function moshGift(u,coins,ev){if(!MOSH.on||!moshMatch(ev,coins))return;const now=performance.now();if(now-(MOSH.last[u.id]||0)<9000)return;MOSH.last[u.id]=now;
  setTimeout(()=>moshGo(u,0),250);}   // wait a frame or two so a gifter who just entered the VIP row has his spot there
 function moshGo(u,tries){const {G,Lk}=topLists();const vip=G.includes(u)||Lk.includes(u);
