@@ -515,26 +515,30 @@ function incSound(kind){if(!AC)return;try{const out=bus('sfx'),t=AC.currentTime,
   if(full){const o=AC.createOscillator(),og=AC.createGain();o.type='triangle';og.gain.setValueAtTime(0,t);for(let i=0;i<3;i++){o.frequency.setValueAtTime(440,t+i);o.frequency.linearRampToValueAtTime(620,t+i+.5);o.frequency.linearRampToValueAtTime(440,t+i+1);}og.gain.linearRampToValueAtTime(.09,t+.1);og.gain.setValueAtTime(.09,t+2.6);og.gain.linearRampToValueAtTime(0,t+3);o.connect(og).connect(out);o.start(t);o.stop(t+3.1);}}catch(e){}}
 function incBoom(){if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(28,t+.9);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(g).connect(bus('sfx'));o.start(t);o.stop(t+1.3);}catch(e){}}
 const INCB=(k,f,d)=>{if(memIn(k))setF(k,f,d,4);};
+const incLook=(d,ks)=>{for(const k of ks||['ard','mike','nat','padin','elma'])INCB(k,'sky',d);};   // look straight up at the other Earth
 const incCrowd=(j,h)=>{for(const c of CROWD){c.jump=j;if(h&&c.u)c.hand=1;}};
 // [second, action]
 const INC_FULL=[
  [0,c=>{incSound('full');camWide();CAM.manual=false;ledShow('⚠️ INCURSION! ⚠️','#ff5a3c',3.1,c.u);}],
- [3.2,()=>{ledShow('🌍 DUA DUNIA BERLANGGAR','#5ff0e6',4);INCB('nat','hands',1.6);say('nat','Eh… langit tu kenapa?! 😨',2.4);}],
- [4.9,()=>{INCB('ard','look',1.6);say('ard','Itu… KL ke tu? 😳',2.2);}],
+ [3.2,()=>{ledShow('🌍 DUA DUNIA BERLANGGAR','#5ff0e6',4);incLook(1.8,['nat']);say('nat','Eh… langit tu kenapa?! 😨',2.4);}],
+ [4.9,()=>{incLook(1.6,['ard']);say('ard','Itu… KL ke tu? 😳',2.2);}],
  [5.4,()=>{crewGo('bam',[['walk',175],['pose','a3',2.4,'Tenang semua! Tenang! ✋'],['pose','a2',2.2,'Boss… langit jatuh. 🎧'],['pose','a1',2.4],['pose','a4',1.4,'Semua selamat 👍']],-1);}],
- [7.2,()=>{INCB('padin','point',1.4);say('padin','Jangan berhenti main! 🎸',2.2);}],
- [8.8,()=>{if(sgIn())setF('elma','reach',1.6,4);incCrowd(0,1);}],
+ [6.5,()=>incLook(1.9)],
+ [8.5,()=>{INCB('padin','point',1.4);say('padin','Jangan berhenti main! 🎸',2.2);}],
+ [8.8,()=>{if(sgIn())setF('elma','reach',1.3,4);incCrowd(0,1);}],
  [10,c=>{if(c.u){c.fly=incFrom(c.u);c.u._onstage=true;c.own=true;ledShow('🦸 '+c.u.name.slice(0,14)+' TERBANG!','#ffd23f',3);}
    else{ledShow('🎸 MAIN LAGI KUAT!','#ffd23f',3);INCB('mike','fill',2);INCB('padin','solo',2.4);}incCrowd(1,1);}],
+ [10.4,c=>{if(c.u)incLook(2);}],   // everyone watches the gifter fly up
  [12.5,()=>{incBoom();incCrowd(0,1);if(sgIn())setF('elma','point',1.8,4);INCB('mike','armsup',1.4);INCB('nat','hands',1.4);}],
  [14.9,c=>{flashA=1;incBoom();cheer(1);fireworks(c.u?8:5);burst(110);incCrowd(1,1);
    ledShow(c.u?'🏆 '+c.u.name.slice(0,14)+' SELAMATKAN '+LEDNAME.toUpperCase()+'!':'🎸 '+LEDNAME.toUpperCase()+' SELAMAT!','#ffd23f',5.5,c.u);}],
- [15.6,c=>{incCrowd(0,1);if(sgIn())setF('elma',c.u?'heart':'bow',2,4);if(c.u)say('elma','Terima kasih, '+c.u.name.slice(0,12)+'! 💖',2.8);INCB('ard','thumb',1.8);INCB('padin','point',1.6);}],
+ [15.6,c=>{incCrowd(0,1);if(sgIn())setF('elma',c.u?'heart':'bow',2,4);INCB('ard','thumb',1.8);INCB('padin','point',1.6);}],
+ [17.2,c=>{if(c.u)say('elma','Terima kasih, '+c.u.name.slice(0,12)+'! 💖',2.8);}],
  [17.7,c=>{incLand(c);if(c.u){c.u.pop=performance.now();c.u._hero=true;ESPQ.unshift(c.u);espStart();}
    else crewGo('abgmat',[['walk',400],['pose','a2',2.4,'Langit jatuh ke, order tetap jalan ☕'],['pose','a4',1.4]]);}]];
 const INC_MINI=[
  [0,c=>{incSound('mini');camWide();CAM.manual=false;if(c.n)ledShow('❤️ '+c.n.toLocaleString('en-US')+' LIKE!','#ff8fd0',2.4);else ledShow('⚠️ GEGARAN! ⚠️','#ff5a3c',2.4);}],
- [1.6,()=>{INCB('nat','hands',1.2);say('nat',rnd(['Eh, rasa tak tu? 😳','Gegar la! 😨','Apa tu kat atas?! 👀']),2);}],
+ [1.6,()=>{incLook(1.6);say('nat',rnd(['Eh, rasa tak tu? 😳','Gegar la! 😨','Apa tu kat atas?! 👀']),2);}],
  [4.6,()=>{say('padin',rnd(['Nasib baik tak jatuh 😮‍💨','Main je, main je! 🎸','Universe sebelah lalu kot 😂']),2.2);}]];
 function incFrom(u){if(u._vt&&performance.now()-u._vt<500)return {x:u._vx,y:POS.crowd+u._vhy,r:u._vr||50};const c=SEATS.find(c=>c.u===u);
  return c&&c._hy!=null?{x:c.slot.x,y:POS.crowd+c._hy,r:c._r||38}:{x:W/2,y:POS.crowd+SH+300,r:42};}
@@ -1260,7 +1264,7 @@ function jLayout(dt){vsStep(dt);const e=jRef();if(JM&&!memOn('elma')){e.x=EX0;e.
 const VIS=/^m[0A-Z]$/;
 function mouthNow(){const f=ST.elma&&ST.elma.f;return VIS.test(f||'')?f:(f==='sing'?'mA':'m0');}
 const STOOLACT={fl_reach:'st_reach',fl_hug:'st_hug',fl_smell:'st_smell',fl_give:'st_up',heart:'st_heart',emo:'st_heart',clap:'st_c',wave:'st_cheer',wwave:'st_cheer',
- reach:'st_cheer',point:'st_look',wpoint:'st_look',wjump:'st_cheer',peace:'st_cheer',bye:'st_cheer',bow:'st_look',thanks:'st_look'};
+ reach:'st_cheer',point:'st_look',sky:'st_look',wpoint:'st_look',wjump:'st_cheer',peace:'st_cheer',bye:'st_cheer',bow:'st_look',thanks:'st_look'};
 function seatFrame(act,flw,singing,lead){
  if(act){let s=STOOLACT[act];if(s==='st_c')s=Math.floor(clk()*5)%2?'st_c1':'st_c2';if(s)return s;}
  if(flw)return Math.floor(clk()/((P.playing&&P.beat)||.8)/2)%2?'st_hold':'st_hold2';
