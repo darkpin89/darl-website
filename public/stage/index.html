@@ -497,12 +497,13 @@ function moshTest(kind){audio();const {G,Lk}=topLists();const vip=new Set([...G,
  if(MOSH.dives.length)return;moshDive(v);}
 $('tMosh').onclick=()=>moshTest('pit');$('tDive').onclick=()=>moshTest('dive');
 // ================= 🌍 INCURSION: a big gift (default Galaxy) makes another Earth come down over the stage; the gifter flies up and pushes it back =================
+const INC_OK=!JM;   // DARL stage only for now; set to true to give Jane's stage the scene too
 const INC={on:true,gift:'Galaxy',like:10000,cur:null,q:[],deb:[],next:0,last:0};
 try{const o=JSON.parse(localStorage.getItem('incCfg')||'{}');for(const k of ['on','gift','like'])if(o[k]!=null)INC[k]=o[k];}catch(e){}
 function incSave(){try{localStorage.setItem('incCfg',JSON.stringify({on:INC.on,gift:INC.gift,like:INC.like}));}catch(e){}}
 const INCIMG=new Image();INCIMG.src='/stage/spr/incursion_sky.webp';
 const incKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const incReady=()=>INC.on&&SCR.st==='off'&&(SHOW.on||!!(JG&&JG.st==='in'));   // not while the projector is out or the stage is empty: the gift then gets the normal big-gift reaction
+const incReady=()=>INC_OK&&INC.on&&SCR.st==='off'&&(SHOW.on||!!(JG&&JG.st==='in'));   // not while the projector is out or the stage is empty: the gift then gets the normal big-gift reaction
 function incGift(u,ev){if(!incReady()||!INC.gift||incKey(ev.gift)!==incKey(INC.gift))return false;
  if(INC.q.length>=3)return false;INC.q.push({kind:'full',u});return true;}
 function incLikes(before,after){if(INC.like>0&&Math.floor(after/INC.like)>Math.floor(before/INC.like)&&incReady()&&!INC.cur&&!INC.q.length)INC.q.push({kind:'mini',n:Math.floor(after/INC.like)*INC.like});}
@@ -593,7 +594,7 @@ function incHero(c,t,yb,hy){const F=c.fly,u=c.u,up=incE(10,12.3,t),dn=incE(16,17
  dtxt(u.name.slice(0,14),'bold 26px system-ui','#ffd23f',x,y+r*3+20,'#000c',6);}
 // viewers lose gravity while the other Earth is close (added to the seat offsets every frame)
 function incFloat(){const c=INC.cur;if(!c||c.kind!=='full'||!c.d)return;const t=clk()-c.t0,k=incE(.35,.95,c.d);if(k<=0)return;for(const s of SEATS){const p=s.slot.ph;s._my-=k*(26+16*Math.sin(t*1.5+p));s._mx+=k*7*Math.sin(t*.9+p*2);}}
-setTimeout(()=>{const g=$;if(!g('incOn'))return;const ui=()=>{g('incOn').textContent='🌍 Incursion: '+(INC.on?'ON':'OFF');g('incOn').classList.toggle('on',INC.on);};
+setTimeout(()=>{const g=$;if(!g('incOn'))return;if(!INC_OK){g('incbox').previousElementSibling.remove();g('incbox').remove();document.querySelectorAll('[data-a="incursion"],[data-a="gegar"],[data-t="ggal"]').forEach(b=>b.remove());return;}const ui=()=>{g('incOn').textContent='🌍 Incursion: '+(INC.on?'ON':'OFF');g('incOn').classList.toggle('on',INC.on);};
  g('incGiftN').value=INC.gift||'';g('incLike').value=INC.like;ui();g('incOn').onclick=()=>{INC.on=!INC.on;incSave();ui();};
  g('incGiftN').onchange=e=>{INC.gift=e.target.value.trim();incSave();};g('incLike').onchange=e=>{INC.like=Math.max(0,Math.round(+e.target.value)||0);e.target.value=INC.like;incSave();};},0);
 function rise(t){ACT.lastRise=t;ACT.lowSince=0;setF('padin','jump',.5,2);setF('ard','jump',.5,2);setF('mike','armsup',.6,2);setF('nat','hands',.5,2);burst(50);flashA=1;}
@@ -1809,8 +1810,8 @@ let strobeUntil=0;
 function heartRain(n){if(LITE)n=Math.ceil(n/2);for(let i=0;i<n;i++)setTimeout(()=>hearts.push({x:60+Math.random()*(W-120),y:SH+40+Math.random()*200,vy:-3-Math.random()*3,vx:Math.random()*2-1,life:2.4+Math.random(),r:Math.random()*.9}),i*40);}
 const ACTIONS={
  mosh(){moshPit(null);},
- incursion(){if(!INC.cur&&SCR.st==='off'&&INC.q.length<2)INC.q.push({kind:'full',u:null});},
- gegar(){if(!INC.cur&&SCR.st==='off'&&!INC.q.length)INC.q.push({kind:'mini'});},
+ incursion(){if(INC_OK&&!INC.cur&&SCR.st==='off'&&INC.q.length<2)INC.q.push({kind:'full',u:null});},
+ gegar(){if(INC_OK&&!INC.cur&&SCR.st==='off'&&!INC.q.length)INC.q.push({kind:'mini'});},
  hype(){rise(songT());for(const c of CROWD)c.jump=1;cheer(1);ledShow('🔥 HYPE! 🔥','#ff5a3c',3);},
  wave(){for(const [k,f] of [['elma','wave'],['nat','wave'],['ard','thumb'],['padin','point'],['mike','point']])setF(k,f,2,3);for(const c of CROWD)if(c.u)c.hand=1;},
  love(){setF('elma','heart',2,3);setF('nat','heart',2,3);heartRain(60);},
