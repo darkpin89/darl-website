@@ -2,21 +2,53 @@
 <html lang="ms"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<title>Langkahsuka</title>
-<meta property="og:title" content="Langkahsuka · DARL World"><meta property="og:image" content="https://darl.langkahsuka.art/world/icon-512.png">
-<link rel="apple-touch-icon" href="/world/apple-icon-180.png"><meta name="theme-color" content="#0b4fa0">
-<style>body{margin:0;height:100vh;height:100dvh;display:grid;place-items:center;background:#0b4fa0;color:#fff;font:700 18px/1.4 system-ui,sans-serif;text-align:center}h1{font-size:34px;margin:0 0 6px;font-weight:900}p{margin:0;padding:0 24px}</style></head>
-<body><div><h1>Langkahsuka</h1><p id="m">Memuatkan game…</p></div>
+<title>WOL: World Of Langkahsuka</title>
+<meta property="og:title" content="WOL: World Of Langkahsuka"><meta property="og:image" content="https://darl.langkahsuka.art/langkahsuka/poster.jpg">
+<link rel="apple-touch-icon" href="/langkahsuka/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WOL"><meta name="theme-color" content="#070d20">
+<style>*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;background:#070d20;color:#fff;font:700 16px/1.35 system-ui,sans-serif;overflow:hidden}
+video,#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#070d20}#bg{object-fit:cover;filter:blur(26px) brightness(.45);transform:scale(1.12)}video{background:none}
+#lg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(60vw,520px)}
+footer{position:absolute;left:0;right:0;bottom:0;padding:44px max(18px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(4,8,20,.85));display:flex;align-items:center;gap:12px}
+#k{flex:1;min-width:0}#m{margin:0 0 7px;text-shadow:0 1px 5px #000}#b{height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}#b i{display:block;height:100%;width:0;background:#ffb347;border-radius:3px;transition:width .2s}
+button{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font:inherit;white-space:nowrap}#go{background:#ffb347;color:#251300;font-weight:900}#dl{position:absolute;inset:0;overflow:auto;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px max(20px,env(safe-area-inset-left));text-align:center}#dl img{width:min(64vw,300px)}#dl p{margin:0;max-width:420px;font-weight:600}#dl ol{margin:0;padding:14px 16px 14px 36px;max-width:420px;text-align:left;background:rgba(4,8,20,.72);border-radius:12px;font-weight:600}#dl li{margin:5px 0}#dl button{width:min(100%,340px)}#dl .u{background:#ffb347;color:#251300;font-weight:900}#dl small{font-weight:500;opacity:.85;max-width:420px}[hidden]{display:none!important}</style></head>
+<body><img id="bg" src="/langkahsuka/poster.jpg" alt=""><video id="v" muted playsinline preload="auto" poster="/langkahsuka/poster.jpg"></video><img id="lg" src="/langkahsuka/logo.webp" alt="WOL, World Of Langkahsuka" hidden>
+<main id="dl" hidden><img src="/langkahsuka/logo.webp" alt="WOL, World Of Langkahsuka"><p id="dT"></p><ol id="dO" hidden></ol><button id="dP" class="u" hidden>Pasang app</button><button id="dF" hidden>Download fail WOL.html</button><small id="dN"></small><button id="dM">Main di browser</button></main>
+<footer id="ft"><div id="k"><p id="m" role="status">Memuatkan game…</p><div id="b"><i></i></div></div><button id="su" hidden>Buka bunyi</button><button id="go" hidden>Masuk game</button></footer>
 <script>
 // Game disulitkan; kuncinya ialah bahagian akhir link. Tanpa link yang betul, fail tak boleh dibuka.
-(async()=>{const m=t=>document.getElementById('m').textContent=t,key=(location.pathname.match(/^\/langkahsuka\/([a-z0-9-]{8,})\/?$/)||[])[1];
-if(!key)return m('Link tak lengkap. Minta link penuh daripada pemilik.');
-if(!window.crypto?.subtle||!window.DecompressionStream)return m('Browser ini terlalu lama. Kemas kini Chrome atau Safari, kemudian cuba lagi.');
-let d;try{const r=await fetch('/langkahsuka/game.bin',{cache:'no-cache'});if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}catch{return m('Tak dapat muat turun game. Semak internet, kemudian buka semula.')}
-try{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),'PBKDF2',false,['deriveKey']),
+(async()=>{const $=i=>document.getElementById(i),v=$('v'),m=t=>$('m').textContent=t,bar=p=>document.querySelector('#b i').style.width=p+'%',key=(location.pathname.match(/^\/langkahsuka\/([a-z0-9-]{8,})\/?$/)||[])[1];
+const gagal=t=>{m(t);v.remove();$('lg').hidden=false;$('su').hidden=true;$('b').hidden=true};
+// fungsi download: dipakai di sini dan oleh butang Download dalam game
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement&&!matchMedia('(hover: hover)').matches;
+const buka=async d=>{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),'PBKDF2',false,['deriveKey']),
 k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:200000},b,{name:'AES-GCM',length:256},false,['decrypt']),
-z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
-let h=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-h=h.replace('<head>',`<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="/world/apple-icon-180.png"><link rel="icon" href="/world/icon-192.png"><link rel="manifest" href="/langkahsuka/${key}/app.webmanifest">`);
-document.open();document.write(h);document.close()}catch(e){m('Link salah atau dah ditukar. Minta link baru daripada pemilik.')}})();
+z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+const DL=window.WOL_DL={ev:null,ios,pc:!ios&&!/Android/.test(ua),
+ tanda(x){try{localStorage.setItem('wol-dl',x)}catch{}},
+ sudah(){if(app)return true;try{return !!localStorage.getItem('wol-dl')}catch{return false}},
+ dengar(f){addEventListener('beforeinstallprompt',e=>{e.preventDefault();DL.ev=e;try{if(localStorage.getItem('wol-dl')=='app')localStorage.removeItem('wol-dl')}catch{}f()});addEventListener('appinstalled',()=>{DL.ev=null;DL.tanda('app');f()})},
+ async pasang(){const e=DL.ev;if(!e)return false;e.prompt();const r=await e.userChoice;DL.ev=null;if(r.outcome!='accepted')return false;DL.tanda('app');return true},
+ async fail(){try{const r=await fetch('/langkahsuka/game.bin');if(!r.ok)throw 0;const h=await buka(new Uint8Array(await r.arrayBuffer())),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='WOL.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);DL.tanda('fail');return true}catch{return false}}};
+if(key){const l=document.createElement('link');l.rel='manifest';l.href=`/langkahsuka/${key}/app.webmanifest`;document.head.append(l);navigator.serviceWorker?.register('/langkahsuka/sw.js',{scope:'/langkahsuka/'}).catch(()=>{})}
+if(key&&location.hash=='#download'&&!app){v.remove();$('ft').hidden=true;$('dl').hidden=false;$('dM').onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+ const L=a=>{$('dO').hidden=!a;$('dO').replaceChildren(...(a||[]).map(t=>{const e=document.createElement('li');e.textContent=t;return e}))};
+ const lukis=()=>{$('dP').hidden=!DL.ev;$('dF').hidden=!DL.pc;
+  if(ios){$('dT').textContent='Pasang WOL di iPhone atau iPad';L(['Buka link ini dalam Safari.','Tekan Kongsi. Kalau tak nampak, tekan ⋯ dulu.','Pilih Add to Home Screen, kemudian tekan Add.','Buka WOL dari skrin utama.']);$('dN').textContent='Watak dalam app disimpan berasingan daripada Safari.'}
+  else if(DL.pc){$('dT').textContent='Download WOL ke komputer';$('dN').textContent='Fail lebih kurang 9 MB. Buka dengan Chrome atau Edge, boleh main tanpa internet. Watak dalam fail disimpan berasingan.'}
+  else{$('dT').textContent='Pasang WOL di phone';L(DL.ev?null:['Buka link ini dalam Chrome.','Tekan menu ⋮ di atas.','Pilih Add to Home screen, kemudian Install.'])}};
+ DL.dengar(()=>{lukis();if(!DL.ev&&DL.sudah())$('dT').textContent='WOL dah dipasang. Buka dari ikon WOL.'});lukis();
+ $('dP').onclick=async()=>{if(await DL.pasang()){$('dP').hidden=true;$('dT').textContent='WOL sedang dipasang. Lepas ni buka dari ikon WOL.'}};
+ $('dF').onclick=async()=>{const b=$('dF');b.disabled=true;b.textContent='Menyediakan fail…';const o=await DL.fail();b.disabled=false;b.textContent=o?'Download sekali lagi':'Cuba lagi';$('dT').textContent=o?'WOL.html dah masuk folder Downloads.':'Tak dapat download. Semak internet atau link.'};return}
+DL.dengar(()=>{});
+if(!key)return gagal('Link tak lengkap. Minta link penuh daripada pemilik.');
+if(!window.crypto?.subtle||!window.DecompressionStream)return gagal('Browser ini terlalu lama. Kemas kini Chrome atau Safari, kemudian cuba lagi.');
+let html=null,pernah=0;try{pernah=+localStorage.getItem('wol-triler')||0}catch{}
+const masuk=()=>{if(!html)return;try{localStorage.setItem('wol-triler','1')}catch{}v.pause();document.open();document.write(html);document.close()};$('go').onclick=masuk;
+// triler: kali pertama sahaja main sampai habis; lepas itu terus masuk bila game siap
+const tv=!navigator.connection?.saveData;let habis=!tv;
+if(tv){v.src='/langkahsuka/triler.mp4';v.onplaying=()=>{$('su').hidden=false};v.onended=()=>{habis=true;$('su').hidden=true;if(html)masuk()};v.onerror=()=>{habis=true;v.hidden=true;$('lg').hidden=false;if(html)masuk()};v.play().catch(()=>{habis=true;v.hidden=true;$('lg').hidden=false});$('su').onclick=()=>{v.muted=!v.muted;$('su').textContent=v.muted?'Buka bunyi':'Tutup bunyi'}}else{v.hidden=true;$('lg').hidden=false}
+let d;try{const r=await fetch('/langkahsuka/game.bin',{cache:'no-cache'});if(!r.ok)throw 0;const n=+r.headers.get('content-length')||5.7e6,R=r.body.getReader(),L=[];let g=0;for(;;){const{done,value}=await R.read();if(done)break;L.push(value);g+=value.length;const p=Math.min(96,g/n*96);bar(p);m(`Memuatkan game… ${p|0}%`)}d=new Uint8Array(g);let o=0;for(const c of L){d.set(c,o);o+=c.length}}catch{return gagal('Tak dapat muat turun game. Semak internet, kemudian buka semula.')}
+try{const h=await buka(d);caches?.open('wol-1').then(c=>c.put('/langkahsuka/game.bin',new Response(d))).catch(()=>{});
+html=h.replace('<head>',()=>`<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="/langkahsuka/icon-180.png"><link rel="icon" href="/langkahsuka/icon-192.png"><link rel="manifest" href="/langkahsuka/${key}/app.webmanifest">`)}catch(e){return gagal('Link salah atau dah ditukar. Minta link baru daripada pemilik.')}
+bar(100);if(habis||pernah)return masuk();m('Game dah siap');$('go').hidden=false})();
 </script></body></html>
