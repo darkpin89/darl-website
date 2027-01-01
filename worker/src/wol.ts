@@ -35,6 +35,7 @@ export class WolRoom extends DurableObject {
   private n = 0;
   private yt = new Map<string, { v: string; n: string; t: number }>();   // building -> song playing there
   private ytT = new Map<string, number>();
+  private ytL = new Map<string, { v: string; x: string }[]>();   // building -> songs played there, newest first
   private ph_: Phone | null = null;
   private get ph() { return (this.ph_ ??= new Phone(this.ctx.storage.sql)); }
 
@@ -157,8 +158,19 @@ export class WolRoom extends DurableObject {
       }
       case "hcl": return this.panggil(ws, p, m);
       case "hyq": {   // walked into a restaurant or club: what is playing?
-        const y = this.yt.get(String(m.b));
+        const y = this.yt.get(String(m.b)), l = this.ytL.get(String(m.b));
+        if (l) this.ke(ws, { t: "hyl", b: m.b, l });
         return y && this.ke(ws, { t: "hyt", b: m.b, v: y.v, n: y.n, d: (n - y.t) / 1000 });
+      }
+      case "hyl": {   // the player learned the title of the song that is on now
+        const b = String(m.b), y = this.yt.get(b), x = bersih(m.x, 90);
+        if (!x || !y || y.v !== m.v || !p.s || p.s[0] !== 0 || p.s[7] !== b) return;
+        const L = this.ytL.get(b) ?? [];
+        if (L[0]?.v === y.v) return;
+        const l = [{ v: y.v, x }, ...L.filter((q) => q.v !== y.v)].slice(0, 12);
+        this.ytL.delete(b); this.ytL.set(b, l); if (this.ytL.size > 40) this.ytL.delete(this.ytL.keys().next().value as string);
+        for (const [w, q] of this.ps) if (q.s && q.s[0] === 0 && q.s[7] === b) this.ke(w, { t: "hyl", b, l });
+        return;
       }
       case "hyt": {   // YouTube link for the jukebox or DJ of the building I am in
         const b = String(m.b), y = this.yt.get(b), v = /^[\w-]{11}$/.test(String(m.v)) ? String(m.v) : null;
