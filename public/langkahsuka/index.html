@@ -46,12 +46,12 @@ DL.dengar(()=>{});
 if(!key)return gagal('Link tak lengkap. Minta link penuh daripada pemilik.');
 if(!window.crypto?.subtle||!window.DecompressionStream)return gagal('Browser ini terlalu lama. Kemas kini Chrome atau Safari, kemudian cuba lagi.');
 let html=null,pernah=0;try{pernah=+localStorage.getItem('wol-triler')||0}catch{}
-const masuk=()=>{if(!html)return;try{localStorage.setItem('wol-triler','1')}catch{}v.pause();document.open();document.write(html);document.close()};$('go').onclick=masuk;
+const masuk=()=>{if(!html)return;try{localStorage.setItem('wol-triler','1')}catch{}v.pause();v.removeAttribute('src');v.load();const h=html;html=null;document.open();document.write(h);document.close()};$('go').onclick=masuk;
 // triler: kali pertama sahaja main sampai habis; lepas itu terus masuk bila game siap
 const tv=!navigator.connection?.saveData;let habis=!tv;
 if(tv){v.src='/langkahsuka/triler.mp4';v.onplaying=()=>{$('su').hidden=false};v.onended=()=>{habis=true;$('su').hidden=true;if(html)masuk()};v.onerror=()=>{habis=true;v.hidden=true;$('lg').hidden=false;if(html)masuk()};v.play().catch(()=>{habis=true;v.hidden=true;$('lg').hidden=false});$('su').onclick=()=>{v.muted=!v.muted;$('su').textContent=v.muted?'Buka bunyi':'Tutup bunyi'}}else{v.hidden=true;$('lg').hidden=false}
 let d;try{const r=await fetch('/langkahsuka/game.bin',{cache:'no-cache'});if(!r.ok)throw 0;const n=+r.headers.get('content-length')||29e6,R=r.body.getReader(),L=[];let g=0;for(;;){const{done,value}=await R.read();if(done)break;L.push(value);g+=value.length;const p=Math.min(96,g/n*96);bar(p);m(`Memuatkan game… ${p|0}%`)}d=new Uint8Array(g);let o=0;for(const c of L){d.set(c,o);o+=c.length}}catch{return gagal('Tak dapat muat turun game. Semak internet, kemudian buka semula.')}
-try{const h=await buka(d);caches?.open('wol-1').then(c=>c.put('/langkahsuka/game.bin',new Response(d))).catch(()=>{});
+try{const h=await buka(d);caches?.open('wol-1').then(c=>c.put('/langkahsuka/game.bin',new Response(d))).catch(()=>{});d=null;
 html=h.replace('<head>',()=>`<head><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="/langkahsuka/icon-180.png"><link rel="icon" href="/langkahsuka/icon-192.png"><link rel="manifest" href="/langkahsuka/${key}/app.webmanifest">`)}catch(e){return gagal('Link salah atau dah ditukar. Minta link baru daripada pemilik.')}
 bar(100);if(habis||pernah)return masuk();m('Game dah siap');$('go').hidden=false})();
 </script></body></html>

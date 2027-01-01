@@ -18,7 +18,17 @@ new_sqlite_classes = ["Room"]
 tag = "v2"
 new_sqlite_classes = ["Accounts"]
 
+[[durable_objects.bindings]]
+name = "WOL"
+class_name = "WolRoom"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["WolRoom"]
+
 [vars]
+# sha256 of the WOL RP room id. The room id itself is derived in the browser from the private link, never stored here.
+WOL_OK = "8d88cb3f02568bf5e64f4322098a1275c4f2e881c0841024204ad02dcee31ac9"
 GOOGLE_CLIENT_ID = "487293846937-9a301j7e3ob7noi462juoepkr092kfdb.apps.googleusercontent.com"
 
 # LIVE Stage song cloud (private). Create the bucket once in the Cloudflare dashboard: R2 -> Create bucket -> darl-songs

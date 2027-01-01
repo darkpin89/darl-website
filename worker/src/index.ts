@@ -3,9 +3,10 @@
 // the guest over WebSockets, so players connect on any network (WiFi, mobile data) without peer-to-peer/TURN.
 import { DurableObject } from "cloudflare:workers";
 import { Accounts, AccEnv } from "./accounts";
-export { Accounts };
+import { WolRoom } from "./wol";
+export { Accounts, WolRoom };
 
-interface Env extends AccEnv { ROOMS: DurableObjectNamespace<Room>; ACCOUNTS: DurableObjectNamespace<Accounts>; SONGS?: R2Bucket; SONG_SECRET?: string }
+interface Env extends AccEnv { ROOMS: DurableObjectNamespace<Room>; ACCOUNTS: DurableObjectNamespace<Accounts>; SONGS?: R2Bucket; SONG_SECRET?: string; WOL: DurableObjectNamespace<WolRoom>; WOL_OK: string; WOL_DEV?: string }
 type Role = "host" | "guest";
 const ALLOWED = /^https:\/\/([a-z0-9-]+\.)*(langkahsuka\.art|vercel\.app)$/i;
 
@@ -120,6 +121,18 @@ export default {
       if (req.method === "OPTIONS") return new Response(null, { status: ALLOWED.test(origin) ? 204 : 403, headers: cors });
       if (!ALLOWED.test(origin)) return new Response("Forbidden", { status: 403 });
       return songs(req, env, sm[1], sm[2], sm[3], cors);
+    }
+    const wm = url.pathname.match(/^\/wol\/([a-f0-9]{40})(\/m(?:\/[a-f0-9]{16})?)?$/);
+    if (wm) {   // WOL RP: only people with the private link can work out the room id
+      const origin = req.headers.get("Origin") || "";
+      if (!ALLOWED.test(origin) && !(env.WOL_DEV && /^http:\/\/localhost:\d+$/.test(origin))) return new Response("Forbidden", { status: 403 });
+      if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "x-wol,content-type", "access-control-allow-methods": "GET,POST", "access-control-max-age": "86400", vary: "Origin" } });
+      const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(wm[1])))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (h !== env.WOL_OK) return new Response("Not found", { status: 404, headers: { "access-control-allow-origin": origin } });
+      const r = await env.WOL.get(env.WOL.idFromName("main")).fetch(req);
+      if (r.webSocket) return r;
+      const o = new Response(r.body, r); o.headers.set("access-control-allow-origin", origin); o.headers.set("vary", "Origin");
+      return o;
     }
     const m = url.pathname.match(/^\/room\/(\d{4}|r[a-z0-9]{6})$/);
     if (!m) return new Response("DARL Fighter relay OK", { headers: { "content-type": "text/plain" } });
