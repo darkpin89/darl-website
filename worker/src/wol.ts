@@ -5,13 +5,13 @@ import { DurableObject } from "cloudflare:workers";
 import { Phone, UID, bersih } from "./wol_phone";
 
 export const WOL_MAX = 20, NEAR = 25, HPN = 10;   // metres: nearby chat and voice, sharing a contact
-type P = { id: number; n: string; r: unknown; k: unknown; s: unknown[] | null; j: string; t: number; tok: number; at: number; chat: number; dengar: boolean; vt: number; va: number; u: string; hp: number; pt: number; cl: P | null; rg: P | null; rd: boolean; ms: number };
+type P = { id: number; n: string; r: unknown; k: unknown; s: unknown[] | null; j: string; t: number; tok: number; at: number; chat: number; dengar: boolean; vt: number; va: number; u: string; hp: number; pt: number; cl: P | null; rg: P | null; rd: boolean; ms: number; nk: [P, number] | null; nkt: number };
 const MODEL = /^(elma|buat)$/, NUM = (v: unknown) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e5;
 const name = (v: unknown) => String(v ?? "").replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, 18) || "Pemain";
 
 // state: [kind, x, y, z, yaw, ...up to 6 small extras (numbers or short words)]
 function state(a: unknown): unknown[] | null {
-  if (!Array.isArray(a) || a.length < 5 || a.length > 11 || ![0, 1, 2].includes(a[0]) || !a.slice(1, 5).every(NUM)) return null;
+  if (!Array.isArray(a) || a.length < 5 || a.length > 11 || ![0, 1, 2, 3].includes(a[0]) || !a.slice(1, 5).every(NUM)) return null;
   return a.slice(5).every((v) => NUM(v) || (typeof v === "string" && /^[\w=-]{0,24}$/.test(v))) ? a : null;
 }
 function look(r: unknown): unknown | null {
@@ -20,10 +20,10 @@ function look(r: unknown): unknown | null {
   return { m: o.m, r: o.r && typeof o.r === "object" && !Array.isArray(o.r) ? o.r : null };
 }
 function vehicle(k: unknown): unknown | null {
-  const o = k as { m?: string; c?: string; p?: unknown };
+  const o = k as { m?: string; c?: string; p?: unknown; l?: unknown };
   if (!o || typeof o !== "object" || !/^[a-z0-9]{2,12}$/.test(String(o.m))) return null;
   const p = Array.isArray(o.p) && o.p.length === 4 && o.p.every(NUM) ? o.p : null;
-  return { m: o.m, c: /^#[0-9a-f]{6}$/i.test(String(o.c)) ? o.c : "#ffffff", p };
+  return { m: o.m, c: /^#[0-9a-f]{6}$/i.test(String(o.c)) ? o.c : "#ffffff", p, l: o.l ? 1 : 0 };
 }
 
 export class WolRoom extends DurableObject {
@@ -63,7 +63,7 @@ export class WolRoom extends DurableObject {
         joined = true; clearTimeout(late);
         const ada = new Set([...this.ps.values()].map((q) => q.id));
         let id = 1; while (ada.has(id)) id++;
-        const q: P = { id, n: name(m.n), r, k: vehicle(m.k), s: null, j: "", t: Date.now(), tok: 40, at: Date.now(), chat: 0, dengar: true, vt: 14, va: Date.now(), u: "", hp: 0, pt: 0, cl: null, rg: null, rd: false, ms: 0 };
+        const q: P = { id, n: name(m.n), r, k: vehicle(m.k), s: null, j: "", t: Date.now(), tok: 40, at: Date.now(), chat: 0, dengar: true, vt: 14, va: Date.now(), u: "", hp: 0, pt: 0, cl: null, rg: null, rd: false, ms: 0, nk: null, nkt: 0 };
         ws.send(JSON.stringify({ t: "hai", id, max: WOL_MAX, l: [...this.ps.values()].map((o) => ({ id: o.id, n: o.n, r: o.r, k: o.k, s: o.s })) }));
         this.semua(JSON.stringify({ t: "+", p: { id, n: q.n, r: q.r, k: q.k, s: null } }));
         this.ps.set(ws, q);
@@ -73,9 +73,11 @@ export class WolRoom extends DurableObject {
       const now = Date.now();
       p.tok = Math.min(40, p.tok + (now - p.at) * 0.02); p.at = p.t = now;   // 20 messages a second at most
       if ((p.tok -= 1) < 0) { if (p.tok < -200) { bye("laju"); this.keluar(ws); } return; }
-      if (m.t === "s") { const s = state(m.a); if (s) { p.s = s; p.j = JSON.stringify([p.id, ...s]); this.kotor.add(p.id); this.f ??= setTimeout(() => this.siram(), 90); } }
-      else if (m.t === "k") { const k = vehicle(m.k); p.k = k; this.semua(JSON.stringify({ t: "k", id: p.id, k }), ws); }
+      if (m.t === "s") { const s = state(m.a); if (s) { if (p.nk && s[0] !== 3 && now - p.nkt > 4000) this.turun(p); p.s = s; p.j = JSON.stringify([p.id, ...s]); this.kotor.add(p.id); this.f ??= setTimeout(() => this.siram(), 90); } }
+      else if (m.t === "k") { const k = vehicle(m.k); p.k = k; if ((k as { l?: number } | null)?.l) this.kosongkan(p); this.semua(JSON.stringify({ t: "k", id: p.id, k }), ws); }
       else if (m.t === "r") { const r = look(m.r); if (r) { p.r = r; this.semua(JSON.stringify({ t: "r", id: p.id, r }), ws); } }
+      else if (m.t === "nk") this.naik(ws, p, m);
+      else if (m.t === "nx") this.turun(p);
       else if (m.t === "v") p.dengar = !!m.d;
       else if (m.t === "hp") p.hp = m.d ? 1 : 0;
       else if (m.t === "ph") void this.phone(ws, p, m);
@@ -208,6 +210,26 @@ export class WolRoom extends DurableObject {
     if (q && (q.cl === p || q.rg === p)) { q.cl = q.rg = null; const w = this.soket(q); if (w) this.ke(w, { t: "hcl", a: "x" }); }
   }
 
+  // riding in someone else's vehicle: the room hands out seat numbers so two people never share one
+  private naik(ws: WebSocket, p: P, m: { [k: string]: unknown }) {
+    const q = [...this.ps.values()].find((o) => o.id === m.i && o !== p), k = q?.k as { p: number[] | null; l?: number } | null;
+    const no = (x: string) => this.ke(ws, { t: "nk", x });
+    if (!q || !q.s || !k || !p.s || p.s[0] === 1) return no("tiada");
+    if (k.l) return no("kunci");
+    const at = q.s[0] === 1 ? [q.s[1], q.s[3]] as number[] : k.p ? [k.p[0], k.p[2]] : null;
+    if (!at) return no("tiada");
+    if (Math.hypot((p.s[1] as number) - at[0], (p.s[3] as number) - at[1]) > 14) return no("jauh");
+    const n = Math.min(40, Math.max(0, Number(m.k) | 0)), ada = new Set([...this.ps.values()].filter((o) => o.nk?.[0] === q && o !== p).map((o) => o.nk![1]));
+    let s = 0; while (s < n && ada.has(s)) s++;
+    if (s >= n) return no("penuh");
+    this.turun(p);
+    p.nk = [q, s]; p.nkt = Date.now();
+    this.ke(ws, { t: "nk", i: q.id, s });
+    const w = this.soket(q); if (w) this.ke(w, { t: "nm", n: p.n, m: 1 });
+  }
+  private turun(p: P) { const k = p.nk; if (!k) return; p.nk = null; const w = this.soket(k[0]); if (w) this.ke(w, { t: "nm", n: p.n, m: 0 }); }
+  private kosongkan(q: P) { for (const [w, o] of this.ps) if (o.nk?.[0] === q) { o.nk = null; this.ke(w, { t: "nx" }); } }
+
   // same building (or both outdoors) and within NEAR metres
   private dekat(a: P, b: P, had = NEAR): boolean {
     if (!a.s || !b.s) return false;
@@ -261,7 +283,8 @@ export class WolRoom extends DurableObject {
   private keluar(ws: WebSocket) {
     const p = this.ps.get(ws);
     if (!p) return;
-    this.letak(p);
+    this.letak(p); this.turun(p);
+    for (const o of this.ps.values()) if (o.nk?.[0] === p) o.nk = null;
     this.ps.delete(ws); this.kotor.delete(p.id); this.jauh.delete(p.id);
     this.semua(JSON.stringify({ t: "-", id: p.id }));
     if (!this.ps.size && this.iv) { clearInterval(this.iv); this.iv = null; }
